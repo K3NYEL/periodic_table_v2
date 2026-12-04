@@ -1,3 +1,5 @@
+from math import isfinite
+
 import flet as ft
 
 from components.element_grid import (
