@@ -141,8 +141,33 @@ class ChemicalReactionEngine:
             identity: max(0.0, amount - extent * required[identity])
             for identity, (species, amount) in amounts.items()
         }
+        mass_data_available = all(
+            species.molar_mass is not None
+            for species, amount in amounts.values()
+        ) and all(product.mass_grams is not None for product in products)
+        if mass_data_available:
+            input_mass = sum(
+                amount * species.molar_mass
+                for species, amount in amounts.values()
+            )
+            remaining_mass = sum(
+                excess[identity] * species.molar_mass
+                for identity, (species, amount) in amounts.items()
+            )
+            product_mass = sum(product.mass_grams for product in products)
+            output_mass = remaining_mass + product_mass
+            mass_error = output_mass - input_mass
+            mass_valid = isclose(input_mass, output_mass, rel_tol=1e-6, abs_tol=1e-8)
+        else:
+            input_mass = output_mass = mass_error = None
+            mass_valid = None
+
         warnings = list(reaction.safety_warnings)
         warnings.extend(condition_reasons)
+        if mass_valid is False:
+            warnings.append(
+                "Calculated product and remaining-reactant masses do not conserve input mass."
+            )
         if support == ReactionSupport.CONDITIONS_UNKNOWN:
             warnings.append(
                 "Reaction conditions were not supplied or verified; quantities are conditional theoretical stoichiometry."
@@ -156,6 +181,10 @@ class ChemicalReactionEngine:
             limiting_reactants=limiting,
             products=products,
             excess_reactants=MappingProxyType(excess),
+            input_mass_grams=input_mass,
+            output_mass_grams=output_mass,
+            mass_balance_error_grams=mass_error,
+            mass_balance_valid=mass_valid,
             warnings=tuple(warnings),
         )
 
