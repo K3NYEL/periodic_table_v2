@@ -20,6 +20,11 @@ class ReactionProduct:
 
 @dataclass(frozen=True)
 class Reaction:
+    """Legacy elemental reaction record retained for API compatibility.
+
+    electron_mode and electron_count are legacy display metadata; the
+    species-aware engine does not use them for redox or bonding conclusions.
+    """
     id: str
     name: str
     equation: str
