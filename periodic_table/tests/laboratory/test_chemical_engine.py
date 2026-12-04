@@ -502,7 +502,7 @@ def test_json_recipe_directory_loads_and_validates_reactions(tmp_path):
     engine = ChemicalReactionEngine.from_directory(tmp_path, elements)
 
     assert len(catalog.reactions) == 1
-    assert catalog.reactions[0].equation == "2H₂ + O₂ → 2H₂O"
+    assert catalog.reactions[0].equation == "2H₂(g) + O₂(g) → 2H₂O(l)"
     assert catalog.reactions[0].validation_status == "validated"
     assert catalog.reactions[0].reactants[0].species.phase == "gas"
     assert engine.reactions[0].products[0].species.phase == "liquid"
@@ -553,3 +553,12 @@ def test_json_recipe_directory_rejects_unknown_fields(tmp_path):
 
     with pytest.raises(ValueError, match="Unknown recipe fields"):
         ReactionCatalog.from_directory(tmp_path, elements)
+
+
+def test_species_phase_aliases_are_normalized_and_rendered():
+    api = _api()
+    gas = api.species_from_formula("H₂", phase="g")
+    liquid = api.species_from_formula("H₂O", phase="Liquid")
+
+    assert gas.phase == "gas"
+    assert liquid.phase == "liquid"
