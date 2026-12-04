@@ -38,6 +38,17 @@ class ChemicalReactionEngine:
     def reactions(self) -> tuple[ChemicalReaction, ...]:
         return self._reactions
 
+    def register_reaction(
+        self,
+        reaction: ChemicalReaction,
+        *,
+        auto_balance: bool = False,
+    ) -> ChemicalReaction:
+        validated = self._catalog.register(reaction, auto_balance=auto_balance)
+        self._reactions = self._catalog.reactions
+        self._by_id[validated.id] = validated
+        return validated
+
     def search(self, query: str, element_symbols=None) -> tuple[ChemicalReaction, ...]:
         return self._catalog.search(query, element_symbols)
 
