@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import StrEnum
+from enum import Enum
 from types import MappingProxyType
 from typing import Mapping
 
 
-class ReactionType(StrEnum):
+class ReactionType(str, Enum):
     SYNTHESIS = "synthesis"
     DECOMPOSITION = "decomposition"
     SINGLE_DISPLACEMENT = "single_displacement"
@@ -21,7 +21,7 @@ class ReactionType(StrEnum):
     OTHER = "other"
 
 
-class ReactionSupport(StrEnum):
+class ReactionSupport(str, Enum):
     DOCUMENTED = "documented"
     CONDITIONS_SATISFIED = "conditions_satisfied"
     CONDITIONS_UNKNOWN = "conditions_unknown"
@@ -56,15 +56,22 @@ class ChemicalSpecies:
             for number, count in self.composition.items()
         ):
             raise ValueError("Species composition must contain positive atom counts.")
+        if type(self.charge) is not int:
+            raise ValueError("Species charge must be an integer.")
+        if self.molar_mass is not None and self.molar_mass <= 0:
+            raise ValueError("Species molar mass must be positive.")
         object.__setattr__(
             self, "composition",
             MappingProxyType(dict(sorted(self.composition.items()))),
         )
         if not self.identity:
+            canonical_formula = self.formula.translate(
+                str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
+            )
             object.__setattr__(
                 self,
                 "identity",
-                f"{self.formula}|charge={self.charge}|phase={self.phase or '?'}",
+                f"{canonical_formula}|charge={self.charge}|phase={self.phase or '?'}",
             )
 
 
@@ -124,7 +131,7 @@ class SpeciesAmount:
 class SpeciesYield:
     species: ChemicalSpecies
     moles: float
-    mass_grams: float
+    mass_grams: float | None
 
 
 @dataclass(frozen=True)
