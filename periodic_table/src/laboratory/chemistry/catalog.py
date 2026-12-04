@@ -217,6 +217,10 @@ def _reaction_from_payload(
         phase: str | None,
         label: str,
     ) -> str:
+        if not isinstance(formula, str) or not formula.strip():
+            raise ValueError(f"{label} formula must be non-empty text.")
+        if phase is not None and not isinstance(phase, str):
+            raise ValueError(f"{label} phase must be text.")
         phase_aliases = {
             "s": "solid", "solid": "solid",
             "l": "liquid", "liquid": "liquid",
