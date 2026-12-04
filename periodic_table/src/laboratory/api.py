@@ -87,6 +87,7 @@ class ReactionAPI:
             )
         self._elements = dict(elements)
         self._reactions = tuple(reactions)
+        self._chemical_engine = None
         self._reactions_by_id = {
             reaction.id: reaction for reaction in self._reactions
         }
@@ -198,6 +199,61 @@ class ReactionAPI:
     @property
     def reactions(self) -> tuple[Reaction, ...]:
         return self._reactions
+
+    @property
+    def chemical_engine(self):
+        """Return the species-aware engine migrated from this API's catalog."""
+        if self._chemical_engine is None:
+            from laboratory.chemistry.engine import ChemicalReactionEngine
+            from laboratory.chemistry.migration import migrate_legacy_catalog
+            from laboratory.chemistry.models import ElementRecord
+
+            element_records = {
+                number: ElementRecord(
+                    atomic_number=element.number,
+                    symbol=element.symbol,
+                    atomic_mass=float(element.atomic_mass),
+                )
+                for number, element in self._elements.items()
+            }
+            migrated = migrate_legacy_catalog(self._reactions, element_records)
+            self._chemical_engine = ChemicalReactionEngine(migrated)
+        return self._chemical_engine
+
+    def species_from_formula(self, formula: str, phase: str | None = None):
+        """Parse a chemical species without collapsing it into its elements."""
+        from laboratory.chemistry.formula import parse_formula
+        from laboratory.chemistry.models import ChemicalSpecies
+
+        symbols = {
+            element.symbol: number for number, element in self._elements.items()
+        }
+        parsed = parse_formula(formula, symbols)
+        molar_mass = sum(
+            self._elements[number].atomic_mass * count
+            for number, count in parsed.composition.items()
+        )
+        return ChemicalSpecies(
+            formula=formula,
+            composition=parsed.composition,
+            charge=parsed.charge,
+            phase=phase,
+            molar_mass=molar_mass,
+        )
+
+    def simulate_species(
+        self,
+        reactants,
+        reaction_id: str | None = None,
+        *,
+        conditions_satisfied: bool | None = None,
+    ):
+        """Run a species-based simulation using only migrated validated models."""
+        return self.chemical_engine.simulate(
+            reactants,
+            reaction_id=reaction_id,
+            conditions_satisfied=conditions_satisfied,
+        )
 
     def mix(self, reactants: Sequence[ReactantAmount]) -> Mixture:
         amounts: dict[int, float] = {}
