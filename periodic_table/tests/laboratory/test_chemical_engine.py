@@ -96,6 +96,9 @@ def test_species_api_calculates_water_stoichiometry_without_losing_species_ident
     assert result.products[0].moles == 4
     assert result.products[0].mass_grams == pytest.approx(72.06, rel=1e-3)
     assert result.excess_reactants[oxygen.identity] == pytest.approx(1)
+    assert result.mass_balance_valid is True
+    assert result.input_mass_grams == pytest.approx(result.output_mass_grams)
+    assert result.mass_balance_error_grams == pytest.approx(0, abs=1e-8)
     assert any("conditions were not supplied" in warning for warning in result.warnings)
 
 
@@ -366,6 +369,8 @@ def test_engine_supports_single_species_reactant_models():
     assert sum(item.mass_grams for item in result.products) == pytest.approx(
         2 * peroxide.molar_mass, rel=1e-9
     )
+    assert result.mass_balance_valid is True
+    assert result.input_mass_grams == pytest.approx(result.output_mass_grams)
 
 
 def test_elemental_api_uses_only_explicit_model_species_to_preserve_compatibility():
