@@ -220,6 +220,10 @@ class ChemicalReaction:
         object.__setattr__(self, "references", tuple(self.references))
         object.__setattr__(self, "safety_warnings", tuple(self.safety_warnings))
         object.__setattr__(self, "oxidation_state_changes", tuple(self.oxidation_state_changes))
+        if not isinstance(self.provenance, str):
+            raise ValueError("Reaction provenance must be text.")
+        if any(not isinstance(reference, str) or not reference.strip() for reference in self.references):
+            raise ValueError("Scientific references must be non-empty strings.")
 
 
 @dataclass(frozen=True)
