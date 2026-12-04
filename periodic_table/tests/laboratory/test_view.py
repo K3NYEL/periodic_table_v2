@@ -47,19 +47,17 @@ def test_element_builder_starts_empty_and_runs_known_reaction():
     assert result.scale == 1
     assert result.animate_opacity is not None
     assert result.animate_scale is not None
-    diagram = result.controls[0]
-    assert isinstance(diagram, ft.Stack)
-    assert len(diagram.controls) == 4
-    dots: list[ft.Container] = []
-    for control in diagram.controls[2:]:
-        if isinstance(control, ft.Container):
-            dots.append(control)
-    assert len(dots) == 2
-    assert all(
-        dot.animate_position is not None
-        for dot in dots
-    )
-    assert [dot.left for dot in dots] == [145, 157]
+    input_summary = result.controls[0]
+    assert isinstance(input_summary, ft.Container)
+    assert isinstance(input_summary.content, ft.Column)
+    input_labels = [
+        control.value
+        for control in input_summary.content.controls
+        if isinstance(control, ft.Text)
+    ]
+    assert input_labels[0] == "Elemental input"
+    assert "H: 4 mol atoms" in input_labels
+    assert "O: 3 mol atoms" in input_labels
     details = result.controls[1]
     assert isinstance(details, ft.Column)
     equation, product = details.controls[:2]
@@ -79,7 +77,7 @@ def test_element_builder_starts_empty_and_runs_known_reaction():
     )
 
 
-def test_ionic_reaction_transfers_electrons_in_the_correct_direction():
+def test_legacy_ionic_element_input_does_not_claim_electron_transfer():
     laboratory = Laboratory()
     laboratory.update = lambda: None
 
@@ -91,23 +89,23 @@ def test_ionic_reaction_transfers_electrons_in_the_correct_direction():
 
     result = laboratory._reaction_result.content
     assert isinstance(result, ft.Row)
-    diagram = result.controls[0]
-    assert isinstance(diagram, ft.Stack)
-    assert len(diagram.controls) == 3
-    chlorine, sodium, electron = diagram.controls
-    assert isinstance(chlorine, ft.Container)
-    assert isinstance(sodium, ft.Container)
-    assert isinstance(chlorine.content, ft.Column)
-    assert isinstance(sodium.content, ft.Column)
-    assert isinstance(chlorine.content.controls[0], ft.Text)
-    assert isinstance(sodium.content.controls[0], ft.Text)
-    assert chlorine.content.controls[0].value == "Cl⁻"
-    assert sodium.content.controls[0].value == "Na⁺"
-    assert isinstance(electron, ft.Container)
-    assert electron.left == 84
+    input_summary = result.controls[0]
+    assert isinstance(input_summary, ft.Container)
+    labels = [
+        control.value
+        for control in input_summary.content.controls
+        if isinstance(control, ft.Text)
+    ]
+    assert "Cl: 1 mol atoms" in labels
+    assert "Na: 1 mol atoms" in labels
+    details = result.controls[1]
+    assert isinstance(details, ft.Column)
+    assert details.controls[0].value == "2Na + Cl₂ → 2NaCl"
+    assert all("electron" not in control.value.casefold()
+               for control in details.controls if isinstance(control, ft.Text))
 
 
-def test_aluminium_oxide_model_shows_ion_charges_and_formula_unit_electrons():
+def test_legacy_aluminium_oxide_result_does_not_invent_ion_or_electron_details():
     laboratory = Laboratory()
     laboratory.update = lambda: None
     for element_number in ("13", "8"):
@@ -117,16 +115,20 @@ def test_aluminium_oxide_model_shows_ion_charges_and_formula_unit_electrons():
     laboratory._run_reaction_button.on_click(None)
     result = laboratory._reaction_result.content
     assert isinstance(result, ft.Row)
-    diagram = result.controls[0]
-    assert isinstance(diagram, ft.Stack)
-    aluminium, oxygen = diagram.controls[:2]
-    assert isinstance(aluminium, ft.Container)
-    assert isinstance(oxygen, ft.Container)
-    assert isinstance(aluminium.content, ft.Column)
-    assert isinstance(oxygen.content, ft.Column)
-    assert aluminium.content.controls[0].value == "Al³⁺"
-    assert oxygen.content.controls[0].value == "O²⁻"
-    assert len(diagram.controls[2:]) == 6
+    input_summary = result.controls[0]
+    assert isinstance(input_summary, ft.Container)
+    labels = [
+        control.value
+        for control in input_summary.content.controls
+        if isinstance(control, ft.Text)
+    ]
+    assert "Al: 1 mol atoms" in labels
+    assert "O: 1 mol atoms" in labels
+    details = result.controls[1]
+    assert isinstance(details, ft.Column)
+    assert details.controls[0].value == "4Al + 3O₂ → 2Al₂O₃"
+    assert all("electron" not in control.value.casefold()
+               for control in details.controls if isinstance(control, ft.Text))
 
 
 def test_element_builder_does_not_guess_unsupported_reactions():
