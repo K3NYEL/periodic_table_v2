@@ -189,6 +189,12 @@ class Laboratory(ft.Container):
             dense=True,
             keyboard_type=ft.KeyboardType.NUMBER,
         )
+        self._species_phase_input = ft.TextField(
+            label="Phase (optional)",
+            hint_text="gas / liquid / solid / aqueous",
+            width=175,
+            dense=True,
+        )
         self._species_row = ft.Row(
             controls=[],
             spacing=12,
@@ -245,6 +251,7 @@ class Laboratory(ft.Container):
                         controls=[
                             self._species_formula_field,
                             self._species_amount_input,
+                            self._species_phase_input,
                             self._add_species_button,
                         ],
                         spacing=8,
@@ -275,7 +282,8 @@ class Laboratory(ft.Container):
     def _add_species(self) -> None:
         formula = (self._species_formula_field.value or "").strip()
         try:
-            species = _REACTION_API.species_from_formula(formula)
+            phase = (self._species_phase_input.value or "").strip() or None
+            species = _REACTION_API.species_from_formula(formula, phase=phase)
             amount = float(self._species_amount_input.value or "")
             if amount <= 0 or not __import__("math").isfinite(amount):
                 raise ValueError("Species amounts must be positive finite mole values.")
@@ -302,6 +310,7 @@ class Laboratory(ft.Container):
 
         self._species_formula_field.value = ""
         self._species_amount_input.value = "1"
+        self._species_phase_input.value = ""
         self._species_status.value = (
             "Species added. Add another compatible species if the selected model requires one."
             if len(self._species_entries) < 2
@@ -317,7 +326,10 @@ class Laboratory(ft.Container):
             content=ft.Row(
                 controls=[
                     ft.Text(
-                        species.formula,
+                        (
+                            f"{species.formula} ({species.phase})"
+                            if species.phase else species.formula
+                        ),
                         size=22,
                         weight=ft.FontWeight.BOLD,
                         color=ft.Colors.PRIMARY,
