@@ -4,13 +4,14 @@
 
 ### uv
 
-Run as a desktop app:
+From the application directory (`periodic_table/`), run as a desktop app:
 
 ```bash
+cd periodic_table
 uv run flet run
 ```
 
-Run as a web app:
+Run as a web app from the same directory:
 
 ```bash
 uv run flet run --web
@@ -29,32 +30,44 @@ For more details on running the app, refer to the [Getting Started Guide](https:
 - `src/services/` contains application services.
 - `tests/` contains app and component tests.
 
-## Laboratory reaction API
+## Laboratory chemical reaction engine
 
-The offline API is available from `laboratory.api`. Use
-`ReactionAPI.mix()` to combine a sequence of
-`ReactantAmount(element_number, moles)` values, then pass the resulting
-mixture to `ReactionAPI.simulate()`; repeated additions of the same element
-are combined, and amounts are moles of atoms. The result includes balanced
-reaction details, limiting reactants, product amounts and masses, and
-leftover reactants.
-The catalog currently contains 15 explicit reaction models and validates
-elemental balance on startup. It is an extensible offline catalog, not an
-exhaustive database of all known chemistry. Combinations without a catalog
-entry are rejected rather than predicted.
-Reaction entries and API tests live under `src/laboratory/` and
-`tests/laboratory/`.
+The original 15 reactions remain in `src/laboratory/reaction_catalog.py`. The species-aware engine migrates them lazily through the existing `ReactionAPI`, cross-checks the equations against the original atom counts and product definitions, then validates atom and charge conservation. The old catalog is not deleted or overwritten.
+
+The laboratory keeps two compatible input paths:
+
+- **Elemental input:** `ReactionAPI.simulate_elements()` interprets elemental quantities only through explicit neutral single-element reactants in a registered reaction model. It does not guess polyatomic or charged reactants.
+- **Species input:** `species_from_formula()` and `simulate_species()` accept chemical formulas and distinguish atoms, molecules, ions, and compounds (for example, `H`, `H₂`, and `H₂O`).
+
+The legacy `mix()` and `simulate()` methods remain available for existing callers.
+
+The engine includes formula parsing, reaction validation, exact equation balancing, catalog registration and search, limiting-reactant and excess calculations, theoretical product masses, material-balance checks, structured condition assessment, and oxidation-state-based redox accounting. It only matches registered models; it does not predict arbitrary reactions.
+
+**Scientific status:** internal balance validation is not the same as external scientific verification. The 15 migrated legacy entries are marked unverified because the old catalog does not include scientific references. Their results carry a warning until references are reviewed.
+
+New JSON reaction recipes are loaded from `src/laboratory/chemistry/reactions/`. Use the schema at `periodic_table/docs/chemical-reaction-recipe.schema.json` and the implementation guide at `periodic_table/docs/chemical-engine.md`.
+
+Example:
 
 ```python
-from laboratory.api import ElementData, ReactantAmount, ReactionAPI
+from laboratory.api import ElementData, ReactionAPI
+from laboratory.chemistry import SpeciesAmount
 
 elements = {
     1: ElementData(1, "H", 1.008),
     8: ElementData(8, "O", 15.999),
 }
 api = ReactionAPI(elements)
-mixture = api.mix([ReactantAmount(1, 4), ReactantAmount(8, 3)])
-result = api.simulate(mixture)
+
+hydrogen = api.species_from_formula("H₂")
+oxygen = api.species_from_formula("O₂")
+result = api.simulate_species(
+    [
+        SpeciesAmount(hydrogen, 4),
+        SpeciesAmount(oxygen, 3),
+    ],
+    reaction_id="water-synthesis",
+)
 ```
 
 ## Build the app
