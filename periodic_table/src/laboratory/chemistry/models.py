@@ -45,7 +45,11 @@ class ElementRecord:
     def __post_init__(self) -> None:
         if type(self.atomic_number) is not int or self.atomic_number <= 0:
             raise ValueError("Element atomic numbers must be positive integers.")
-        if not self.symbol or not self.symbol[0].isupper():
+        if (
+            not isinstance(self.symbol, str)
+            or not self.symbol
+            or not self.symbol[0].isupper()
+        ):
             raise ValueError("Element symbols must be valid chemical symbols.")
         if (
             not isinstance(self.atomic_mass, (int, float))
@@ -68,8 +72,12 @@ class ChemicalSpecies:
     identity: str = ""
 
     def __post_init__(self) -> None:
-        if not self.formula or not self.composition:
+        if not isinstance(self.formula, str) or not self.formula.strip() or not self.composition:
             raise ValueError("A species requires a formula and composition.")
+        if self.phase is not None and not isinstance(self.phase, str):
+            raise ValueError("Species phase must be text when provided.")
+        if self.identity and not isinstance(self.identity, str):
+            raise ValueError("Species identity must be text.")
         if any(
             type(number) is not int or number <= 0
             or type(count) is not int or count <= 0
@@ -231,6 +239,13 @@ class ChemicalReaction:
             raise ValueError("Reaction provenance must be text.")
         if any(not isinstance(reference, str) or not reference.strip() for reference in self.references):
             raise ValueError("Scientific references must be non-empty strings.")
+        if any(not isinstance(warning, str) or not warning.strip() for warning in self.safety_warnings):
+            raise ValueError("Safety warnings must be non-empty strings.")
+        if any(
+            not isinstance(change, OxidationStateChange)
+            for change in self.oxidation_state_changes
+        ):
+            raise ValueError("Oxidation-state metadata must use OxidationStateChange records.")
 
 
 @dataclass(frozen=True)
