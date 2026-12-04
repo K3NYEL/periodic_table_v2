@@ -35,6 +35,12 @@ class ChemicalReactionEngine:
         self._reactions = self._catalog.reactions
         self._by_id = {reaction.id: reaction for reaction in self._reactions}
 
+    @classmethod
+    def from_directory(cls, directory, elements):
+        """Build an engine from validated JSON reaction recipe files."""
+        catalog = ReactionCatalog.from_directory(directory, elements)
+        return cls(catalog.reactions)
+
     @property
     def reactions(self) -> tuple[ChemicalReaction, ...]:
         return self._reactions
