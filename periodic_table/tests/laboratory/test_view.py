@@ -1,4 +1,5 @@
 import flet as ft
+import pytest
 
 from laboratory.view import Laboratory
 
