@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from math import isclose, isfinite
 from types import MappingProxyType
-from typing import Iterable, Mapping
+from typing import Iterable
 
 from laboratory.chemistry.models import (
     ChemicalReaction,
@@ -65,9 +65,12 @@ class ChemicalReactionEngine:
                 )
         else:
             if not candidates:
-                formulas = ", ".join(sorted(item[0].formula for item in amounts.values()))
+                formulas = ", ".join(
+                    sorted(item[0].formula for item in amounts.values())
+                )
                 raise UnsupportedReactionError(
-                    f"No validated reaction model supports this species mixture: {formulas}."
+                    "No validated reaction model supports this species mixture: "
+                    f"{formulas}."
                 )
             if len(candidates) > 1:
                 ids = ", ".join(item.id for item in candidates)
@@ -92,7 +95,7 @@ class ChemicalReactionEngine:
                 moles=extent * item.coefficient,
                 mass_grams=(
                     extent * item.coefficient * item.species.molar_mass
-                    if item.species.molar_mass is not None else float("nan")
+                    if item.species.molar_mass is not None else None
                 ),
             )
             for item in reaction.products
