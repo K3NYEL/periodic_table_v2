@@ -622,7 +622,7 @@ class Laboratory(ft.Container):
                 )
                 for number in self._selected_element_numbers
             ]
-            result = _REACTION_API.simulate(_REACTION_API.mix(mixture))
+            result = _REACTION_API.simulate_elements(mixture)
         except UnsupportedMixtureError as error:
             self._reaction_result.content = ft.Text(
                 f"{error} The simulation does not predict an unregistered "
@@ -672,20 +672,24 @@ class Laboratory(ft.Container):
         )
         products = [
             ft.Text(
-                f"{product.formula}: {product.moles:.4g} mol "
+                f"{product.species.formula}: {product.moles:.4g} mol "
                 f"({product.mass_grams:.4g} g)",
                 weight=ft.FontWeight.W_600,
                 color=ft.Colors.ON_SURFACE,
             )
             for product in result.products
         ]
+        reactant_names = {
+            item.species.identity: item.species.formula
+            for item in reaction.reactants
+        }
         limiting_names = ", ".join(
-            ELEMENTS_BY_NUMBER[number].name
-            for number in result.limiting_reactants
+            reactant_names.get(identity, identity)
+            for identity in result.limiting_reactants
         )
         leftovers = [
-            f"{ELEMENTS_BY_NUMBER[number].symbol}: {moles:.4g} mol atoms"
-            for number, moles in result.remaining_reactants.items()
+            f"{reactant_names.get(identity, identity)}: {moles:.4g} mol"
+            for identity, moles in result.excess_reactants.items()
             if moles > 1e-10
         ]
         reaction_details: list[ft.Control] = [
@@ -708,10 +712,23 @@ class Laboratory(ft.Container):
                     color=ft.Colors.ON_SURFACE_VARIANT,
                 )
             )
-        if reaction.conditions:
+        if reaction.conditions.notes:
             reaction_details.append(
                 ft.Text(
-                    f"Conditions: {reaction.conditions}",
+                    f"Conditions: {reaction.conditions.notes}",
+                    color=ft.Colors.ON_SURFACE_VARIANT,
+                )
+            )
+        reaction_details.append(
+            ft.Text(
+                f"Condition status: {result.support.value.replace('_', ' ').title()}",
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            )
+        )
+        for warning in result.warnings:
+            reaction_details.append(
+                ft.Text(
+                    f"Warning: {warning}",
                     color=ft.Colors.ON_SURFACE_VARIANT,
                 )
             )
