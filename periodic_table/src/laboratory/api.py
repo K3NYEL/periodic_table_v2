@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from math import isclose, isfinite
+from pathlib import Path
 from types import MappingProxyType
 from typing import Literal, Mapping, Sequence
 
@@ -76,6 +77,7 @@ class ReactionAPI:
         self,
         elements: Mapping[int, ElementData],
         reactions: Sequence[Reaction] | None = None,
+        reaction_recipe_directory: str | Path | None = None,
     ):
         if reactions is None:
             from laboratory.reaction_catalog import KNOWN_REACTIONS
@@ -93,6 +95,11 @@ class ReactionAPI:
         self._elements = dict(elements)
         self._reactions = tuple(reactions)
         self._chemical_engine = None
+        self._recipe_directory = (
+            Path(reaction_recipe_directory)
+            if reaction_recipe_directory is not None
+            else Path(__file__).resolve().parent / "chemistry" / "reactions"
+        )
         self._reactions_by_id = {
             reaction.id: reaction for reaction in self._reactions
         }
@@ -211,6 +218,7 @@ class ReactionAPI:
         if self._chemical_engine is None:
             from laboratory.chemistry.engine import ChemicalReactionEngine
             from laboratory.chemistry.migration import migrate_legacy_catalog
+            from laboratory.chemistry.catalog import ReactionCatalog
             from laboratory.chemistry.models import ElementRecord
 
             element_records = {
@@ -222,7 +230,15 @@ class ReactionAPI:
                 for number, element in self._elements.items()
             }
             migrated = migrate_legacy_catalog(self._reactions, element_records)
-            self._chemical_engine = ChemicalReactionEngine(migrated)
+            engine = ChemicalReactionEngine(migrated)
+            if self._recipe_directory.exists():
+                recipes = ReactionCatalog.from_directory(
+                    self._recipe_directory,
+                    element_records,
+                )
+                for reaction in recipes.reactions:
+                    engine.register_reaction(reaction)
+            self._chemical_engine = engine
         return self._chemical_engine
 
     def species_from_formula(self, formula: str, phase: str | None = None):
