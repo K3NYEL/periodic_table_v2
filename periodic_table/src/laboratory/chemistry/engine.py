@@ -85,9 +85,11 @@ class ChemicalReactionEngine:
             for identity, (species, amount) in amounts.items()
         }
         extent = min(extent_by_species.values())
+        if conditions_satisfied is False:
+            extent = 0.0
         limiting = tuple(
             identity for identity, value in extent_by_species.items()
-            if isclose(value, extent, rel_tol=1e-9, abs_tol=1e-12)
+            if extent > 0 and isclose(value, extent, rel_tol=1e-9, abs_tol=1e-12)
         )
         products = tuple(
             SpeciesYield(
