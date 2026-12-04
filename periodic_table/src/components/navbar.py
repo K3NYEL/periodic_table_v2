@@ -77,7 +77,7 @@ class Navbar(ft.Container):
                 spacing=0,
             ),
             min_height=75,
-            padding=ft.Padding.symmetric(horizontal=16, vertical=14),
+            padding=ft.Padding.symmetric(horizontal=10, vertical=14),
         )
 
     def _toggle_properties(self) -> None:
