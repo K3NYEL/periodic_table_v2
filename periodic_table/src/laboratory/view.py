@@ -844,6 +844,14 @@ class Laboratory(ft.Container):
             ),
             *products,
             ft.Text(
+                f"Classification: {reaction.reaction_type.value.replace('_', ' ').title()}",
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            ),
+            ft.Text(
+                f"Model validation: {reaction.validation_status.title()}",
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            ),
+            ft.Text(
                 f"Limiting reactant: {limiting_names}",
                 color=ft.Colors.ON_SURFACE_VARIANT,
             ),
