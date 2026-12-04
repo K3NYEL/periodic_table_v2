@@ -131,3 +131,25 @@ uv run pytest -q
 ```
 
 The chemistry tests cover formula parsing, the original 15-reaction migration, species identity, stoichiometry, unsupported mixtures, charge and atom conservation, balancing, catalog registration/search, condition assessment, and oxidation-state electron accounting.
+
+
+## Implementation status and remaining scientific work
+
+Implemented in this branch:
+
+- Formula-aware species models and parser for all 118 element symbols.
+- Migration and regression validation of all 15 legacy reactions without deleting the original catalog.
+- Atom/charge validation, opt-in exact balancing, stoichiometry, limiting/excess reactants, product masses, and material balance.
+- Searchable catalog, runtime JSON recipe loading, and duplicate-ID protection.
+- Structured condition observations in the API and laboratory UI.
+- Species-specific redox accounting and explicit unknown status when oxidation-state data is absent.
+- Separate elemental-input compatibility and formula-based species UI paths.
+
+Still intentionally pending:
+
+- Independent source review and scientific references for each of the 15 legacy reactions. They remain marked `unverified` until that work is completed.
+- Curated external reaction/property datasets. The engine currently uses the project's periodic-table atomic masses and its existing reaction catalog.
+- Validated kinetic, equilibrium, thermodynamic, and experimental-yield models. No such predictions are currently made.
+- Broader reaction identification beyond the explicit catalog and its registered models.
+
+These limitations are part of the implementation contract, not temporary hidden assumptions. A reaction is not marked scientifically verified merely because its equation balances.
