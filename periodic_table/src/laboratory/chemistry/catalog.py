@@ -1,9 +1,11 @@
 """Validated, searchable reaction catalog."""
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Iterable, Mapping
 
-from laboratory.chemistry.models import ChemicalReaction
+from laboratory.chemistry.balancing import balance_equation
+from laboratory.chemistry.models import ChemicalReaction, StoichiometricSpecies
 from laboratory.chemistry.validator import validate_reaction
 
 
@@ -21,9 +23,30 @@ class ReactionCatalog:
     def reactions(self) -> tuple[ChemicalReaction, ...]:
         return tuple(self._reactions.values())
 
-    def register(self, reaction: ChemicalReaction) -> ChemicalReaction:
+    def register(
+        self,
+        reaction: ChemicalReaction,
+        *,
+        auto_balance: bool = False,
+    ) -> ChemicalReaction:
         if reaction.id in self._reactions:
             raise DuplicateReactionError(f"Reaction ID already registered: {reaction.id}.")
+        if auto_balance:
+            reactant_coefficients, product_coefficients = balance_equation(
+                [item.species for item in reaction.reactants],
+                [item.species for item in reaction.products],
+            )
+            reaction = replace(
+                reaction,
+                reactants=tuple(
+                    StoichiometricSpecies(item.species, coefficient)
+                    for item, coefficient in zip(reaction.reactants, reactant_coefficients)
+                ),
+                products=tuple(
+                    StoichiometricSpecies(item.species, coefficient)
+                    for item, coefficient in zip(reaction.products, product_coefficients)
+                ),
+            )
         validated = validate_reaction(reaction)
         self._reactions[validated.id] = validated
         return validated
