@@ -247,13 +247,22 @@ class ReactionAPI:
         reaction_id: str | None = None,
         *,
         conditions_satisfied: bool | None = None,
+        condition_observation=None,
     ):
         """Run a species-based simulation using only migrated validated models."""
         return self.chemical_engine.simulate(
             reactants,
             reaction_id=reaction_id,
             conditions_satisfied=conditions_satisfied,
+            condition_observation=condition_observation,
         )
+
+    def search_reactions(self, query: str):
+        """Search registered reactions by name, equation, formula, or element."""
+        symbols = {
+            number: element.symbol for number, element in self._elements.items()
+        }
+        return self.chemical_engine.search(query, symbols)
 
     def mix(self, reactants: Sequence[ReactantAmount]) -> Mixture:
         amounts: dict[int, float] = {}
