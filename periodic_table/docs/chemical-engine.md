@@ -48,7 +48,7 @@ result = api.simulate_elements(
 )
 ```
 
-The laboratory's existing elemental-input panel uses this bridge. Formula-based species input remains available for polyatomic, ionic, or otherwise ambiguous reactants.
+The laboratory's existing elemental-input panel uses this bridge. Formula-based species input remains available for polyatomic, ionic, or otherwise ambiguous reactants. The UI also accepts optional observed temperature, pressure, catalyst, solvent, environment, and light-presence values; the engine compares them only against structured requirements registered for the selected reaction.
 
 The existing `ReactionAPI` also provides the species API without removing its original element API:
 
