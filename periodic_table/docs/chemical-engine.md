@@ -29,6 +29,8 @@ The original `laboratory.reaction_catalog.KNOWN_REACTIONS` remains intact. The n
 
 A migration inconsistency raises an error naming the reaction. It does not silently drop the reaction or replace its source definition.
 
+**Important verification distinction:** passing the engine's atom/charge and stoichiometric checks means the reaction model is internally balanced. It does not mean the reaction has been independently verified against a scientific publication or experimental dataset. The 15 migrated entries are explicitly marked `unverified` because the old catalog does not provide external scientific references. Simulation results carry a warning about this status. A verified status requires scientific references; it is never inferred from balance alone.
+
 The existing elemental-input API remains available for backward compatibility. The laboratory view now keeps that legacy mode separate from the formula-based species mode. The legacy elemental mode does not establish molecular identity or oxidation-state changes.
 
 ## API usage
@@ -74,13 +76,13 @@ print(result.products)
 
 Repeated additions of the same species identity are combined. An unregistered mixture raises `UnsupportedReactionError`; the engine does not invent products. Multiple matching models require an explicit reaction ID.
 
-The engine calculates reaction extent, limiting reactants, theoretical product moles and masses, and excess/remaining reactants. If conditions are explicitly assessed as not satisfied, reaction extent and product quantities are zero.
+The engine calculates reaction extent, limiting reactants, theoretical product moles and masses, excess/remaining reactants, and total input/output mass balance when all molar masses are available. If conditions are explicitly assessed as not satisfied, reaction extent and product quantities are zero.
 
 ## Registering reactions
 
 Use `ChemicalReaction`, `StoichiometricSpecies`, and `ChemicalSpecies` to define a reaction, then register it with `ReactionCatalog`. Registration validates atom and charge conservation and rejects duplicate IDs. Reaction conditions are structured in `ReactionConditions`; keep descriptive notes separate from machine-checkable fields.
 
-The catalog supports searching by ID, name, equation, formula, reaction classification, and element symbol.
+The catalog supports searching by ID, name, equation, formula, reaction classification, and element symbol. Registration requires source provenance or references. A reaction marked source-verified or experimentally validated must include scientific references.
 
 ## Balancing
 
