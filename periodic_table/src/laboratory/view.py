@@ -137,8 +137,9 @@ class Laboratory(ft.Container):
                         color=ft.Colors.ON_SURFACE,
                     ),
                     ft.Text(
-                        f"{len(KNOWN_REACTIONS)} balanced reactions are "
-                        "catalogued; other mixtures are not predicted.",
+                        f"{len(KNOWN_REACTIONS)} legacy elemental models remain "
+                        "available. This mode uses atom totals, not molecular identity; "
+                        "use the species simulator below for formula-aware matching.",
                         color=ft.Colors.ON_SURFACE_VARIANT,
                     ),
                     ft.Row(
