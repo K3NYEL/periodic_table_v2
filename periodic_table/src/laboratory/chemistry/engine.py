@@ -18,6 +18,7 @@ from laboratory.chemistry.models import (
     ChemicalReaction,
     ChemicalSpecies,
     ReactionSupport,
+    ScientificVerificationStatus,
     SpeciesAmount,
     SpeciesSimulationResult,
     SpeciesYield,
@@ -155,6 +156,11 @@ class ChemicalReactionEngine:
 
         warnings = list(reaction.safety_warnings)
         warnings.extend(condition_reasons)
+        if reaction.scientific_verification_status == ScientificVerificationStatus.UNVERIFIED:
+            warnings.append(
+                "This reaction passed internal balance checks but has no external "
+                "scientific source verification."
+            )
         if mass_valid is False:
             warnings.append(
                 "Calculated product and remaining-reactant masses do not conserve input mass."
