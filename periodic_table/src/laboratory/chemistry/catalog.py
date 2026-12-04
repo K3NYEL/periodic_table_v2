@@ -217,10 +217,20 @@ def _reaction_from_payload(
         phase: str | None,
         label: str,
     ) -> str:
+        phase_aliases = {
+            "s": "solid", "solid": "solid",
+            "l": "liquid", "liquid": "liquid",
+            "g": "gas", "gas": "gas",
+            "aq": "aqueous", "aqueous": "aqueous",
+        }
+        normalized_phase = (
+            phase_aliases.get(phase.strip().casefold(), phase.strip().casefold())
+            if phase is not None else None
+        )
         matches = [
             item.species for item in side
             if item.species.formula == formula
-            and (phase is None or item.species.phase == phase)
+            and (normalized_phase is None or item.species.phase == normalized_phase)
         ]
         if len(matches) != 1:
             raise ValueError(
