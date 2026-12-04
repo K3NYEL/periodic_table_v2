@@ -457,3 +457,12 @@ def test_legacy_reaction_results_include_unverified_source_warning():
         "no external scientific source verification" in warning
         for warning in result.warnings
     )
+
+
+def test_formula_parser_accepts_all_118_periodic_table_elements():
+    api = _api()
+
+    assert len(api._elements) == 118
+    for atomic_number, element in ELEMENTS_BY_NUMBER.items():
+        species = api.species_from_formula(element.symbol)
+        assert species.composition == {atomic_number: 1}
