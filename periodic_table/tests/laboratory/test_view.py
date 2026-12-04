@@ -172,3 +172,50 @@ def test_element_builder_accepts_multiple_reactants_and_rejects_bad_amounts():
         "Each amount must be a positive finite number."
     )
     assert laboratory._element_lab_status.color == "#F87171"
+
+
+def test_species_lab_distinguishes_atoms_molecules_and_runs_registered_models():
+    laboratory = Laboratory()
+    laboratory.update = lambda: None
+
+    laboratory._species_formula_field.value = "H"
+    laboratory._add_species()
+    laboratory._species_formula_field.value = "H₂"
+    laboratory._add_species()
+
+    assert len(laboratory._species_entries) == 2
+    assert laboratory._run_species_button.disabled is False
+
+    laboratory._clear_species()
+    laboratory._species_formula_field.value = "H₂"
+    laboratory._species_amount_input.value = "4"
+    laboratory._add_species()
+    laboratory._species_formula_field.value = "O₂"
+    laboratory._species_amount_input.value = "3"
+    laboratory._add_species()
+    laboratory._run_species_simulation()
+
+    result = laboratory._species_result.content
+    assert isinstance(result, ft.Column)
+    displayed_text = [
+        control.value for control in result.controls if isinstance(control, ft.Text)
+    ]
+    assert "2H₂ + O₂ → 2H₂O" in displayed_text
+    assert any("Conditions Unknown" in value for value in displayed_text)
+    assert any("H₂O: 4 mol" in value for value in displayed_text)
+
+
+def test_species_lab_does_not_infer_products_for_unsupported_mixture():
+    laboratory = Laboratory()
+    laboratory.update = lambda: None
+
+    for formula in ("H₂", "Cl₂"):
+        laboratory._species_formula_field.value = formula
+        laboratory._add_species()
+
+    laboratory._run_species_simulation()
+
+    assert isinstance(laboratory._species_result.content, ft.Text)
+    assert "No products have been inferred" in (
+        laboratory._species_result.content.value
+    )
