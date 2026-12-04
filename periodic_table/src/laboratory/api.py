@@ -286,7 +286,10 @@ class ReactionAPI:
             atom_numbers: set[int] = set()
             supported = True
             for participant in reaction.reactants:
-                if len(participant.species.composition) != 1:
+                if (
+                    len(participant.species.composition) != 1
+                    or participant.species.charge != 0
+                ):
                     supported = False
                     break
                 atomic_number, atoms_per_species = next(
