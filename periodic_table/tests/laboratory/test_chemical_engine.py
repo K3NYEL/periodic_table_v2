@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from components.element_grid import ELEMENTS_BY_NUMBER
@@ -7,11 +9,13 @@ from dataclasses import replace
 from laboratory.chemistry import (
     ChemicalReaction,
     ChemicalReactionEngine,
+    ElementRecord,
     DuplicateReactionError,
     EquationBalancingError,
     FormulaParseError,
     OxidationStateChange,
     ReactionConditionObservation,
+    ReactionCatalog,
     ReactionConditions,
     ReactionSupport,
     ReactionValidationError,
@@ -466,3 +470,86 @@ def test_formula_parser_accepts_all_118_periodic_table_elements():
     for atomic_number, element in ELEMENTS_BY_NUMBER.items():
         species = api.species_from_formula(element.symbol)
         assert species.composition == {atomic_number: 1}
+
+
+def test_json_recipe_directory_loads_and_validates_reactions(tmp_path):
+    api = _api()
+    elements = {
+        number: ElementRecord(
+            atomic_number=element.number,
+            symbol=element.symbol,
+            atomic_mass=float(element.atomic_mass),
+        )
+        for number, element in api._elements.items()
+    }
+    recipe = {
+        "id": "json-water-recipe",
+        "name": "Water recipe test",
+        "reaction_type": "synthesis",
+        "reactants": [
+            {"formula": "H₂", "coefficient": 2, "phase": "gas"},
+            {"formula": "O₂", "coefficient": 1, "phase": "gas"},
+        ],
+        "products": [
+            {"formula": "H₂O", "coefficient": 2, "phase": "liquid"},
+        ],
+        "conditions": {"temperature_min_kelvin": 400},
+        "provenance": "Automated test fixture; not a scientific source.",
+    }
+    (tmp_path / "water.json").write_text(json.dumps(recipe), encoding="utf-8")
+
+    catalog = ReactionCatalog.from_directory(tmp_path, elements)
+    engine = ChemicalReactionEngine.from_directory(tmp_path, elements)
+
+    assert len(catalog.reactions) == 1
+    assert catalog.reactions[0].equation == "2H₂ + O₂ → 2H₂O"
+    assert catalog.reactions[0].validation_status == "validated"
+    assert catalog.reactions[0].reactants[0].species.phase == "gas"
+    assert engine.reactions[0].products[0].species.phase == "liquid"
+
+
+def test_json_recipe_directory_supports_opt_in_auto_balancing(tmp_path):
+    api = _api()
+    elements = {
+        number: ElementRecord(
+            atomic_number=element.number,
+            symbol=element.symbol,
+            atomic_mass=float(element.atomic_mass),
+        )
+        for number, element in api._elements.items()
+    }
+    recipe = {
+        "id": "json-auto-balanced",
+        "name": "Auto balance recipe test",
+        "reactants": [
+            {"formula": "H₂", "coefficient": 1},
+            {"formula": "O₂", "coefficient": 1},
+        ],
+        "products": [{"formula": "H₂O", "coefficient": 1}],
+        "provenance": "Automated test fixture.",
+        "auto_balance": True,
+    }
+    (tmp_path / "water.json").write_text(json.dumps(recipe), encoding="utf-8")
+
+    catalog = ReactionCatalog.from_directory(tmp_path, elements)
+
+    assert catalog.reactions[0].equation == "2H₂ + O₂ → 2H₂O"
+
+
+def test_json_recipe_directory_rejects_unknown_fields(tmp_path):
+    api = _api()
+    elements = {
+        number: ElementRecord(
+            atomic_number=element.number,
+            symbol=element.symbol,
+            atomic_mass=float(element.atomic_mass),
+        )
+        for number, element in api._elements.items()
+    }
+    (tmp_path / "invalid.json").write_text(
+        json.dumps({"id": "bad", "unexpected": True}),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="Unknown recipe fields"):
+        ReactionCatalog.from_directory(tmp_path, elements)
