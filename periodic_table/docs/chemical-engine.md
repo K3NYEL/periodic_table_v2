@@ -1,0 +1,112 @@
+# Chemical Reaction Engine
+
+## Purpose and scientific boundary
+
+The laboratory now contains a species-aware chemical engine alongside the original elemental-input API. It only matches reactions that have explicit, registered models. It does not infer products merely because two elements can bond, and it is not a universal reaction predictor.
+
+A result with unknown conditions is reported as conditional theoretical stoichiometry. It is not evidence that a reaction will occur, and it is not an experimental yield.
+
+## Element versus chemical species
+
+The periodic table's element records and the engine's chemical species are separate models.
+
+- `H` represents one hydrogen atom.
+- `H₂` represents a diatomic hydrogen species.
+- `H₂O` represents a water species.
+
+They are not interchangeable. Species identity is based on atomic composition, electrical charge, and optional phase by default. Callers can provide an explicit identity for species that share a composition but have distinct chemical structures.
+
+The formula parser supports element symbols, numeric and Unicode subscripts, nested parentheses and square brackets, and common ionic charge suffixes (for example, `SO₄^2-`, `H⁺`, and `OH⁻`). It validates symbols against the element map supplied by the existing periodic table. It does not infer bonding, stability, or reactivity.
+
+## Existing catalog migration
+
+The original `laboratory.reaction_catalog.KNOWN_REACTIONS` remains intact. The new API lazily migrates every configured legacy reaction from its displayed equation, then cross-checks:
+
+1. Parsed reactant composition against the legacy reactant atom counts.
+2. Parsed product composition against the legacy product definitions.
+3. Atom conservation and electrical-charge conservation in the new validator.
+4. Unique reaction IDs.
+
+A migration inconsistency raises an error naming the reaction. It does not silently drop the reaction or replace its source definition.
+
+The existing elemental-input API remains available for backward compatibility. The laboratory view now keeps that legacy mode separate from the formula-based species mode. The legacy elemental mode does not establish molecular identity or oxidation-state changes.
+
+## API usage
+
+The existing `ReactionAPI` provides the new species API without removing its original element API:
+
+```python
+from laboratory.api import ElementData, ReactionAPI
+from laboratory.chemistry import SpeciesAmount
+
+api = ReactionAPI(elements=periodic_table_element_data)
+
+hydrogen = api.species_from_formula("H₂")
+oxygen = api.species_from_formula("O₂")
+
+result = api.simulate_species(
+    [
+        SpeciesAmount(hydrogen, 4.0),
+        SpeciesAmount(oxygen, 3.0),
+    ],
+    reaction_id="water-synthesis",
+)
+
+print(result.reaction.equation)
+print(result.support.value)
+print(result.products)
+```
+
+Repeated additions of the same species identity are combined. An unregistered mixture raises `UnsupportedReactionError`; the engine does not invent products. Multiple matching models require an explicit reaction ID.
+
+The engine calculates reaction extent, limiting reactants, theoretical product moles and masses, and excess/remaining reactants. If conditions are explicitly assessed as not satisfied, reaction extent and product quantities are zero.
+
+## Registering reactions
+
+Use `ChemicalReaction`, `StoichiometricSpecies`, and `ChemicalSpecies` to define a reaction, then register it with `ReactionCatalog`. Registration validates atom and charge conservation and rejects duplicate IDs. Reaction conditions are structured in `ReactionConditions`; keep descriptive notes separate from machine-checkable fields.
+
+The catalog supports searching by ID, name, equation, formula, reaction classification, and element symbol.
+
+## Balancing
+
+`balance_equation(reactants, products)` uses exact rational row reduction to find the smallest positive integer coefficients for a supplied set of species. It includes charge conservation when any participant is charged.
+
+Balancing is not product prediction. If the supplied species have multiple independent balancing ratios, the function reports an ambiguous equation rather than selecting one arbitrarily.
+
+## Conditions and uncertainty
+
+`ReactionConditions` supports exact or bounded temperature and pressure, catalyst, solvent, environment, and light requirements. `assess_conditions` returns one of:
+
+- `conditions_satisfied`
+- `conditions_unknown`
+- `conditions_not_satisfied`
+
+Missing observations remain unknown. Free-form notes are not treated as machine-checkable conditions.
+
+The migrated 15 reactions currently carry their original condition text as notes. Their structured conditions are therefore unknown until documented requirements and observations are added. The engine does not claim kinetic or equilibrium predictions.
+
+## Redox
+
+Redox accounting is separate from bonding and reaction classification. It requires species-specific `OxidationStateChange` annotations. Electron loss and gain are calculated from oxidation-state differences multiplied by the balanced number of atoms. The validator rejects inconsistent electron accounting.
+
+The old catalog's `electron_mode` and `electron_count` fields remain only for legacy compatibility; the species engine does not treat those fields as scientific redox evidence. Without oxidation-state metadata, redox analysis returns unknown.
+
+## Current limitations
+
+- The 15 original reactions are migrated and regression-tested, but their condition notes and reaction provenance have not yet been expanded into an externally verified scientific database.
+- Existing migrated entries are currently classified as synthesis; more detailed classifications require reaction-by-reaction review.
+- No general kinetics, equilibrium, thermodynamic, or experimental-yield model is included.
+- The current safety-warning migration is a conservative text-based warning carryover, not a complete hazard assessment.
+- Formula parsing does not yet cover every advanced notation (isotopic labels, hydrate dot notation, coordination notation, or arbitrary stereochemical descriptors).
+- Automatic balancing only balances a supplied reactant/product set; it does not choose products.
+- A successful stoichiometric calculation does not establish that a reaction is feasible or will proceed.
+
+## Tests
+
+From the project directory:
+
+```bash
+uv run pytest -q
+```
+
+The chemistry tests cover formula parsing, the original 15-reaction migration, species identity, stoichiometry, unsupported mixtures, charge and atom conservation, balancing, catalog registration/search, condition assessment, and oxidation-state electron accounting.
