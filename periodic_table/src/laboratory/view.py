@@ -12,6 +12,7 @@ from laboratory.api import (
     UnsupportedMixtureError,
 )
 from laboratory.reaction_catalog import KNOWN_REACTIONS
+from laboratory.chemistry import SpeciesAmount, UnsupportedReactionError
 
 
 _CARD_BACKGROUND = ft.Colors.SURFACE_CONTAINER_LOW
@@ -37,6 +38,7 @@ class Laboratory(ft.Container):
     def __init__(self):
         self._selected_element_numbers: list[int] = []
         self._amount_fields: dict[int, ft.TextField] = {}
+        self._species_entries: dict[str, tuple[object, ft.TextField]] = {}
         self._element_picker: ft.Dropdown
         self._add_element_button: ft.OutlinedButton
         self._run_reaction_button: ft.OutlinedButton
@@ -162,6 +164,7 @@ class Laboratory(ft.Container):
                     ),
                     self._element_lab_status,
                     self._reaction_result,
+                    self._species_lab_card(),
                 ],
                 spacing=12,
                 expand=True,
@@ -172,6 +175,294 @@ class Laboratory(ft.Container):
             border_radius=14,
             expand=True,
         )
+
+    def _species_lab_card(self) -> ft.Container:
+        self._species_formula_field = ft.TextField(
+            label="Chemical formula",
+            hint_text="H₂, O₂, H₂O, NaCl",
+            width=250,
+            dense=True,
+        )
+        self._species_amount_input = ft.TextField(
+            label="Amount (mol)",
+            value="1",
+            width=150,
+            dense=True,
+            keyboard_type=ft.KeyboardType.NUMBER,
+        )
+        self._species_row = ft.Row(
+            controls=[],
+            spacing=12,
+            run_spacing=12,
+            wrap=True,
+        )
+        self._species_count = ft.Text("0 chemical species added")
+        self._species_status = ft.Text(
+            "Enter chemical formulas. H, H₂, and H₂O are distinct species.",
+            color=ft.Colors.ON_SURFACE_VARIANT,
+        )
+        self._species_result = ft.Container(
+            content=ft.Container(),
+            visible=False,
+            padding=8,
+        )
+        self._add_species_button = ft.OutlinedButton(
+            content="Add species",
+            icon=ft.Icons.ADD,
+            style=self._action_button_style(),
+            on_click=lambda _: self._add_species(),
+        )
+        self._run_species_button = ft.OutlinedButton(
+            content="Identify reaction",
+            icon=ft.Icons.PLAY_ARROW,
+            style=self._action_button_style(),
+            disabled=True,
+            opacity=0.5,
+            on_click=lambda _: self._run_species_simulation(),
+        )
+        self._clear_species_button = ft.OutlinedButton(
+            content="Clear species",
+            icon=ft.Icons.REPLAY,
+            style=self._action_button_style(),
+            disabled=True,
+            opacity=0.5,
+            on_click=lambda _: self._clear_species(),
+        )
+        return ft.Container(
+            content=ft.Column(
+                controls=[
+                    ft.Text(
+                        "Chemical species simulation",
+                        size=20,
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.ON_SURFACE,
+                    ),
+                    ft.Text(
+                        "Uses molecular and ionic formulas, not elemental atom totals. "
+                        "Only registered, validated reaction models are considered.",
+                        color=ft.Colors.ON_SURFACE_VARIANT,
+                    ),
+                    ft.Row(
+                        controls=[
+                            self._species_formula_field,
+                            self._species_amount_input,
+                            self._add_species_button,
+                        ],
+                        spacing=8,
+                        run_spacing=8,
+                        wrap=True,
+                    ),
+                    self._species_count,
+                    self._species_row,
+                    ft.Row(
+                        controls=[
+                            self._run_species_button,
+                            self._clear_species_button,
+                        ],
+                        spacing=8,
+                        wrap=True,
+                    ),
+                    self._species_status,
+                    self._species_result,
+                ],
+                spacing=10,
+            ),
+            padding=20,
+            bgcolor=_CARD_BACKGROUND,
+            border=ft.Border.all(1, _CARD_BORDER),
+            border_radius=14,
+        )
+
+    def _add_species(self) -> None:
+        formula = (self._species_formula_field.value or "").strip()
+        try:
+            species = _REACTION_API.species_from_formula(formula)
+            amount = float(self._species_amount_input.value or "")
+            if amount <= 0 or not __import__("math").isfinite(amount):
+                raise ValueError("Species amounts must be positive finite mole values.")
+        except (TypeError, ValueError) as error:
+            self._species_status.value = str(error)
+            self._species_status.color = "#F87171"
+            self._species_status.visible = True
+            self.update()
+            return
+
+        existing = self._species_entries.get(species.identity)
+        if existing is not None:
+            amount_field = existing[1]
+            amount_field.value = f"{float(amount_field.value or 0) + amount:.12g}"
+        else:
+            amount_field = ft.TextField(
+                label="Amount (mol)",
+                value=f"{amount:.12g}",
+                width=125,
+                dense=True,
+                keyboard_type=ft.KeyboardType.NUMBER,
+            )
+            self._species_entries[species.identity] = (species, amount_field)
+
+        self._species_formula_field.value = ""
+        self._species_amount_input.value = "1"
+        self._species_status.value = (
+            "Species added. Add another supported reactant to identify a reaction."
+            if len(self._species_entries) < 2
+            else "Species added. Review amounts before identifying the reaction."
+        )
+        self._species_status.color = ft.Colors.ON_SURFACE_VARIANT
+        self._species_status.visible = True
+        self._refresh_species_lab()
+
+    def _species_card(self, identity: str) -> ft.Container:
+        species, amount_field = self._species_entries[identity]
+        return ft.Container(
+            content=ft.Row(
+                controls=[
+                    ft.Text(
+                        species.formula,
+                        size=22,
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.PRIMARY,
+                    ),
+                    amount_field,
+                    ft.IconButton(
+                        icon=ft.Icons.CLOSE,
+                        tooltip=f"Remove {species.formula}",
+                        on_click=lambda _, key=identity: self._remove_species(key),
+                    ),
+                ],
+                spacing=8,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            padding=10,
+            bgcolor=_BUTTON_BACKGROUND,
+            border=ft.Border.all(1, _BUTTON_BORDER),
+            border_radius=10,
+        )
+
+    def _remove_species(self, identity: str) -> None:
+        self._species_entries.pop(identity, None)
+        self._refresh_species_lab()
+
+    def _clear_species(self) -> None:
+        self._species_entries.clear()
+        self._species_status.value = "Enter chemical formulas to begin."
+        self._species_status.color = ft.Colors.ON_SURFACE_VARIANT
+        self._species_status.visible = True
+        self._refresh_species_lab()
+
+    def _refresh_species_lab(self) -> None:
+        self._species_count.value = (
+            f"{len(self._species_entries)} chemical species added"
+        )
+        self._species_row.controls = [
+            self._species_card(identity) for identity in self._species_entries
+        ]
+        self._run_species_button.disabled = len(self._species_entries) < 2
+        self._run_species_button.opacity = (
+            0.5 if self._run_species_button.disabled else 1
+        )
+        self._clear_species_button.disabled = not self._species_entries
+        self._clear_species_button.opacity = (
+            0.5 if self._clear_species_button.disabled else 1
+        )
+        self._species_result.content = ft.Container()
+        self._species_result.visible = False
+        self.update()
+
+    def _run_species_simulation(self) -> None:
+        try:
+            amounts = [
+                SpeciesAmount(
+                    species=species,
+                    moles=float(amount_field.value or ""),
+                )
+                for species, amount_field in self._species_entries.values()
+            ]
+            result = _REACTION_API.simulate_species(amounts)
+        except UnsupportedReactionError as error:
+            self._species_result.content = ft.Text(
+                f"{error} No products have been inferred.",
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            )
+            self._species_result.visible = True
+            self._species_status.value = "No supported reaction model was found."
+            self._species_status.color = ft.Colors.ON_SURFACE_VARIANT
+            self._species_status.visible = True
+            self.update()
+            return
+        except (TypeError, ValueError) as error:
+            self._species_status.value = str(error)
+            self._species_status.color = "#F87171"
+            self._species_status.visible = True
+            self.update()
+            return
+
+        formula_by_identity = {
+            species.identity: species.formula
+            for species, amount_field in self._species_entries.values()
+        }
+        limiting = ", ".join(
+            formula_by_identity.get(identity, identity)
+            for identity in result.limiting_reactants
+        ) or "None — conditions not satisfied"
+        details: list[ft.Control] = [
+            ft.Text(
+                result.reaction.name,
+                weight=ft.FontWeight.BOLD,
+                color=ft.Colors.ON_SURFACE,
+            ),
+            ft.Text(
+                result.reaction.equation,
+                size=18,
+                weight=ft.FontWeight.BOLD,
+                color=ft.Colors.PRIMARY,
+            ),
+            ft.Text(
+                f"Status: {result.support.value.replace('_', ' ').title()}",
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            ),
+            ft.Text(
+                f"Limiting reactant(s): {limiting}",
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            ),
+            ft.Text("Theoretical products", weight=ft.FontWeight.W_600),
+        ]
+        for product in result.products:
+            mass = (
+                "mass unavailable"
+                if product.mass_grams is None
+                else f"{product.mass_grams:.4g} g"
+            )
+            details.append(
+                ft.Text(
+                    f"{product.species.formula}: {product.moles:.4g} mol ({mass})",
+                    color=ft.Colors.ON_SURFACE,
+                )
+            )
+        excess = [
+            f"{formula_by_identity.get(identity, identity)}: {moles:.4g} mol"
+            for identity, moles in result.excess_reactants.items()
+            if moles > 1e-10
+        ]
+        if excess:
+            details.append(
+                ft.Text(
+                    "Excess / remaining: " + "; ".join(excess),
+                    color=ft.Colors.ON_SURFACE_VARIANT,
+                )
+            )
+        for warning in result.warnings:
+            details.append(
+                ft.Text(
+                    f"Warning: {warning}",
+                    color=ft.Colors.ON_SURFACE_VARIANT,
+                )
+            )
+        self._species_result.content = ft.Column(controls=details, spacing=6)
+        self._species_result.visible = True
+        self._species_status.value = ""
+        self._species_status.visible = False
+        self.update()
 
     def _selected_element_card(self, number: int) -> ft.Container:
         element = ELEMENTS_BY_NUMBER[number]
