@@ -637,3 +637,39 @@ def test_json_recipe_resolves_redox_participants_by_formula(tmp_path):
     assert analysis.electrons_lost == 2
     assert analysis.electrons_gained == 2
     assert analysis.balanced is True
+
+
+def test_exact_temperature_condition_is_assessed_without_other_requirements():
+    api = _api()
+    original = next(
+        item for item in api.chemical_engine.reactions
+        if item.id == "water-synthesis"
+    )
+    reaction = replace(
+        original,
+        conditions=ReactionConditions(temperature_kelvin=600),
+    )
+    engine = ChemicalReactionEngine([reaction])
+    reactants = [
+        SpeciesAmount(api.species_from_formula("H₂"), 4),
+        SpeciesAmount(api.species_from_formula("O₂"), 2),
+    ]
+
+    satisfied = engine.simulate(
+        reactants,
+        condition_observation=ReactionConditionObservation(
+            temperature_kelvin=600,
+        ),
+    )
+    failed = engine.simulate(
+        reactants,
+        condition_observation=ReactionConditionObservation(
+            temperature_kelvin=500,
+        ),
+    )
+    unknown = engine.simulate(reactants)
+
+    assert satisfied.support == ReactionSupport.CONDITIONS_SATISFIED
+    assert failed.support == ReactionSupport.CONDITIONS_NOT_SATISFIED
+    assert failed.reaction_extent_moles == 0
+    assert unknown.support == ReactionSupport.CONDITIONS_UNKNOWN
