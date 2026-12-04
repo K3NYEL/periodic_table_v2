@@ -7,7 +7,6 @@ from components.element_grid import (
 from laboratory.api import (
     ElementData,
     ReactantAmount,
-    Reaction,
     ReactionAPI,
     UnsupportedMixtureError,
 )
@@ -20,7 +19,6 @@ _CARD_BORDER = ft.Colors.OUTLINE_VARIANT
 _BUTTON_BACKGROUND = ft.Colors.SURFACE_CONTAINER_HIGH
 _BUTTON_BORDER = ft.Colors.OUTLINE_VARIANT
 _ACCENT_COLOR = ft.Colors.PRIMARY
-_SUPERSCRIPT_DIGITS = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
 _REACTION_API = ReactionAPI(
     elements={
         number: ElementData(
@@ -646,22 +644,31 @@ class Laboratory(ft.Container):
             return
 
         reaction = result.reaction
-        diagram, electron_moves = self._electron_diagram(reaction)
-        if reaction.electron_mode == "sharing":
-            electron_summary = (
-                f"Shared electron pairs: {reaction.electron_count}."
-            )
-        else:
-            source_number, target_number = self._electron_transfer_endpoints(
-                reaction
-            )
-            source = ELEMENTS_BY_NUMBER[source_number]
-            target = ELEMENTS_BY_NUMBER[target_number]
-            electron_summary = (
-                f"Electron transfer per formula unit: "
-                f"{reaction.electron_count} e⁻ "
-                f"({source.name} → {target.name})."
-            )
+        input_summary = ft.Container(
+            content=ft.Column(
+                controls=[
+                    ft.Text(
+                        "Elemental input",
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.ON_SURFACE,
+                    ),
+                    *[
+                        ft.Text(
+                            f"{ELEMENTS_BY_NUMBER[number].symbol}: "
+                            f"{float(self._amount_fields[number].value):.4g} mol atoms",
+                            color=ft.Colors.ON_SURFACE_VARIANT,
+                        )
+                        for number in self._selected_element_numbers
+                    ],
+                ],
+                spacing=6,
+            ),
+            width=220,
+            padding=12,
+            bgcolor=_BUTTON_BACKGROUND,
+            border=ft.Border.all(1, _BUTTON_BORDER),
+            border_radius=10,
+        )
         products = [
             ft.Text(
                 f"{product.formula}: {product.moles:.4g} mol "
@@ -692,10 +699,6 @@ class Laboratory(ft.Container):
                 f"Limiting reactant: {limiting_names}",
                 color=ft.Colors.ON_SURFACE_VARIANT,
             ),
-            ft.Text(
-                electron_summary,
-                color=ft.Colors.ON_SURFACE_VARIANT,
-            ),
         ]
         if leftovers:
             reaction_details.append(
@@ -714,7 +717,7 @@ class Laboratory(ft.Container):
 
         self._reaction_result.content = ft.Row(
             controls=[
-                diagram,
+                input_summary,
                 ft.Column(
                     controls=reaction_details,
                     spacing=6,
@@ -741,143 +744,11 @@ class Laboratory(ft.Container):
         self._element_lab_status.value = ""
         self._element_lab_status.visible = False
         self.update()
-        for dot, left, top in electron_moves:
-            dot.left = left
-            dot.top = top
         result_view = self._reaction_result.content
         if isinstance(result_view, ft.Row):
             result_view.opacity = 1
             result_view.scale = 1
         self.update()
-
-    @staticmethod
-    def _electron_transfer_endpoints(
-        reaction: Reaction,
-    ) -> tuple[int, int]:
-        if (
-            reaction.electron_source is None
-            or reaction.electron_target is None
-        ):
-            raise ValueError(
-                "Electron-transfer reactions must specify source and target."
-            )
-        return reaction.electron_source, reaction.electron_target
-
-    def _electron_diagram(
-        self,
-        reaction: Reaction,
-    ) -> tuple[ft.Stack, list[tuple[ft.Container, float, float]]]:
-        transfer_endpoints = (
-            self._electron_transfer_endpoints(reaction)
-            if reaction.electron_mode == "transfer"
-            else None
-        )
-        atom_lefts = {
-            self._selected_element_numbers[0]: 8,
-            self._selected_element_numbers[1]: 206,
-        }
-        atoms: list[ft.Container] = []
-        for number in self._selected_element_numbers:
-            element = ELEMENTS_BY_NUMBER[number]
-            symbol = element.symbol
-            if transfer_endpoints is not None:
-                source_number, target_number = transfer_endpoints
-                if number == source_number:
-                    charge = reaction.source_charge
-                elif number == target_number:
-                    charge = reaction.target_charge
-                else:
-                    charge = None
-                if charge is not None:
-                    charge_magnitude = (
-                        ""
-                        if abs(charge) == 1
-                        else str(abs(charge)).translate(_SUPERSCRIPT_DIGITS)
-                    )
-                    symbol += f"{charge_magnitude}{'⁺' if charge > 0 else '⁻'}"
-            atoms.append(
-                ft.Container(
-                    content=ft.Column(
-                        controls=[
-                            ft.Text(
-                                symbol,
-                                size=22,
-                                weight=ft.FontWeight.BOLD,
-                                color=PHASE_COLORS[element.phase],
-                                text_align=ft.TextAlign.CENTER,
-                            ),
-                            ft.Text(
-                                element.name,
-                                size=10,
-                                color=ft.Colors.ON_SURFACE_VARIANT,
-                                text_align=ft.TextAlign.CENTER,
-                            ),
-                        ],
-                        spacing=2,
-                        alignment=ft.MainAxisAlignment.CENTER,
-                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                    ),
-                    left=atom_lefts[number],
-                    top=18,
-                    width=84,
-                    height=84,
-                    alignment=ft.Alignment.CENTER,
-                    bgcolor=_BUTTON_BACKGROUND,
-                    border=ft.Border.all(1, _BUTTON_BORDER),
-                    border_radius=42,
-                )
-            )
-
-        dots: list[ft.Container] = []
-        moves: list[tuple[ft.Container, float, float]] = []
-        dot_count = (
-            reaction.electron_count
-            if transfer_endpoints is not None
-            else reaction.electron_count * 2
-        )
-        for index in range(dot_count):
-            top = 45 + (
-                index * 14
-                if transfer_endpoints is not None
-                else (index // 2) * 14
-            )
-            if transfer_endpoints is not None:
-                source_number, target_number = transfer_endpoints
-                donor_left = atom_lefts[source_number]
-                target_left = atom_lefts[target_number]
-                moving_right = target_left > donor_left
-                start_left = donor_left + (76 if moving_right else 4)
-                end_left = target_left + (4 if moving_right else 76)
-                end_top = top
-            else:
-                starts_from_left = index % 2 == 0
-                start_left = 92 if starts_from_left else 194
-                end_left = 145 + (index % 2) * 12
-                end_top = 45 + (index // 2) * 14
-
-            dot = ft.Container(
-                left=start_left,
-                top=top,
-                width=10,
-                height=10,
-                bgcolor=ft.Colors.PRIMARY,
-                border_radius=5,
-                animate_position=ft.Animation(
-                    700,
-                    ft.AnimationCurve.EASE_IN_OUT,
-                ),
-            )
-            dots.append(dot)
-            moves.append((dot, end_left, end_top))
-
-        return (
-            ft.Stack(
-                controls=[*atoms, *dots],
-                width=300,
-                height=120,
-            ),
-            moves,
-        )
 
     def _action_button_style(self) -> ft.ButtonStyle:
         return ft.ButtonStyle(
