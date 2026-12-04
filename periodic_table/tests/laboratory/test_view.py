@@ -60,9 +60,11 @@ def test_element_builder_starts_empty_and_runs_known_reaction():
     assert "O: 3 mol atoms" in input_labels
     details = result.controls[1]
     assert isinstance(details, ft.Column)
-    equation, product = details.controls[:2]
+    reaction_name, equation, product = details.controls[:3]
+    assert isinstance(reaction_name, ft.Text)
     assert isinstance(equation, ft.Text)
     assert isinstance(product, ft.Text)
+    assert reaction_name.value == "Water synthesis"
     assert equation.value == "2H₂ + O₂ → 2H₂O"
     assert product.value == "H₂O: 2 mol (36.03 g)"
     assert any(
@@ -100,7 +102,7 @@ def test_legacy_ionic_element_input_does_not_claim_electron_transfer():
     assert "Na: 1 mol atoms" in labels
     details = result.controls[1]
     assert isinstance(details, ft.Column)
-    assert details.controls[0].value == "2Na + Cl₂ → 2NaCl"
+    assert details.controls[1].value == "2Na + Cl₂ → 2NaCl"
     assert all("electron" not in control.value.casefold()
                for control in details.controls if isinstance(control, ft.Text))
 
@@ -126,7 +128,7 @@ def test_legacy_aluminium_oxide_result_does_not_invent_ion_or_electron_details()
     assert "O: 1 mol atoms" in labels
     details = result.controls[1]
     assert isinstance(details, ft.Column)
-    assert details.controls[0].value == "4Al + 3O₂ → 2Al₂O₃"
+    assert details.controls[1].value == "4Al + 3O₂ → 2Al₂O₃"
     assert all("electron" not in control.value.casefold()
                for control in details.controls if isinstance(control, ft.Text))
 
