@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chemical reaction recipe",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "reactants", "products", "provenance"],
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "name": {"type": "string", "minLength": 1},
+    "reaction_type": {
+      "type": "string",
+      "enum": [
+        "synthesis",
+        "decomposition",
+        "single_displacement",
+        "double_displacement",
+        "combustion",
+        "neutralization",
+        "precipitation",
+        "redox",
+        "acid_base",
+        "complex_formation",
+        "other"
+      ]
+    },
+    "reversible": {"type": "boolean"},
+    "reactants": {"$ref": "#/$defs/participants"},
+    "products": {"$ref": "#/$defs/participants"},
+    "conditions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "temperature_kelvin": {"type": "number", "exclusiveMinimum": 0},
+        "temperature_min_kelvin": {"type": "number", "exclusiveMinimum": 0},
+        "temperature_max_kelvin": {"type": "number", "exclusiveMinimum": 0},
+        "pressure_pascal": {"type": "number", "exclusiveMinimum": 0},
+        "pressure_min_pascal": {"type": "number", "exclusiveMinimum": 0},
+        "pressure_max_pascal": {"type": "number", "exclusiveMinimum": 0},
+        "catalyst": {"type": ["string", "null"]},
+        "solvent": {"type": ["string", "null"]},
+        "environment": {"type": ["string", "null"]},
+        "light_required": {"type": ["boolean", "null"]},
+        "notes": {"type": "string"}
+      }
+    },
+    "oxidation_state_changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "atomic_number",
+          "reactant_species_identity",
+          "product_species_identity",
+          "initial_state",
+          "final_state"
+        ],
+        "properties": {
+          "atomic_number": {"type": "integer", "minimum": 1},
+          "reactant_species_identity": {"type": "string", "minLength": 1},
+          "product_species_identity": {"type": "string", "minLength": 1},
+          "initial_state": {"type": "integer"},
+          "final_state": {"type": "integer"}
+        }
+      }
+    },
+    "provenance": {"type": "string", "minLength": 1},
+    "references": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    },
+    "scientific_verification_status": {
+      "type": "string",
+      "enum": ["unverified", "source_verified", "experimentally_validated"]
+    },
+    "safety_warnings": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    },
+    "auto_balance": {"type": "boolean"}
+  },
+  "$defs": {
+    "participants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["formula"],
+        "properties": {
+          "formula": {"type": "string", "minLength": 1},
+          "coefficient": {"type": "integer", "minimum": 1},
+          "phase": {"type": ["string", "null"]}
+        }
+      }
+    }
+  }
+}
