@@ -223,3 +223,32 @@ def test_species_lab_does_not_infer_products_for_unsupported_mixture():
     assert "No products have been inferred" in (
         laboratory._species_result.content.value
     )
+
+
+def test_laboratory_collects_structured_condition_observations():
+    laboratory = Laboratory()
+    laboratory.update = lambda: None
+    laboratory._condition_temperature_input.value = "600"
+    laboratory._condition_pressure_input.value = "150000"
+    laboratory._condition_catalyst_input.value = "documented-catalyst"
+    laboratory._condition_solvent_input.value = "water"
+    laboratory._condition_environment_input.value = "aqueous"
+    laboratory._condition_light_input.value = "false"
+
+    observation = laboratory._read_condition_observation()
+
+    assert observation.temperature_kelvin == 600
+    assert observation.pressure_pascal == 150000
+    assert observation.catalyst == "documented-catalyst"
+    assert observation.solvent == "water"
+    assert observation.environment == "aqueous"
+    assert observation.light_present is False
+
+
+def test_laboratory_rejects_invalid_condition_input():
+    laboratory = Laboratory()
+    laboratory.update = lambda: None
+    laboratory._condition_temperature_input.value = "hot"
+
+    with pytest.raises(ValueError, match="Temperature must be numeric"):
+        laboratory._read_condition_observation()
