@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+import re
 from typing import Mapping, Sequence
 
 from laboratory.api import Reaction as LegacyReaction
@@ -20,11 +21,7 @@ def migrate_legacy_catalog(
     legacy_reactions: Sequence[LegacyReaction],
     elements: Mapping[int, ElementRecord],
 ) -> tuple[ChemicalReaction, ...]:
-    """Convert legacy equations and verify them against legacy atom counts.
-
-    No legacy reaction is dropped. Any inconsistency aborts migration with
-    the offending reaction ID so the source record can be corrected explicitly.
-    """
+    """Convert equations and cross-check them against the original atom counts."""
     symbols = {element.symbol: number for number, element in elements.items()}
     migrated: list[ChemicalReaction] = []
     seen_ids: set[str] = set()
@@ -40,12 +37,11 @@ def migrate_legacy_catalog(
         reactants = _parse_side(left, symbols, elements, legacy.id)
         products = _parse_side(right, symbols, elements, legacy.id)
 
-        old_reactant_counts = dict(legacy.reactant_atom_counts)
         parsed_reactant_counts = _aggregate(reactants)
-        if parsed_reactant_counts != old_reactant_counts:
+        if parsed_reactant_counts != dict(legacy.reactant_atom_counts):
             raise ValueError(
-                f"{legacy.id}: equation reactants do not match the legacy "
-                f"atom counts ({parsed_reactant_counts} != {old_reactant_counts})."
+                f"{legacy.id}: equation reactants do not match legacy atom counts "
+                f"({parsed_reactant_counts} != {dict(legacy.reactant_atom_counts)})."
             )
 
         old_product_counts: dict[int, int] = defaultdict(int)
@@ -55,8 +51,7 @@ def migrate_legacy_catalog(
         parsed_product_counts = _aggregate(products)
         if parsed_product_counts != dict(old_product_counts):
             raise ValueError(
-                f"{legacy.id}: equation products do not match the legacy "
-                "product definitions."
+                f"{legacy.id}: equation products do not match legacy product definitions."
             )
 
         migrated.append(
@@ -70,13 +65,12 @@ def migrate_legacy_catalog(
                 conditions=ReactionConditions(notes=legacy.conditions),
                 provenance=(
                     "Migrated from laboratory.reaction_catalog.KNOWN_REACTIONS; "
-                    "source equation and atom counts cross-validated."
+                    "equation and atom counts cross-validated."
                 ),
                 safety_warnings=_safety_warnings(legacy.conditions),
                 validation_status="migrated_pending_validation",
             )
         )
-
     return tuple(migrated)
 
 
@@ -91,17 +85,17 @@ def _parse_side(
         term = term.strip()
         if not term:
             raise ValueError(f"{reaction_id}: empty species in equation.")
-        coefficient = 1
-        pieces = term.split(maxsplit=1)
-        if len(pieces) == 2 and pieces[0].isdigit():
-            coefficient = int(pieces[0])
-            formula = pieces[1]
-        else:
-            formula = term
+        match = re.match(r"^(\d+)\s*(.+)$", term)
+        coefficient = int(match.group(1)) if match else 1
+        formula = match.group(2).strip() if match else term
+        if coefficient <= 0:
+            raise ValueError(f"{reaction_id}: coefficients must be positive.")
         try:
             parsed = parse_formula(formula, symbols)
         except FormulaParseError as error:
-            raise ValueError(f"{reaction_id}: cannot parse {formula!r}: {error}") from error
+            raise ValueError(
+                f"{reaction_id}: cannot parse {formula!r}: {error}"
+            ) from error
         molar_mass = sum(
             elements[number].atomic_mass * count
             for number, count in parsed.composition.items()
