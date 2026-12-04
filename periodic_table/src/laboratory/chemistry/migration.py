@@ -81,7 +81,7 @@ def _parse_side(
     reaction_id: str,
 ) -> tuple[StoichiometricSpecies, ...]:
     result: list[StoichiometricSpecies] = []
-    for term in side.split("+"):
+    for term in re.split(r"\\s+\\+\\s+", side.strip()):
         term = term.strip()
         if not term:
             raise ValueError(f"{reaction_id}: empty species in equation.")
