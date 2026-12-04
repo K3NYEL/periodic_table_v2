@@ -29,6 +29,15 @@ def validate_reaction(reaction: ChemicalReaction) -> ChemicalReaction:
         )
     if not reaction.reactants or not reaction.products:
         raise ReactionValidationError("Reactants and products are required.")
+    for label, participants in (
+        ("reactants", reaction.reactants),
+        ("products", reaction.products),
+    ):
+        identities = [item.species.identity for item in participants]
+        if len(identities) != len(set(identities)):
+            raise ReactionValidationError(
+                f"{reaction.id}: duplicate species in {label}; combine their coefficients."
+            )
 
     reactant_atoms = _atom_totals(reaction.reactants)
     product_atoms = _atom_totals(reaction.products)
