@@ -84,6 +84,10 @@ Use `ChemicalReaction`, `StoichiometricSpecies`, and `ChemicalSpecies` to define
 
 The catalog supports searching by ID, name, equation, formula, reaction classification, and element symbol. Registration requires source provenance or references. A reaction marked source-verified or experimentally validated must include scientific references.
 
+For data-driven expansion, `ReactionCatalog.from_directory(path, elements)` and `ChemicalReactionEngine.from_directory(path, elements)` load one JSON recipe per file. A recipe defines `id`, `name`, `reactants`, `products`, `reaction_type`, `reversible`, structured `conditions`, `provenance`, optional `references`, `scientific_verification_status`, `safety_warnings`, and optional `auto_balance`. Each participant entry contains a `formula`, positive integer `coefficient`, and optional `phase`. Unknown recipe fields and invalid models are rejected with the filename in the error.
+
+Set `auto_balance: true` only when the reactant and product species are already known and the coefficient ratio is mathematically unique. This option balances the supplied species; it never invents products.
+
 ## Balancing
 
 `balance_equation(reactants, products)` uses exact rational row reduction to find the smallest positive integer coefficients for a supplied set of species. It includes charge conservation when any participant is charged.
