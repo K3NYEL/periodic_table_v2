@@ -30,6 +30,12 @@ class ReactionSupport(str, Enum):
     UNSUPPORTED = "unsupported"
 
 
+class ScientificVerificationStatus(str, Enum):
+    UNVERIFIED = "unverified"
+    SOURCE_VERIFIED = "source_verified"
+    EXPERIMENTALLY_VALIDATED = "experimentally_validated"
+
+
 @dataclass(frozen=True)
 class ElementRecord:
     atomic_number: int
@@ -177,6 +183,10 @@ class ChemicalReaction:
     conditions: ReactionConditions = field(default_factory=ReactionConditions)
     oxidation_state_changes: tuple[OxidationStateChange, ...] = ()
     provenance: str = ""
+    references: tuple[str, ...] = ()
+    scientific_verification_status: ScientificVerificationStatus = (
+        ScientificVerificationStatus.UNVERIFIED
+    )
     safety_warnings: tuple[str, ...] = ()
     validation_status: str = "unvalidated"
 
@@ -201,8 +211,14 @@ class ChemicalReaction:
             raise ValueError("Reaction type must be a ReactionType value.")
         if not isinstance(self.conditions, ReactionConditions):
             raise ValueError("Reaction conditions must use ReactionConditions.")
+        if not isinstance(
+            self.scientific_verification_status, ScientificVerificationStatus
+        ):
+            raise ValueError("Scientific verification status must use its enum.")
         object.__setattr__(self, "reactants", tuple(self.reactants))
         object.__setattr__(self, "products", tuple(self.products))
+        object.__setattr__(self, "references", tuple(self.references))
+        object.__setattr__(self, "safety_warnings", tuple(self.safety_warnings))
         object.__setattr__(self, "oxidation_state_changes", tuple(self.oxidation_state_changes))
 
 
