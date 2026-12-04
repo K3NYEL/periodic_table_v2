@@ -41,7 +41,6 @@ def assess_conditions(
 ) -> ConditionAssessment:
     required = reaction.conditions
     checks = (
-        ("temperature", required.temperature_kelvin, observed.temperature_kelvin),
         ("catalyst", required.catalyst, observed.catalyst),
         ("solvent", required.solvent, observed.solvent),
         ("environment", required.environment, observed.environment),
