@@ -9,6 +9,11 @@ from math import isclose, isfinite
 from types import MappingProxyType
 from typing import Iterable
 
+from laboratory.chemistry.catalog import ReactionCatalog
+from laboratory.chemistry.conditions import (
+    ReactionConditionObservation,
+    assess_conditions,
+)
 from laboratory.chemistry.models import (
     ChemicalReaction,
     ChemicalSpecies,
@@ -17,7 +22,6 @@ from laboratory.chemistry.models import (
     SpeciesSimulationResult,
     SpeciesYield,
 )
-from laboratory.chemistry.validator import validate_catalog
 
 
 class UnsupportedReactionError(ValueError):
@@ -26,12 +30,16 @@ class UnsupportedReactionError(ValueError):
 
 class ChemicalReactionEngine:
     def __init__(self, reactions: Iterable[ChemicalReaction]):
-        self._reactions = validate_catalog(reactions)
+        self._catalog = ReactionCatalog(reactions)
+        self._reactions = self._catalog.reactions
         self._by_id = {reaction.id: reaction for reaction in self._reactions}
 
     @property
     def reactions(self) -> tuple[ChemicalReaction, ...]:
         return self._reactions
+
+    def search(self, query: str, element_symbols=None) -> tuple[ChemicalReaction, ...]:
+        return self._catalog.search(query, element_symbols)
 
     def identify(
         self,
@@ -50,7 +58,10 @@ class ChemicalReactionEngine:
         reaction_id: str | None = None,
         *,
         conditions_satisfied: bool | None = None,
+        condition_observation: ReactionConditionObservation | None = None,
     ) -> SpeciesSimulationResult:
+        if conditions_satisfied is not None and condition_observation is not None:
+            raise ValueError("Provide either a condition assessment or a manual status, not both.")
         amounts = self._normalize_mixture(mixture)
         candidates = self.identify(
             SpeciesAmount(species, amount) for species, amount in amounts.values()
@@ -85,7 +96,20 @@ class ChemicalReactionEngine:
             for identity, (species, amount) in amounts.items()
         }
         extent = min(extent_by_species.values())
-        if conditions_satisfied is False:
+        if condition_observation is not None:
+            assessment = assess_conditions(reaction, condition_observation)
+            support = assessment.status
+            condition_reasons = assessment.reasons
+        else:
+            support = (
+                ReactionSupport.CONDITIONS_SATISFIED
+                if conditions_satisfied is True
+                else ReactionSupport.CONDITIONS_NOT_SATISFIED
+                if conditions_satisfied is False
+                else ReactionSupport.CONDITIONS_UNKNOWN
+            )
+            condition_reasons = ()
+        if support == ReactionSupport.CONDITIONS_NOT_SATISFIED:
             extent = 0.0
         limiting = tuple(
             identity for identity, value in extent_by_species.items()
@@ -106,23 +130,14 @@ class ChemicalReactionEngine:
             identity: max(0.0, amount - extent * required[identity])
             for identity, (species, amount) in amounts.items()
         }
-        support = (
-            ReactionSupport.CONDITIONS_SATISFIED
-            if conditions_satisfied is True
-            else ReactionSupport.CONDITIONS_NOT_SATISFIED
-            if conditions_satisfied is False
-            else ReactionSupport.CONDITIONS_UNKNOWN
-        )
         warnings = list(reaction.safety_warnings)
+        warnings.extend(condition_reasons)
         if support == ReactionSupport.CONDITIONS_UNKNOWN:
             warnings.append(
-                "Reaction conditions were not supplied or verified; "
-                "quantities are conditional theoretical stoichiometry."
+                "Reaction conditions are unknown; quantities are conditional theoretical stoichiometry."
             )
         elif support == ReactionSupport.CONDITIONS_NOT_SATISFIED:
-            warnings.append(
-                "The specified conditions are not satisfied; no reaction is predicted."
-            )
+            warnings.append("Conditions are not satisfied; no reaction is predicted.")
         return SpeciesSimulationResult(
             reaction=reaction,
             support=support,
