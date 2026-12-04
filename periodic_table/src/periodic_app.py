@@ -85,7 +85,7 @@ def _app(page: ft.Page):
     page.views.clear()
     page.views.append(view)
 
-    def _route_change():
+    def _route_change(_event=None):
         route = page.route or "/"
         view.route = route
         main_content.content = _content_for_route(route)
