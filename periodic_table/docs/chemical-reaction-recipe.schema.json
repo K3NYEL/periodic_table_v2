@@ -50,15 +50,17 @@
         "additionalProperties": false,
         "required": [
           "atomic_number",
-          "reactant_species_identity",
-          "product_species_identity",
+          "reactant_formula",
+          "product_formula",
           "initial_state",
           "final_state"
         ],
         "properties": {
           "atomic_number": {"type": "integer", "minimum": 1},
-          "reactant_species_identity": {"type": "string", "minLength": 1},
-          "product_species_identity": {"type": "string", "minLength": 1},
+          "reactant_formula": {"type": "string", "minLength": 1},
+          "product_formula": {"type": "string", "minLength": 1},
+          "reactant_phase": {"type": ["string", "null"]},
+          "product_phase": {"type": ["string", "null"]},
           "initial_state": {"type": "integer"},
           "final_state": {"type": "integer"}
         }
