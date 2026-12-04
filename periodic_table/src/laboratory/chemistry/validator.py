@@ -6,6 +6,7 @@ from dataclasses import replace
 from typing import Iterable
 
 from laboratory.chemistry.models import ChemicalReaction
+from laboratory.chemistry.redox import RedoxValidationError, analyze_redox
 
 
 class ReactionValidationError(ValueError):
@@ -38,14 +39,14 @@ def validate_reaction(reaction: ChemicalReaction) -> ChemicalReaction:
             f"({reactant_charge} != {product_charge})."
         )
 
-    for change in reaction.oxidation_state_changes.values():
-        if (
-            not isinstance(change, tuple)
-            or len(change) != 2
-            or any(type(value) is not int for value in change)
-        ):
+    if reaction.oxidation_state_changes:
+        try:
+            redox = analyze_redox(reaction)
+        except RedoxValidationError as error:
+            raise ReactionValidationError(str(error)) from error
+        if redox.balanced is not True:
             raise ReactionValidationError(
-                f"{reaction.id}: invalid oxidation-state change metadata."
+                f"{reaction.id}: oxidation-state electron accounting is not balanced."
             )
 
     return replace(reaction, validation_status="validated")
