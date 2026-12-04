@@ -14,6 +14,7 @@ from laboratory.chemistry import (
     ReactionConditionObservation,
     ReactionConditions,
     ReactionSupport,
+    ReactionValidationError,
     ReactionType,
     SpeciesAmount,
     StoichiometricSpecies,
@@ -334,7 +335,7 @@ def test_catalog_rejects_unbalanced_reaction_without_explicit_auto_balance():
         reaction_type=ReactionType.SYNTHESIS,
     )
 
-    with pytest.raises(Exception, match="atom conservation failed"):
+    with pytest.raises(ReactionValidationError, match="atom conservation failed"):
         ChemicalReactionEngine([unbalanced])
 
 
