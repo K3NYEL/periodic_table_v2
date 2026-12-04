@@ -38,5 +38,8 @@ jobs:
       - name: Install project and test dependencies
         run: uv sync --locked --all-groups
 
+      - name: Run laboratory and chemistry tests
+        run: uv run pytest tests/laboratory -q
+
       - name: Run complete test suite
         run: uv run pytest -q
