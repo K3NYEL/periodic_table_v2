@@ -2,11 +2,24 @@ import pytest
 
 from components.element_grid import ELEMENTS_BY_NUMBER
 from laboratory.api import ElementData, ReactionAPI
+from dataclasses import replace
+
 from laboratory.chemistry import (
+    ChemicalReaction,
+    ChemicalReactionEngine,
+    DuplicateReactionError,
+    EquationBalancingError,
     FormulaParseError,
+    OxidationStateChange,
+    ReactionConditionObservation,
+    ReactionConditions,
     ReactionSupport,
+    ReactionType,
     SpeciesAmount,
+    StoichiometricSpecies,
     UnsupportedReactionError,
+    analyze_redox,
+    balance_equation,
     parse_formula,
 )
 
@@ -129,3 +142,156 @@ def test_engine_does_not_infer_unregistered_reactions_from_species():
                 SpeciesAmount(api.species_from_formula("Cl₂"), 1),
             ]
         )
+
+
+def test_automatic_balancer_returns_smallest_integer_coefficients():
+    api = _api()
+    hydrogen = api.species_from_formula("H₂")
+    oxygen = api.species_from_formula("O₂")
+    water = api.species_from_formula("H₂O")
+
+    reactant_coefficients, product_coefficients = balance_equation(
+        [hydrogen, oxygen], [water]
+    )
+
+    assert reactant_coefficients == (2, 1)
+    assert product_coefficients == (2,)
+
+
+def test_balancer_accounts_for_electrical_charge():
+    api = _api()
+    proton = api.species_from_formula("H⁺")
+    hydroxide = api.species_from_formula("OH⁻")
+    water = api.species_from_formula("H₂O")
+
+    assert balance_equation([proton, hydroxide], [water]) == ((1, 1), (1,))
+
+
+def test_balancer_reports_ambiguous_product_sets():
+    api = _api()
+    hydrogen = api.species_from_formula("H₂")
+    oxygen = api.species_from_formula("O₂")
+    water = api.species_from_formula("H₂O")
+    peroxide = api.species_from_formula("H₂O₂")
+
+    with pytest.raises(EquationBalancingError, match="unique balancing ratio"):
+        balance_equation([hydrogen, oxygen], [water, peroxide])
+
+
+def test_catalog_searches_by_name_formula_and_element():
+    api = _api()
+
+    assert [item.id for item in api.search_reactions("water")] == [
+        "water-synthesis"
+    ]
+    assert [item.id for item in api.search_reactions("H₂O")] == [
+        "water-synthesis"
+    ]
+    assert "water-synthesis" in [
+        item.id for item in api.search_reactions("O")
+    ]
+
+
+def test_catalog_rejects_duplicate_reaction_ids():
+    api = _api()
+    reaction = api.chemical_engine.reactions[0]
+
+    with pytest.raises(DuplicateReactionError):
+        ChemicalReactionEngine([reaction, reaction])
+
+
+def test_structured_condition_assessment_distinguishes_satisfied_unknown_and_failed():
+    api = _api()
+    original = next(
+        item for item in api.chemical_engine.reactions
+        if item.id == "water-synthesis"
+    )
+    reaction = replace(
+        original,
+        conditions=ReactionConditions(
+            temperature_min_kelvin=500,
+            temperature_max_kelvin=700,
+            pressure_min_pascal=100000,
+            catalyst="documented-catalyst",
+        ),
+    )
+    engine = ChemicalReactionEngine([reaction])
+    reactants = [
+        SpeciesAmount(api.species_from_formula("H₂"), 4),
+        SpeciesAmount(api.species_from_formula("O₂"), 2),
+    ]
+
+    satisfied = engine.simulate(
+        reactants,
+        condition_observation=ReactionConditionObservation(
+            temperature_kelvin=600,
+            pressure_pascal=150000,
+            catalyst="documented-catalyst",
+        ),
+    )
+    unknown = engine.simulate(
+        reactants,
+        condition_observation=ReactionConditionObservation(
+            temperature_kelvin=600,
+            pressure_pascal=150000,
+        ),
+    )
+    failed = engine.simulate(
+        reactants,
+        condition_observation=ReactionConditionObservation(
+            temperature_kelvin=400,
+            pressure_pascal=150000,
+            catalyst="documented-catalyst",
+        ),
+    )
+
+    assert satisfied.support == ReactionSupport.CONDITIONS_SATISFIED
+    assert unknown.support == ReactionSupport.CONDITIONS_UNKNOWN
+    assert failed.support == ReactionSupport.CONDITIONS_NOT_SATISFIED
+    assert failed.reaction_extent_moles == 0
+    assert all(product.moles == 0 for product in failed.products)
+
+
+def test_redox_analysis_uses_species_specific_oxidation_states_and_coefficients():
+    api = _api()
+    sodium = api.species_from_formula("Na")
+    chlorine = api.species_from_formula("Cl₂")
+    sodium_chloride = api.species_from_formula("NaCl")
+    reaction = ChemicalReaction(
+        id="sodium-chloride-redox-test",
+        name="Sodium chloride redox model",
+        reactants=(
+            StoichiometricSpecies(sodium, 2),
+            StoichiometricSpecies(chlorine, 1),
+        ),
+        products=(StoichiometricSpecies(sodium_chloride, 2),),
+        reaction_type=ReactionType.REDOX,
+        oxidation_state_changes=(
+            OxidationStateChange(
+                11, sodium.identity, sodium_chloride.identity, 0, 1
+            ),
+            OxidationStateChange(
+                17, chlorine.identity, sodium_chloride.identity, 0, -1
+            ),
+        ),
+    )
+
+    analysis = analyze_redox(reaction)
+    validated = ChemicalReactionEngine([reaction]).reactions[0]
+
+    assert analysis.status == "redox"
+    assert analysis.electrons_lost == 2
+    assert analysis.electrons_gained == 2
+    assert analysis.balanced is True
+    assert validated.validation_status == "validated"
+
+
+def test_redox_is_unknown_when_oxidation_state_metadata_is_absent():
+    api = _api()
+    reaction = api.chemical_engine.reactions[0]
+
+    analysis = analyze_redox(reaction)
+
+    assert analysis.status == "unknown"
+    assert analysis.electrons_lost is None
+    assert analysis.electrons_gained is None
