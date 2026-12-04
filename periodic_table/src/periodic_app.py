@@ -1,0 +1,96 @@
+import flet as ft
+
+from components import Home, Settings, Sidebar, Table
+from laboratory.view import Laboratory
+
+
+def _app(page: ft.Page):
+    sidebar = Sidebar(page.navigate)
+
+    page.title = "Gab Periodic Table"
+    page.padding = 0
+    page.theme_mode = ft.ThemeMode.DARK
+    properties_expanded = True
+
+    def _set_theme_mode(theme_mode: ft.ThemeMode) -> None:
+        page.theme_mode = theme_mode
+        page.update()
+
+    def _set_default_properties_expanded(expanded: bool) -> None:
+        nonlocal properties_expanded
+        properties_expanded = expanded
+
+    def _content_for_route(route: str):
+        if route == "/":
+            return Home(page.navigate)
+        if route == "/table":
+            return Table(properties_expanded)
+        if route == "/laboratory":
+            return Laboratory()
+        if route == "/settings":
+            return Settings(
+                page.theme_mode or ft.ThemeMode.DARK,
+                _set_theme_mode,
+                properties_expanded,
+                _set_default_properties_expanded,
+            )
+
+        page_titles = {
+            "/chart": "Chart",
+            "/analysis": "Analysis",
+            "/calculator": "Calculator",
+        }
+        title = page_titles.get(route)
+        if title is None:
+            title = "Page not found"
+            message = f"No page is registered for {route}."
+        else:
+            message = f"The {title.lower()} page is coming soon."
+
+        return ft.Container(
+            content=ft.Column(
+                controls=[
+                    ft.Text(title, size=28, weight=ft.FontWeight.BOLD),
+                    ft.Text(message),
+                ],
+                alignment=ft.MainAxisAlignment.CENTER,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            expand=True,
+        )
+
+    main_content = ft.AnimatedSwitcher(
+        content=ft.Container(),
+        duration=280,
+        switch_in_curve=ft.AnimationCurve.EASE_IN_OUT,
+        switch_out_curve=ft.AnimationCurve.EASE_IN_OUT,
+        transition=ft.AnimatedSwitcherTransition.FADE,
+        expand=True,
+    )
+    view = ft.View(
+        route=page.route or "/",
+        controls=[
+            ft.Row(
+                spacing=0,
+                expand=True,
+                vertical_alignment=ft.CrossAxisAlignment.STRETCH,
+                controls=[
+                    sidebar,
+                    main_content,
+                ],
+            )
+        ],
+        padding=0,
+    )
+    page.views.clear()
+    page.views.append(view)
+
+    def _route_change():
+        route = page.route or "/"
+        view.route = route
+        main_content.content = _content_for_route(route)
+        sidebar.set_active_route(route)
+        page.update()
+
+    page.on_route_change = _route_change
+    _route_change()
