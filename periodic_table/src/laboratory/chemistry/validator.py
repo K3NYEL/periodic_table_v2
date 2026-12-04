@@ -16,6 +16,17 @@ class ReactionValidationError(ValueError):
 def validate_reaction(reaction: ChemicalReaction) -> ChemicalReaction:
     if not reaction.id or not reaction.name:
         raise ReactionValidationError("Reaction ID and name are required.")
+    if not reaction.provenance.strip() and not reaction.references:
+        raise ReactionValidationError(
+            f"{reaction.id}: scientific provenance or references are required."
+        )
+    if (
+        reaction.scientific_verification_status.value != "unverified"
+        and not reaction.references
+    ):
+        raise ReactionValidationError(
+            f"{reaction.id}: verified status requires scientific references."
+        )
     if not reaction.reactants or not reaction.products:
         raise ReactionValidationError("Reactants and products are required.")
 
