@@ -1,0 +1,42 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - "chemical-engine/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "periodic_table/**"
+      - ".github/workflows/tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: periodic_table
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: periodic_table/uv.lock
+
+      - name: Install project and test dependencies
+        run: uv sync --locked --all-groups
+
+      - name: Run complete test suite
+        run: uv run pytest -q
