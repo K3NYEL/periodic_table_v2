@@ -590,3 +590,50 @@ def test_laboratory_api_loads_configured_recipe_directory(tmp_path):
 
     assert "configured-recipe-test" in reaction_ids
     assert len(reaction_ids) == 16
+
+
+def test_json_recipe_resolves_redox_participants_by_formula(tmp_path):
+    api = _api()
+    elements = {
+        number: ElementRecord(
+            atomic_number=element.number,
+            symbol=element.symbol,
+            atomic_mass=float(element.atomic_mass),
+        )
+        for number, element in api._elements.items()
+    }
+    recipe = {
+        "id": "json-redox-recipe",
+        "name": "Redox recipe parser test",
+        "reaction_type": "redox",
+        "reactants": [
+            {"formula": "Na", "coefficient": 2},
+            {"formula": "Cl₂", "coefficient": 1},
+        ],
+        "products": [{"formula": "NaCl", "coefficient": 2}],
+        "oxidation_state_changes": [
+            {
+                "atomic_number": 11,
+                "reactant_formula": "Na",
+                "product_formula": "NaCl",
+                "initial_state": 0,
+                "final_state": 1,
+            },
+            {
+                "atomic_number": 17,
+                "reactant_formula": "Cl₂",
+                "product_formula": "NaCl",
+                "initial_state": 0,
+                "final_state": -1,
+            },
+        ],
+        "provenance": "Automated test fixture.",
+    }
+    (tmp_path / "redox.json").write_text(json.dumps(recipe), encoding="utf-8")
+
+    engine = ChemicalReactionEngine.from_directory(tmp_path, elements)
+    analysis = analyze_redox(engine.reactions[0])
+
+    assert analysis.electrons_lost == 2
+    assert analysis.electrons_gained == 2
+    assert analysis.balanced is True
