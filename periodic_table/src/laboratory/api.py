@@ -262,6 +262,83 @@ class ReactionAPI:
             condition_observation=condition_observation,
         )
 
+    def simulate_elements(
+        self,
+        reactants: Sequence[ReactantAmount],
+        reaction_id: str | None = None,
+        *,
+        conditions_satisfied: bool | None = None,
+        condition_observation=None,
+    ):
+        """Use explicit catalog species to interpret legacy elemental inputs.
+
+        This compatibility bridge is intentionally limited to reactions whose
+        reactants are single-element species (for example H₂ and O₂). It never
+        guesses a polyatomic reactant from an elemental mixture.
+        """
+        mixture = self.mix(reactants)
+        atom_moles = dict(mixture.moles_by_element)
+        candidates = []
+
+        for reaction in self.chemical_engine.reactions:
+            atom_numbers: set[int] = set()
+            atom_counts: dict[int, int] = {}
+            supported = True
+            for participant in reaction.reactants:
+                if len(participant.species.composition) != 1:
+                    supported = False
+                    break
+                atomic_number, atoms_per_species = next(
+                    iter(participant.species.composition.items())
+                )
+                if atomic_number in atom_numbers:
+                    supported = False
+                    break
+                atom_numbers.add(atomic_number)
+                atom_counts[atomic_number] = (
+                    participant.coefficient * atoms_per_species
+                )
+            if supported and atom_numbers == set(atom_moles):
+                candidates.append(reaction)
+
+        if reaction_id is not None:
+            candidates = [
+                reaction for reaction in candidates if reaction.id == reaction_id
+            ]
+        if not candidates:
+            symbols = ", ".join(
+                self._elements[number].symbol for number in sorted(atom_moles)
+            )
+            raise UnsupportedMixtureError(
+                "No catalogued reaction model can interpret this elemental mixture: "
+                f"{symbols}. Use explicit species formulas for polyatomic or ambiguous reactants."
+            )
+        if len(candidates) > 1:
+            choices = ", ".join(reaction.id for reaction in candidates)
+            raise ValueError(
+                f"Multiple species-level models match this elemental mixture; "
+                f"select one: {choices}."
+            )
+
+        reaction = candidates[0]
+        species_amounts = []
+        for participant in reaction.reactants:
+            atomic_number, atoms_per_species = next(
+                iter(participant.species.composition.items())
+            )
+            species_amounts.append(
+                __import__("laboratory.chemistry.models", fromlist=["SpeciesAmount"]).SpeciesAmount(
+                    participant.species,
+                    atom_moles[atomic_number] / atoms_per_species,
+                )
+            )
+        return self.chemical_engine.simulate(
+            species_amounts,
+            reaction_id=reaction.id,
+            conditions_satisfied=conditions_satisfied,
+            condition_observation=condition_observation,
+        )
+
     def search_reactions(self, query: str):
         """Search registered reactions by name, equation, formula, or element."""
         symbols = {
