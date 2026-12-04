@@ -303,7 +303,7 @@ class Laboratory(ft.Container):
         self._species_formula_field.value = ""
         self._species_amount_input.value = "1"
         self._species_status.value = (
-            "Species added. Add another supported reactant to identify a reaction."
+            "Species added. Add another compatible species if the selected model requires one."
             if len(self._species_entries) < 2
             else "Species added. Review amounts before identifying the reaction."
         )
@@ -356,7 +356,7 @@ class Laboratory(ft.Container):
         self._species_row.controls = [
             self._species_card(identity) for identity in self._species_entries
         ]
-        self._run_species_button.disabled = len(self._species_entries) < 2
+        self._run_species_button.disabled = len(self._species_entries) < 1
         self._run_species_button.opacity = (
             0.5 if self._run_species_button.disabled else 1
         )
