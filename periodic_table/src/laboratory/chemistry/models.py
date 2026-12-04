@@ -227,4 +227,8 @@ class SpeciesSimulationResult:
     limiting_reactants: tuple[str, ...]
     products: tuple[SpeciesYield, ...]
     excess_reactants: Mapping[str, float]
+    input_mass_grams: float | None = None
+    output_mass_grams: float | None = None
+    mass_balance_error_grams: float | None = None
+    mass_balance_valid: bool | None = None
     warnings: tuple[str, ...] = ()
