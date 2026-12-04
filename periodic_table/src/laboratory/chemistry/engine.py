@@ -134,7 +134,7 @@ class ChemicalReactionEngine:
         warnings.extend(condition_reasons)
         if support == ReactionSupport.CONDITIONS_UNKNOWN:
             warnings.append(
-                "Reaction conditions are unknown; quantities are conditional theoretical stoichiometry."
+                "Reaction conditions were not supplied or verified; quantities are conditional theoretical stoichiometry."
             )
         elif support == ReactionSupport.CONDITIONS_NOT_SATISFIED:
             warnings.append("Conditions are not satisfied; no reaction is predicted.")
