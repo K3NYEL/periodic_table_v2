@@ -33,7 +33,22 @@ The existing elemental-input API remains available for backward compatibility. T
 
 ## API usage
 
-The existing `ReactionAPI` provides the new species API without removing its original element API:
+The existing `ReactionAPI` provides both the species API and a compatibility bridge for the application's existing elemental input. The bridge only interprets elements through explicit neutral single-element reactant species already present in a validated reaction model; it does not guess ionic charge or polyatomic reactants.
+
+```python
+from laboratory.api import ReactantAmount
+
+result = api.simulate_elements(
+    [
+        ReactantAmount(element_number=1, moles=4.0),
+        ReactantAmount(element_number=8, moles=3.0),
+    ]
+)
+```
+
+The laboratory's existing elemental-input panel uses this bridge. Formula-based species input remains available for polyatomic, ionic, or otherwise ambiguous reactants.
+
+The existing `ReactionAPI` also provides the species API without removing its original element API:
 
 ```python
 from laboratory.api import ElementData, ReactionAPI
