@@ -562,3 +562,31 @@ def test_species_phase_aliases_are_normalized_and_rendered():
 
     assert gas.phase == "gas"
     assert liquid.phase == "liquid"
+
+
+def test_laboratory_api_loads_configured_recipe_directory(tmp_path):
+    base_api = _api()
+    recipe = {
+        "id": "configured-recipe-test",
+        "name": "Configured recipe test",
+        "reaction_type": "synthesis",
+        "reactants": [
+            {"formula": "H₂", "coefficient": 2},
+            {"formula": "O₂", "coefficient": 1},
+        ],
+        "products": [{"formula": "H₂O", "coefficient": 2}],
+        "provenance": "Automated test fixture.",
+    }
+    (tmp_path / "configured.json").write_text(
+        json.dumps(recipe),
+        encoding="utf-8",
+    )
+    api = ReactionAPI(
+        base_api._elements,
+        reaction_recipe_directory=tmp_path,
+    )
+
+    reaction_ids = {reaction.id for reaction in api.chemical_engine.reactions}
+
+    assert "configured-recipe-test" in reaction_ids
+    assert len(reaction_ids) == 16
