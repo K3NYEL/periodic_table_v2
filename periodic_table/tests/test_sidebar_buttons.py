@@ -155,3 +155,28 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     table = main_content.content
     assert table.element._properties_expanded is True
     assert table.navbar.properties_button.content == "Hide properties"
+
+
+def test_route_change_callback_accepts_flet_route_event():
+    class FakePage:
+        def __init__(self):
+            self.route = "/"
+            self.views = []
+            self.title = ""
+            self.padding = 0
+            self.on_route_change = None
+
+        def navigate(self, route):
+            self.route = route
+            self.on_route_change(SimpleNamespace(route=route))
+
+        def update(self):
+            pass
+
+    page = FakePage()
+    _app(page)
+    page.navigate("/laboratory")
+
+    main_content = page.views[0].controls[0].controls[1]
+    assert page.views[0].route == "/laboratory"
+    assert isinstance(main_content.content, Laboratory)
