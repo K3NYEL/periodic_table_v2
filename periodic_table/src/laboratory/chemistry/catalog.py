@@ -1,6 +1,7 @@
 """Validated, searchable reaction catalog."""
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 from pathlib import Path
 from typing import Iterable, Mapping
