@@ -276,13 +276,14 @@ class ReactionAPI:
         reactants are single-element species (for example H₂ and O₂). It never
         guesses a polyatomic reactant from an elemental mixture.
         """
+        from laboratory.chemistry.models import SpeciesAmount
+
         mixture = self.mix(reactants)
         atom_moles = dict(mixture.moles_by_element)
         candidates = []
 
         for reaction in self.chemical_engine.reactions:
             atom_numbers: set[int] = set()
-            atom_counts: dict[int, int] = {}
             supported = True
             for participant in reaction.reactants:
                 if len(participant.species.composition) != 1:
@@ -295,9 +296,6 @@ class ReactionAPI:
                     supported = False
                     break
                 atom_numbers.add(atomic_number)
-                atom_counts[atomic_number] = (
-                    participant.coefficient * atoms_per_species
-                )
             if supported and atom_numbers == set(atom_moles):
                 candidates.append(reaction)
 
@@ -327,7 +325,7 @@ class ReactionAPI:
                 iter(participant.species.composition.items())
             )
             species_amounts.append(
-                __import__("laboratory.chemistry.models", fromlist=["SpeciesAmount"]).SpeciesAmount(
+                SpeciesAmount(
                     participant.species,
                     atom_moles[atomic_number] / atoms_per_species,
                 )
