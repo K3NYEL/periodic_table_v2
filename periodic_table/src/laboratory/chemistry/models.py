@@ -36,6 +36,19 @@ class ElementRecord:
     symbol: str
     atomic_mass: float
 
+    def __post_init__(self) -> None:
+        if type(self.atomic_number) is not int or self.atomic_number <= 0:
+            raise ValueError("Element atomic numbers must be positive integers.")
+        if not self.symbol or not self.symbol[0].isupper():
+            raise ValueError("Element symbols must be valid chemical symbols.")
+        if (
+            not isinstance(self.atomic_mass, (int, float))
+            or isinstance(self.atomic_mass, bool)
+            or not isfinite(self.atomic_mass)
+            or self.atomic_mass <= 0
+        ):
+            raise ValueError("Atomic masses must be positive finite values.")
+
 
 @dataclass(frozen=True)
 class ChemicalSpecies:
@@ -61,6 +74,7 @@ class ChemicalSpecies:
             raise ValueError("Species charge must be an integer.")
         if self.molar_mass is not None and (
             not isinstance(self.molar_mass, (int, float))
+            or isinstance(self.molar_mass, bool)
             or not isfinite(self.molar_mass)
             or self.molar_mass <= 0
         ):
@@ -70,13 +84,13 @@ class ChemicalSpecies:
             MappingProxyType(dict(sorted(self.composition.items()))),
         )
         if not self.identity:
-            canonical_formula = self.formula.translate(
-                str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
+            canonical_composition = ",".join(
+                f"{number}:{count}" for number, count in sorted(self.composition.items())
             )
             object.__setattr__(
                 self,
                 "identity",
-                f"{canonical_formula}|charge={self.charge}|phase={self.phase or '?'}",
+                f"{canonical_composition}|charge={self.charge}|phase={self.phase or '?'}",
             )
 
 
@@ -134,7 +148,7 @@ class ReactionConditions:
         )
         if any(
             value is not None
-            and (not isinstance(value, (int, float)) or not isfinite(value) or value <= 0)
+            and (not isinstance(value, (int, float)) or isinstance(value, bool) or not isfinite(value) or value <= 0)
             for value in numeric_values
         ):
             raise ValueError("Reaction temperature and pressure values must be positive and finite.")
@@ -183,6 +197,12 @@ class ChemicalReaction:
             raise ValueError("Reaction ID and name are required.")
         if not self.reactants or not self.products:
             raise ValueError("A reaction requires reactants and products.")
+        if not isinstance(self.reaction_type, ReactionType):
+            raise ValueError("Reaction type must be a ReactionType value.")
+        if not isinstance(self.conditions, ReactionConditions):
+            raise ValueError("Reaction conditions must use ReactionConditions.")
+        object.__setattr__(self, "reactants", tuple(self.reactants))
+        object.__setattr__(self, "products", tuple(self.products))
         object.__setattr__(self, "oxidation_state_changes", tuple(self.oxidation_state_changes))
 
 
