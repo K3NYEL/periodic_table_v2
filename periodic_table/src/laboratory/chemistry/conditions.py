@@ -49,6 +49,7 @@ def assess_conditions(
     has_requirements = any(value is not None for _, value, _ in checks) or any(
         value is not None
         for value in (
+            required.temperature_kelvin,
             required.temperature_min_kelvin,
             required.temperature_max_kelvin,
             required.pressure_pascal,
