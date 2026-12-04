@@ -251,14 +251,12 @@ class ReactionAPI:
         reactants,
         reaction_id: str | None = None,
         *,
-        conditions_satisfied: bool | None = None,
         condition_observation=None,
     ):
         """Run a species-based simulation using only migrated validated models."""
         return self.chemical_engine.simulate(
             reactants,
             reaction_id=reaction_id,
-            conditions_satisfied=conditions_satisfied,
             condition_observation=condition_observation,
         )
 
@@ -267,7 +265,6 @@ class ReactionAPI:
         reactants: Sequence[ReactantAmount],
         reaction_id: str | None = None,
         *,
-        conditions_satisfied: bool | None = None,
         condition_observation=None,
     ):
         """Use explicit catalog species to interpret legacy elemental inputs.
@@ -336,7 +333,6 @@ class ReactionAPI:
         return self.chemical_engine.simulate(
             species_amounts,
             reaction_id=reaction.id,
-            conditions_satisfied=conditions_satisfied,
             condition_observation=condition_observation,
         )
 
