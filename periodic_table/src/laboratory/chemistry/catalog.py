@@ -208,17 +208,68 @@ def _reaction_from_payload(
     ):
         raise ValueError("safety_warnings must be a list of non-empty strings.")
 
+    reactants = participants("reactants")
+    products = participants("products")
+
+    def resolve_identity(
+        side: tuple[StoichiometricSpecies, ...],
+        formula: str,
+        phase: str | None,
+        label: str,
+    ) -> str:
+        matches = [
+            item.species for item in side
+            if item.species.formula == formula
+            and (phase is None or item.species.phase == phase)
+        ]
+        if len(matches) != 1:
+            raise ValueError(
+                f"{label} formula {formula!r} does not resolve to exactly one participant."
+            )
+        return matches[0].identity
+
+    oxidation_changes = []
+    for item in oxidation_data:
+        if not isinstance(item, dict):
+            raise ValueError("Each oxidation-state change must be an object.")
+        if "reactant_formula" in item or "product_formula" in item:
+            allowed_change_fields = {
+                "atomic_number", "reactant_formula", "product_formula",
+                "reactant_phase", "product_phase", "initial_state", "final_state",
+            }
+            if set(item) - allowed_change_fields:
+                raise ValueError("Unknown formula-based oxidation-state fields.")
+            oxidation_changes.append(
+                OxidationStateChange(
+                    atomic_number=item["atomic_number"],
+                    reactant_species_identity=resolve_identity(
+                        reactants,
+                        item["reactant_formula"],
+                        item.get("reactant_phase"),
+                        "Reactant",
+                    ),
+                    product_species_identity=resolve_identity(
+                        products,
+                        item["product_formula"],
+                        item.get("product_phase"),
+                        "Product",
+                    ),
+                    initial_state=item["initial_state"],
+                    final_state=item["final_state"],
+                )
+            )
+        else:
+            oxidation_changes.append(OxidationStateChange(**item))
+
     return ChemicalReaction(
         id=payload["id"],
         name=payload["name"],
-        reactants=participants("reactants"),
-        products=participants("products"),
+        reactants=reactants,
+        products=products,
         reaction_type=ReactionType(payload.get("reaction_type", "other")),
         reversible=reversible,
         conditions=ReactionConditions(**conditions_data),
-        oxidation_state_changes=tuple(
-            OxidationStateChange(**item) for item in oxidation_data
-        ),
+        oxidation_state_changes=tuple(oxidation_changes),
         provenance=payload.get("provenance", ""),
         references=tuple(references),
         scientific_verification_status=ScientificVerificationStatus(
