@@ -203,8 +203,13 @@ class ChemicalReaction:
         return f"{render(self.reactants)}{arrow}{render(self.products)}"
 
     def __post_init__(self) -> None:
-        if not self.id or not self.name:
-            raise ValueError("Reaction ID and name are required.")
+        if (
+            not isinstance(self.id, str) or not self.id.strip()
+            or not isinstance(self.name, str) or not self.name.strip()
+        ):
+            raise ValueError("Reaction ID and name must be non-empty strings.")
+        if type(self.reversible) is not bool:
+            raise ValueError("Reaction reversibility must be boolean.")
         if not self.reactants or not self.products:
             raise ValueError("A reaction requires reactants and products.")
         if not isinstance(self.reaction_type, ReactionType):
@@ -217,6 +222,8 @@ class ChemicalReaction:
             raise ValueError("Scientific verification status must use its enum.")
         object.__setattr__(self, "reactants", tuple(self.reactants))
         object.__setattr__(self, "products", tuple(self.products))
+        if any(not isinstance(item, StoichiometricSpecies) for item in (*self.reactants, *self.products)):
+            raise ValueError("Reaction participants must be stoichiometric species.")
         object.__setattr__(self, "references", tuple(self.references))
         object.__setattr__(self, "safety_warnings", tuple(self.safety_warnings))
         object.__setattr__(self, "oxidation_state_changes", tuple(self.oxidation_state_changes))
