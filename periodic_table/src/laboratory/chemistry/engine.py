@@ -68,11 +68,8 @@ class ChemicalReactionEngine:
         mixture: Iterable[SpeciesAmount],
         reaction_id: str | None = None,
         *,
-        conditions_satisfied: bool | None = None,
         condition_observation: ReactionConditionObservation | None = None,
     ) -> SpeciesSimulationResult:
-        if conditions_satisfied is not None and condition_observation is not None:
-            raise ValueError("Provide either a condition assessment or a manual status, not both.")
         amounts = self._normalize_mixture(mixture)
         candidates = self.identify(
             SpeciesAmount(species, amount) for species, amount in amounts.values()
@@ -112,13 +109,7 @@ class ChemicalReactionEngine:
             support = assessment.status
             condition_reasons = assessment.reasons
         else:
-            support = (
-                ReactionSupport.CONDITIONS_SATISFIED
-                if conditions_satisfied is True
-                else ReactionSupport.CONDITIONS_NOT_SATISFIED
-                if conditions_satisfied is False
-                else ReactionSupport.CONDITIONS_UNKNOWN
-            )
+            support = ReactionSupport.CONDITIONS_UNKNOWN
             condition_reasons = ()
         if support == ReactionSupport.CONDITIONS_NOT_SATISFIED:
             extent = 0.0
