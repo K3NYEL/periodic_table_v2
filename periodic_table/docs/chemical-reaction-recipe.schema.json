@@ -90,7 +90,7 @@
         "properties": {
           "formula": {"type": "string", "minLength": 1},
           "coefficient": {"type": "integer", "minimum": 1},
-          "phase": {"type": ["string", "null"]}
+          "phase": {"type": ["string", "null"], "enum": ["solid", "liquid", "gas", "aqueous", "s", "l", "g", "aq", null]}
         }
       }
     }
