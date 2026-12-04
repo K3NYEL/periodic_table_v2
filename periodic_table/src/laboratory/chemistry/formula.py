@@ -13,6 +13,7 @@ from typing import Mapping
 
 
 _SUBSCRIPTS = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
+_SUPERSCRIPT_DIGITS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 _TOKEN = re.compile(r"[A-Z][a-z]?|\d+|[()\[\]]")
 _CHARGE = re.compile(r"(?:\^(\d+)?([+-])|([+-])(\d*)?)$")
 
@@ -37,6 +38,11 @@ def parse_formula(
         raise FormulaParseError("A chemical formula must be a non-empty string.")
 
     source = formula.strip().translate(_SUBSCRIPTS).replace(" ", "")
+    source = source.replace("⁺", "+").replace("⁻", "-")
+    superscript_charge = re.search(r"([⁰¹²³⁴⁵⁶⁷⁸⁹]+)([+-])$", source)
+    if superscript_charge:
+        magnitude = superscript_charge.group(1).translate(_SUPERSCRIPT_DIGITS)
+        source = source[:superscript_charge.start()] + "^" + magnitude + superscript_charge.group(2)
     charge = 0
     charge_match = _CHARGE.search(source)
     if charge_match:
@@ -75,6 +81,8 @@ def parse_formula(
             if (opener, token) not in (("(", ")"), ("[", "]")):
                 raise FormulaParseError("Mismatched group delimiters in formula.")
             group = stack.pop()
+            if not group:
+                raise FormulaParseError("Empty groups are not valid in a chemical formula.")
             index += 1
             multiplier, index = _read_multiplier(tokens, index)
             _merge_counts(stack[-1], group, multiplier)
