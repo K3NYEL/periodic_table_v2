@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
+from math import isfinite
 from types import MappingProxyType
 from typing import Mapping
 
@@ -58,8 +59,12 @@ class ChemicalSpecies:
             raise ValueError("Species composition must contain positive atom counts.")
         if type(self.charge) is not int:
             raise ValueError("Species charge must be an integer.")
-        if self.molar_mass is not None and self.molar_mass <= 0:
-            raise ValueError("Species molar mass must be positive.")
+        if self.molar_mass is not None and (
+            not isinstance(self.molar_mass, (int, float))
+            or not isfinite(self.molar_mass)
+            or self.molar_mass <= 0
+        ):
+            raise ValueError("Species molar mass must be positive and finite.")
         object.__setattr__(
             self, "composition",
             MappingProxyType(dict(sorted(self.composition.items()))),
@@ -86,14 +91,65 @@ class StoichiometricSpecies:
 
 
 @dataclass(frozen=True)
+class OxidationStateChange:
+    atomic_number: int
+    reactant_species_identity: str
+    product_species_identity: str
+    initial_state: int
+    final_state: int
+
+    def __post_init__(self) -> None:
+        if type(self.atomic_number) is not int or self.atomic_number <= 0:
+            raise ValueError("Oxidation-state changes require a valid atomic number.")
+        if not self.reactant_species_identity or not self.product_species_identity:
+            raise ValueError("Oxidation-state changes require participant species.")
+        if type(self.initial_state) is not int or type(self.final_state) is not int:
+            raise ValueError("Oxidation states must be integers.")
+        if self.initial_state == self.final_state:
+            raise ValueError("An oxidation-state change must change the state.")
+
+
+@dataclass(frozen=True)
 class ReactionConditions:
     temperature_kelvin: float | None = None
+    temperature_min_kelvin: float | None = None
+    temperature_max_kelvin: float | None = None
     pressure_pascal: float | None = None
+    pressure_min_pascal: float | None = None
+    pressure_max_pascal: float | None = None
     catalyst: str | None = None
     solvent: str | None = None
     environment: str | None = None
     light_required: bool | None = None
     notes: str = ""
+
+    def __post_init__(self) -> None:
+        numeric_values = (
+            self.temperature_kelvin,
+            self.temperature_min_kelvin,
+            self.temperature_max_kelvin,
+            self.pressure_pascal,
+            self.pressure_min_pascal,
+            self.pressure_max_pascal,
+        )
+        if any(
+            value is not None
+            and (not isinstance(value, (int, float)) or not isfinite(value) or value <= 0)
+            for value in numeric_values
+        ):
+            raise ValueError("Reaction temperature and pressure values must be positive and finite.")
+        if (
+            self.temperature_min_kelvin is not None
+            and self.temperature_max_kelvin is not None
+            and self.temperature_min_kelvin > self.temperature_max_kelvin
+        ):
+            raise ValueError("Minimum temperature cannot exceed maximum temperature.")
+        if (
+            self.pressure_min_pascal is not None
+            and self.pressure_max_pascal is not None
+            and self.pressure_min_pascal > self.pressure_max_pascal
+        ):
+            raise ValueError("Minimum pressure cannot exceed maximum pressure.")
 
 
 @dataclass(frozen=True)
@@ -105,7 +161,7 @@ class ChemicalReaction:
     reaction_type: ReactionType = ReactionType.OTHER
     reversible: bool = False
     conditions: ReactionConditions = field(default_factory=ReactionConditions)
-    oxidation_state_changes: Mapping[int, tuple[int, int]] = field(default_factory=dict)
+    oxidation_state_changes: tuple[OxidationStateChange, ...] = ()
     provenance: str = ""
     safety_warnings: tuple[str, ...] = ()
     validation_status: str = "unvalidated"
@@ -127,10 +183,7 @@ class ChemicalReaction:
             raise ValueError("Reaction ID and name are required.")
         if not self.reactants or not self.products:
             raise ValueError("A reaction requires reactants and products.")
-        object.__setattr__(
-            self, "oxidation_state_changes",
-            MappingProxyType(dict(self.oxidation_state_changes)),
-        )
+        object.__setattr__(self, "oxidation_state_changes", tuple(self.oxidation_state_changes))
 
 
 @dataclass(frozen=True)
