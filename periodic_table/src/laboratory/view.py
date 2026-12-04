@@ -438,6 +438,19 @@ class Laboratory(ft.Container):
                     color=ft.Colors.ON_SURFACE,
                 )
             )
+        if result.mass_balance_valid is not None:
+            details.append(
+                ft.Text(
+                    f"Material balance: {result.input_mass_grams:.4g} g in / "
+                    f"{result.output_mass_grams:.4g} g out "
+                    f"(Δ {result.mass_balance_error_grams:.3g} g)",
+                    color=(
+                        ft.Colors.PRIMARY
+                        if result.mass_balance_valid
+                        else "#F87171"
+                    ),
+                )
+            )
         excess = [
             f"{formula_by_identity.get(identity, identity)}: {moles:.4g} mol"
             for identity, moles in result.excess_reactants.items()
@@ -717,6 +730,19 @@ class Laboratory(ft.Container):
                 ft.Text(
                     "Unreacted: " + "; ".join(leftovers),
                     color=ft.Colors.ON_SURFACE_VARIANT,
+                )
+            )
+        if result.mass_balance_valid is not None:
+            reaction_details.append(
+                ft.Text(
+                    f"Material balance: {result.input_mass_grams:.4g} g in / "
+                    f"{result.output_mass_grams:.4g} g out "
+                    f"(Δ {result.mass_balance_error_grams:.3g} g)",
+                    color=(
+                        ft.Colors.PRIMARY
+                        if result.mass_balance_valid
+                        else "#F87171"
+                    ),
                 )
             )
         if reaction.conditions.notes:
