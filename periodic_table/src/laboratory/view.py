@@ -673,7 +673,9 @@ class Laboratory(ft.Container):
         products = [
             ft.Text(
                 f"{product.species.formula}: {product.moles:.4g} mol "
-                f"({product.mass_grams:.4g} g)",
+                f"({product.mass_grams:.4g} g)"
+                if product.mass_grams is not None
+                else f"{product.species.formula}: {product.moles:.4g} mol",
                 weight=ft.FontWeight.W_600,
                 color=ft.Colors.ON_SURFACE,
             )
@@ -693,6 +695,11 @@ class Laboratory(ft.Container):
             if moles > 1e-10
         ]
         reaction_details: list[ft.Control] = [
+            ft.Text(
+                reaction.name,
+                weight=ft.FontWeight.W_600,
+                color=ft.Colors.ON_SURFACE,
+            ),
             ft.Text(
                 reaction.equation,
                 size=18,
