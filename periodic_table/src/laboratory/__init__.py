@@ -21,3 +21,35 @@ __all__ = [
     "SimulationResult",
     "UnsupportedMixtureError",
 ]
+
+from laboratory.chemistry import (
+    ChemicalReaction,
+    ChemicalReactionEngine,
+    ChemicalSpecies,
+    ElementRecord,
+    FormulaParseError,
+    ReactionConditions,
+    ReactionSupport,
+    ReactionType,
+    SpeciesAmount,
+    SpeciesSimulationResult,
+    SpeciesYield,
+    UnsupportedReactionError,
+    parse_formula,
+)
+
+__all__ += [
+    "ChemicalReaction",
+    "ChemicalReactionEngine",
+    "ChemicalSpecies",
+    "ElementRecord",
+    "FormulaParseError",
+    "ReactionConditions",
+    "ReactionSupport",
+    "ReactionType",
+    "SpeciesAmount",
+    "SpeciesSimulationResult",
+    "SpeciesYield",
+    "UnsupportedReactionError",
+    "parse_formula",
+]
