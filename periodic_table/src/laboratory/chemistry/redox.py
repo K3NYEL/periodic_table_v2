@@ -18,6 +18,8 @@ class RedoxAnalysis:
     balanced: bool | None
     oxidized_species: tuple[str, ...] = ()
     reduced_species: tuple[str, ...] = ()
+    oxidizing_agents: tuple[str, ...] = ()
+    reducing_agents: tuple[str, ...] = ()
     explanation: str = ""
 
 
@@ -86,6 +88,8 @@ def analyze_redox(reaction: ChemicalReaction) -> RedoxAnalysis:
         balanced=lost == gained,
         oxidized_species=tuple(dict.fromkeys(oxidized)),
         reduced_species=tuple(dict.fromkeys(reduced)),
+        oxidizing_agents=tuple(dict.fromkeys(reduced)),
+        reducing_agents=tuple(dict.fromkeys(oxidized)),
         explanation=(
             "Electron accounting is based on annotated oxidation-state changes "
             "and balanced stoichiometric coefficients."
