@@ -11,7 +11,11 @@ from laboratory.api import (
     UnsupportedMixtureError,
 )
 from laboratory.reaction_catalog import KNOWN_REACTIONS
-from laboratory.chemistry import SpeciesAmount, UnsupportedReactionError
+from laboratory.chemistry import (
+    ReactionConditionObservation,
+    SpeciesAmount,
+    UnsupportedReactionError,
+)
 
 
 _CARD_BACKGROUND = ft.Colors.SURFACE_CONTAINER_LOW
@@ -195,6 +199,36 @@ class Laboratory(ft.Container):
             width=175,
             dense=True,
         )
+        self._condition_temperature_input = ft.TextField(
+            label="Temperature (K)",
+            width=145,
+            dense=True,
+        )
+        self._condition_pressure_input = ft.TextField(
+            label="Pressure (Pa)",
+            width=145,
+            dense=True,
+        )
+        self._condition_catalyst_input = ft.TextField(
+            label="Catalyst",
+            width=145,
+            dense=True,
+        )
+        self._condition_solvent_input = ft.TextField(
+            label="Solvent",
+            width=145,
+            dense=True,
+        )
+        self._condition_environment_input = ft.TextField(
+            label="Environment",
+            width=145,
+            dense=True,
+        )
+        self._condition_light_input = ft.TextField(
+            label="Light present (true/false)",
+            width=175,
+            dense=True,
+        )
         self._species_row = ft.Row(
             controls=[],
             spacing=12,
@@ -258,6 +292,31 @@ class Laboratory(ft.Container):
                         run_spacing=8,
                         wrap=True,
                     ),
+                    ft.Text(
+                        "Optional observed reaction conditions (shared by both input modes)",
+                        weight=ft.FontWeight.W_600,
+                        color=ft.Colors.ON_SURFACE,
+                    ),
+                    ft.Row(
+                        controls=[
+                            self._condition_temperature_input,
+                            self._condition_pressure_input,
+                            self._condition_catalyst_input,
+                        ],
+                        spacing=8,
+                        run_spacing=8,
+                        wrap=True,
+                    ),
+                    ft.Row(
+                        controls=[
+                            self._condition_solvent_input,
+                            self._condition_environment_input,
+                            self._condition_light_input,
+                        ],
+                        spacing=8,
+                        run_spacing=8,
+                        wrap=True,
+                    ),
                     self._species_count,
                     self._species_row,
                     ft.Row(
@@ -277,6 +336,42 @@ class Laboratory(ft.Container):
             bgcolor=_CARD_BACKGROUND,
             border=ft.Border.all(1, _CARD_BORDER),
             border_radius=14,
+        )
+
+    def _read_condition_observation(self) -> ReactionConditionObservation:
+        def optional_number(field: ft.TextField, label: str) -> float | None:
+            raw = (field.value or "").strip()
+            if not raw:
+                return None
+            try:
+                value = float(raw)
+            except ValueError as error:
+                raise ValueError(f"{label} must be numeric.") from error
+            if not isfinite(value) or value <= 0:
+                raise ValueError(f"{label} must be positive and finite.")
+            return value
+
+        light_text = (self._condition_light_input.value or "").strip().casefold()
+        if light_text in ("", "unknown"):
+            light_present = None
+        elif light_text == "true":
+            light_present = True
+        elif light_text == "false":
+            light_present = False
+        else:
+            raise ValueError("Light present must be true, false, or blank.")
+
+        return ReactionConditionObservation(
+            temperature_kelvin=optional_number(
+                self._condition_temperature_input, "Temperature"
+            ),
+            pressure_pascal=optional_number(
+                self._condition_pressure_input, "Pressure"
+            ),
+            catalyst=(self._condition_catalyst_input.value or "").strip() or None,
+            solvent=(self._condition_solvent_input.value or "").strip() or None,
+            environment=(self._condition_environment_input.value or "").strip() or None,
+            light_present=light_present,
         )
 
     def _add_species(self) -> None:
@@ -389,7 +484,10 @@ class Laboratory(ft.Container):
                 )
                 for species, amount_field in self._species_entries.values()
             ]
-            result = _REACTION_API.simulate_species(amounts)
+            result = _REACTION_API.simulate_species(
+                amounts,
+                condition_observation=self._read_condition_observation(),
+            )
         except UnsupportedReactionError as error:
             self._species_result.content = ft.Text(
                 f"{error} No products have been inferred.",
@@ -647,7 +745,10 @@ class Laboratory(ft.Container):
                 )
                 for number in self._selected_element_numbers
             ]
-            result = _REACTION_API.simulate_elements(mixture)
+            result = _REACTION_API.simulate_elements(
+                mixture,
+                condition_observation=self._read_condition_observation(),
+            )
         except UnsupportedMixtureError as error:
             self._reaction_result.content = ft.Text(
                 f"{error} The simulation does not predict an unregistered "
