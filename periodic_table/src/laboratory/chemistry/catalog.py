@@ -1,11 +1,22 @@
 """Validated, searchable reaction catalog."""
 from __future__ import annotations
 
-from dataclasses import replace
+import json
+from pathlib import Path
 from typing import Iterable, Mapping
 
 from laboratory.chemistry.balancing import balance_equation
-from laboratory.chemistry.models import ChemicalReaction, StoichiometricSpecies
+from laboratory.chemistry.formula import parse_formula
+from laboratory.chemistry.models import (
+    ChemicalReaction,
+    ChemicalSpecies,
+    ElementRecord,
+    OxidationStateChange,
+    ReactionConditions,
+    ReactionType,
+    ScientificVerificationStatus,
+    StoichiometricSpecies,
+)
 from laboratory.chemistry.validator import validate_reaction
 
 
@@ -18,6 +29,33 @@ class ReactionCatalog:
         self._reactions: dict[str, ChemicalReaction] = {}
         for reaction in reactions:
             self.register(reaction)
+
+    @classmethod
+    def from_directory(
+        cls,
+        directory: str | Path,
+        elements: Mapping[int, ElementRecord],
+    ) -> "ReactionCatalog":
+        """Load one JSON recipe per file and validate every registered model."""
+        root = Path(directory)
+        if not root.exists() or not root.is_dir():
+            raise ValueError(f"Reaction recipe directory does not exist: {root}")
+
+        catalog = cls()
+        symbols = {element.symbol: number for number, element in elements.items()}
+        for recipe_path in sorted(root.glob("*.json")):
+            try:
+                payload = json.loads(recipe_path.read_text(encoding="utf-8"))
+                reaction = _reaction_from_payload(payload, elements, symbols)
+                catalog.register(
+                    reaction,
+                    auto_balance=payload.get("auto_balance", False),
+                )
+            except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
+                raise ValueError(
+                    f"Invalid reaction recipe {recipe_path.name}: {error}"
+                ) from error
+        return catalog
 
     @property
     def reactions(self) -> tuple[ChemicalReaction, ...]:
@@ -95,3 +133,77 @@ class ReactionCatalog:
                 for participant in (*reaction.reactants, *reaction.products)
             )
         )
+
+
+def _reaction_from_payload(
+    payload: Mapping[str, object],
+    elements: Mapping[int, ElementRecord],
+    symbols: Mapping[str, int],
+) -> ChemicalReaction:
+    if not isinstance(payload, dict):
+        raise ValueError("A reaction recipe must be a JSON object.")
+    allowed = {
+        "id", "name", "reactants", "products", "reaction_type", "reversible",
+        "conditions", "oxidation_state_changes", "provenance", "references",
+        "scientific_verification_status", "safety_warnings", "auto_balance",
+    }
+    unknown = set(payload) - allowed
+    if unknown:
+        raise ValueError(f"Unknown recipe fields: {', '.join(sorted(unknown))}.")
+
+    def participants(key: str) -> tuple[StoichiometricSpecies, ...]:
+        entries = payload.get(key)
+        if not isinstance(entries, list) or not entries:
+            raise ValueError(f"{key} must be a non-empty list.")
+        result = []
+        for entry in entries:
+            if not isinstance(entry, dict):
+                raise ValueError(f"Each {key} entry must be a JSON object.")
+            if set(entry) - {"formula", "coefficient", "phase"}:
+                raise ValueError(f"Unknown fields in {key} entry.")
+            formula = entry["formula"]
+            parsed = parse_formula(formula, symbols)
+            molar_mass = sum(
+                elements[number].atomic_mass * count
+                for number, count in parsed.composition.items()
+            )
+            species = ChemicalSpecies(
+                formula=formula,
+                composition=parsed.composition,
+                charge=parsed.charge,
+                phase=entry.get("phase"),
+                molar_mass=molar_mass,
+            )
+            result.append(
+                StoichiometricSpecies(
+                    species=species,
+                    coefficient=entry.get("coefficient", 1),
+                )
+            )
+        return tuple(result)
+
+    conditions_data = payload.get("conditions", {})
+    if not isinstance(conditions_data, dict):
+        raise ValueError("conditions must be a JSON object.")
+    oxidation_data = payload.get("oxidation_state_changes", [])
+    if not isinstance(oxidation_data, list):
+        raise ValueError("oxidation_state_changes must be a list.")
+
+    return ChemicalReaction(
+        id=payload["id"],
+        name=payload["name"],
+        reactants=participants("reactants"),
+        products=participants("products"),
+        reaction_type=ReactionType(payload.get("reaction_type", "other")),
+        reversible=payload.get("reversible", False),
+        conditions=ReactionConditions(**conditions_data),
+        oxidation_state_changes=tuple(
+            OxidationStateChange(**item) for item in oxidation_data
+        ),
+        provenance=payload.get("provenance", ""),
+        references=tuple(payload.get("references", ())),
+        scientific_verification_status=ScientificVerificationStatus(
+            payload.get("scientific_verification_status", "unverified")
+        ),
+        safety_warnings=tuple(payload.get("safety_warnings", ())),
+    )
