@@ -284,6 +284,8 @@ def test_redox_analysis_uses_species_specific_oxidation_states_and_coefficients(
     assert analysis.electrons_lost == 2
     assert analysis.electrons_gained == 2
     assert analysis.balanced is True
+    assert analysis.reducing_agents == ("Na",)
+    assert analysis.oxidizing_agents == ("Cl₂",)
     assert validated.validation_status == "validated"
 
 
@@ -361,3 +363,6 @@ def test_engine_supports_single_species_reactant_models():
     assert result.reaction_extent_moles == 1
     assert [item.species.formula for item in result.products] == ["H₂O", "O₂"]
     assert [item.moles for item in result.products] == [2, 1]
+    assert sum(item.mass_grams for item in result.products) == pytest.approx(
+        2 * peroxide.molar_mass, rel=1e-9
+    )
