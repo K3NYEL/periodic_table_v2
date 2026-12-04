@@ -295,3 +295,68 @@ def test_redox_is_unknown_when_oxidation_state_metadata_is_absent():
     assert analysis.status == "unknown"
     assert analysis.electrons_lost is None
     assert analysis.electrons_gained is None
+
+
+def test_catalog_can_auto_balance_a_reaction_before_registration():
+    api = _api()
+    hydrogen = api.species_from_formula("H₂")
+    oxygen = api.species_from_formula("O₂")
+    water = api.species_from_formula("H₂O")
+    unbalanced = ChemicalReaction(
+        id="balanced-on-registration",
+        name="Water equation balancing test",
+        reactants=(
+            StoichiometricSpecies(hydrogen, 1),
+            StoichiometricSpecies(oxygen, 1),
+        ),
+        products=(StoichiometricSpecies(water, 1),),
+        reaction_type=ReactionType.SYNTHESIS,
+    )
+    engine = ChemicalReactionEngine([])
+
+    registered = engine.register_reaction(unbalanced, auto_balance=True)
+
+    assert registered.equation == "2H₂ + O₂ → 2H₂O"
+    assert registered.validation_status == "validated"
+    assert engine.reactions == (registered,)
+
+
+def test_catalog_rejects_unbalanced_reaction_without_explicit_auto_balance():
+    api = _api()
+    unbalanced = ChemicalReaction(
+        id="must-not-auto-balance",
+        name="Unbalanced water equation",
+        reactants=(
+            StoichiometricSpecies(api.species_from_formula("H₂"), 1),
+            StoichiometricSpecies(api.species_from_formula("O₂"), 1),
+        ),
+        products=(StoichiometricSpecies(api.species_from_formula("H₂O"), 1),),
+        reaction_type=ReactionType.SYNTHESIS,
+    )
+
+    with pytest.raises(Exception, match="atom conservation failed"):
+        ChemicalReactionEngine([unbalanced])
+
+
+def test_engine_supports_single_species_reactant_models():
+    api = _api()
+    peroxide = api.species_from_formula("H₂O₂")
+    water = api.species_from_formula("H₂O")
+    oxygen = api.species_from_formula("O₂")
+    decomposition = ChemicalReaction(
+        id="peroxide-decomposition-test",
+        name="Peroxide decomposition model",
+        reactants=(StoichiometricSpecies(peroxide, 2),),
+        products=(
+            StoichiometricSpecies(water, 2),
+            StoichiometricSpecies(oxygen, 1),
+        ),
+        reaction_type=ReactionType.DECOMPOSITION,
+    )
+    engine = ChemicalReactionEngine([decomposition])
+
+    result = engine.simulate([SpeciesAmount(peroxide, 2)])
+
+    assert result.reaction_extent_moles == 1
+    assert [item.species.formula for item in result.products] == ["H₂O", "O₂"]
+    assert [item.moles for item in result.products] == [2, 1]
