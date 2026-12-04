@@ -68,6 +68,8 @@ class ReactionCatalog:
         *,
         auto_balance: bool = False,
     ) -> ChemicalReaction:
+        if type(auto_balance) is not bool:
+            raise ValueError("auto_balance must be boolean.")
         if reaction.id in self._reactions:
             raise DuplicateReactionError(f"Reaction ID already registered: {reaction.id}.")
         if auto_balance:
