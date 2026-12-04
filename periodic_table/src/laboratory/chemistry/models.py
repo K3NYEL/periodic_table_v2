@@ -110,6 +110,18 @@ class ChemicalReaction:
     safety_warnings: tuple[str, ...] = ()
     validation_status: str = "unvalidated"
 
+    @property
+    def equation(self) -> str:
+        def render(items: tuple[StoichiometricSpecies, ...]) -> str:
+            parts = []
+            for item in items:
+                coefficient = "" if item.coefficient == 1 else str(item.coefficient)
+                parts.append(f"{coefficient}{item.species.formula}")
+            return " + ".join(parts)
+
+        arrow = " ⇌ " if self.reversible else " → "
+        return f"{render(self.reactants)}{arrow}{render(self.products)}"
+
     def __post_init__(self) -> None:
         if not self.id or not self.name:
             raise ValueError("Reaction ID and name are required.")
