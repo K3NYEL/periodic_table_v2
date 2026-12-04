@@ -67,12 +67,12 @@ def test_element_builder_starts_empty_and_runs_known_reaction():
     assert product.value == "H₂O: 2 mol (36.03 g)"
     assert any(
         isinstance(control, ft.Text)
-        and control.value == "Limiting reactant: Hydrogen"
+        and control.value == "Limiting reactant: H₂"
         for control in details.controls
     )
     assert any(
         isinstance(control, ft.Text)
-        and control.value == "Unreacted: O: 1 mol atoms"
+        and control.value == "Unreacted: O₂: 0.5 mol"
         for control in details.controls
     )
 
