@@ -53,3 +53,31 @@ __all__ += [
     "UnsupportedReactionError",
     "parse_formula",
 ]
+
+from laboratory.chemistry import (
+    ConditionAssessment,
+    DuplicateReactionError,
+    EquationBalancingError,
+    OxidationStateChange,
+    ReactionCatalog,
+    ReactionConditionObservation,
+    RedoxAnalysis,
+    RedoxValidationError,
+    analyze_redox,
+    assess_conditions,
+    balance_equation,
+)
+
+__all__ += [
+    "ConditionAssessment",
+    "DuplicateReactionError",
+    "EquationBalancingError",
+    "OxidationStateChange",
+    "ReactionCatalog",
+    "ReactionConditionObservation",
+    "RedoxAnalysis",
+    "RedoxValidationError",
+    "analyze_redox",
+    "assess_conditions",
+    "balance_equation",
+]
