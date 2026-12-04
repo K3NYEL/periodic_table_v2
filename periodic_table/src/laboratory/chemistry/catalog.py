@@ -183,12 +183,28 @@ def _reaction_from_payload(
             )
         return tuple(result)
 
+    reversible = payload.get("reversible", False)
+    auto_balance = payload.get("auto_balance", False)
+    if type(reversible) is not bool or type(auto_balance) is not bool:
+        raise ValueError("reversible and auto_balance must be booleans.")
     conditions_data = payload.get("conditions", {})
     if not isinstance(conditions_data, dict):
         raise ValueError("conditions must be a JSON object.")
     oxidation_data = payload.get("oxidation_state_changes", [])
     if not isinstance(oxidation_data, list):
         raise ValueError("oxidation_state_changes must be a list.")
+    references = payload.get("references", [])
+    warnings = payload.get("safety_warnings", [])
+    if (
+        not isinstance(references, list)
+        or any(not isinstance(value, str) or not value.strip() for value in references)
+    ):
+        raise ValueError("references must be a list of non-empty strings.")
+    if (
+        not isinstance(warnings, list)
+        or any(not isinstance(value, str) or not value.strip() for value in warnings)
+    ):
+        raise ValueError("safety_warnings must be a list of non-empty strings.")
 
     return ChemicalReaction(
         id=payload["id"],
@@ -196,15 +212,15 @@ def _reaction_from_payload(
         reactants=participants("reactants"),
         products=participants("products"),
         reaction_type=ReactionType(payload.get("reaction_type", "other")),
-        reversible=payload.get("reversible", False),
+        reversible=reversible,
         conditions=ReactionConditions(**conditions_data),
         oxidation_state_changes=tuple(
             OxidationStateChange(**item) for item in oxidation_data
         ),
         provenance=payload.get("provenance", ""),
-        references=tuple(payload.get("references", ())),
+        references=tuple(references),
         scientific_verification_status=ScientificVerificationStatus(
             payload.get("scientific_verification_status", "unverified")
         ),
-        safety_warnings=tuple(payload.get("safety_warnings", ())),
+        safety_warnings=tuple(warnings),
     )
