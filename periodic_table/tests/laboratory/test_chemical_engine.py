@@ -16,6 +16,7 @@ from laboratory.chemistry import (
     ReactionSupport,
     ReactionValidationError,
     ReactionType,
+    ScientificVerificationStatus,
     SpeciesAmount,
     StoichiometricSpecies,
     UnsupportedReactionError,
@@ -77,6 +78,11 @@ def test_all_15_legacy_reactions_migrate_and_validate():
     assert len({reaction.id for reaction in engine.reactions}) == 15
     assert all(reaction.validation_status == "validated" for reaction in engine.reactions)
     assert all(reaction.provenance for reaction in engine.reactions)
+    assert all(
+        reaction.scientific_verification_status
+        == ScientificVerificationStatus.UNVERIFIED
+        for reaction in engine.reactions
+    )
 
 
 def test_species_api_calculates_water_stoichiometry_without_losing_species_identity():
@@ -284,6 +290,7 @@ def test_redox_analysis_uses_species_specific_oxidation_states_and_coefficients(
         ),
         products=(StoichiometricSpecies(sodium_chloride, 2),),
         reaction_type=ReactionType.REDOX,
+        provenance="Test fixture for oxidation-state accounting.",
         oxidation_state_changes=(
             OxidationStateChange(
                 11, sodium.identity, sodium_chloride.identity, 0, 1
@@ -331,6 +338,7 @@ def test_catalog_can_auto_balance_a_reaction_before_registration():
         ),
         products=(StoichiometricSpecies(water, 1),),
         reaction_type=ReactionType.SYNTHESIS,
+        provenance="Test fixture for opt-in equation balancing.",
     )
     engine = ChemicalReactionEngine([])
 
@@ -352,6 +360,7 @@ def test_catalog_rejects_unbalanced_reaction_without_explicit_auto_balance():
         ),
         products=(StoichiometricSpecies(api.species_from_formula("H₂O"), 1),),
         reaction_type=ReactionType.SYNTHESIS,
+        provenance="Test fixture for reaction validation.",
     )
 
     with pytest.raises(ReactionValidationError, match="atom conservation failed"):
@@ -372,6 +381,7 @@ def test_engine_supports_single_species_reactant_models():
             StoichiometricSpecies(oxygen, 1),
         ),
         reaction_type=ReactionType.DECOMPOSITION,
+        provenance="Test fixture for multi-product stoichiometry.",
     )
     engine = ChemicalReactionEngine([decomposition])
 
@@ -418,3 +428,32 @@ def test_elemental_api_refuses_to_guess_molecular_forms_for_unsupported_mixtures
                 SpeciesAmount(api.species_from_formula("O"), 1),
             ]
         )
+
+
+def test_verified_reaction_status_requires_scientific_references():
+    api = _api()
+    base = api.chemical_engine.reactions[0]
+    claimed_verified = replace(
+        base,
+        scientific_verification_status=ScientificVerificationStatus.SOURCE_VERIFIED,
+        references=(),
+    )
+
+    with pytest.raises(ReactionValidationError, match="requires scientific references"):
+        ChemicalReactionEngine([claimed_verified])
+
+
+def test_legacy_reaction_results_include_unverified_source_warning():
+    api = _api()
+    result = api.simulate_species(
+        [
+            SpeciesAmount(api.species_from_formula("H₂"), 2),
+            SpeciesAmount(api.species_from_formula("O₂"), 1),
+        ],
+        reaction_id="water-synthesis",
+    )
+
+    assert any(
+        "no external scientific source verification" in warning
+        for warning in result.warnings
+    )
