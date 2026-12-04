@@ -121,13 +121,27 @@ def test_repeated_species_additions_are_combined():
 
 def test_unsatisfied_conditions_do_not_predict_products():
     api = _api()
-    result = api.simulate_species(
+    water_reaction = next(
+        item for item in api.chemical_engine.reactions
+        if item.id == "water-synthesis"
+    )
+    water_reaction = replace(
+        water_reaction,
+        conditions=ReactionConditions(
+            temperature_min_kelvin=500,
+            temperature_max_kelvin=700,
+        ),
+    )
+    engine = ChemicalReactionEngine([water_reaction])
+    result = engine.simulate(
         [
             SpeciesAmount(api.species_from_formula("H₂"), 4),
             SpeciesAmount(api.species_from_formula("O₂"), 2),
         ],
         reaction_id="water-synthesis",
-        conditions_satisfied=False,
+        condition_observation=ReactionConditionObservation(
+            temperature_kelvin=400,
+        ),
     )
 
     assert result.support == ReactionSupport.CONDITIONS_NOT_SATISFIED
