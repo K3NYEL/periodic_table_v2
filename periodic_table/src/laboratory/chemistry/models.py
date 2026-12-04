@@ -74,8 +74,23 @@ class ChemicalSpecies:
     def __post_init__(self) -> None:
         if not isinstance(self.formula, str) or not self.formula.strip() or not self.composition:
             raise ValueError("A species requires a formula and composition.")
-        if self.phase is not None and not isinstance(self.phase, str):
-            raise ValueError("Species phase must be text when provided.")
+        if self.phase is not None:
+            if not isinstance(self.phase, str):
+                raise ValueError("Species phase must be text when provided.")
+            phase_aliases = {
+                "s": "solid",
+                "solid": "solid",
+                "l": "liquid",
+                "liquid": "liquid",
+                "g": "gas",
+                "gas": "gas",
+                "aq": "aqueous",
+                "aqueous": "aqueous",
+            }
+            normalized_phase = self.phase.strip().casefold()
+            if normalized_phase not in phase_aliases:
+                raise ValueError("Species phase must be solid, liquid, gas, or aqueous.")
+            object.__setattr__(self, "phase", phase_aliases[normalized_phase])
         if self.identity and not isinstance(self.identity, str):
             raise ValueError("Species identity must be text.")
         if any(
@@ -204,7 +219,13 @@ class ChemicalReaction:
             parts = []
             for item in items:
                 coefficient = "" if item.coefficient == 1 else str(item.coefficient)
-                parts.append(f"{coefficient}{item.species.formula}")
+                phase_suffix = {
+                    "solid": "(s)",
+                    "liquid": "(l)",
+                    "gas": "(g)",
+                    "aqueous": "(aq)",
+                }.get(item.species.phase, "")
+                parts.append(f"{coefficient}{item.species.formula}{phase_suffix}")
             return " + ".join(parts)
 
         arrow = " ⇌ " if self.reversible else " → "
