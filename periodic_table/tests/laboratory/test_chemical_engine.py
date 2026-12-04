@@ -1,7 +1,7 @@
 import pytest
 
 from components.element_grid import ELEMENTS_BY_NUMBER
-from laboratory.api import ElementData, ReactionAPI
+from laboratory.api import ElementData, ReactantAmount, ReactionAPI
 from dataclasses import replace
 
 from laboratory.chemistry import (
@@ -366,3 +366,36 @@ def test_engine_supports_single_species_reactant_models():
     assert sum(item.mass_grams for item in result.products) == pytest.approx(
         2 * peroxide.molar_mass, rel=1e-9
     )
+
+
+def test_elemental_api_uses_only_explicit_model_species_to_preserve_compatibility():
+    api = _api()
+
+    result = api.simulate_elements(
+        [
+            ReactantAmount(1, 4),
+            ReactantAmount(8, 3),
+        ]
+    )
+
+    assert result.reaction.id == "water-synthesis"
+    assert result.reaction.equation == "2H₂ + O₂ → 2H₂O"
+    assert result.products[0].species.formula == "H₂O"
+    assert result.products[0].moles == 2
+    assert result.limiting_reactants == (
+        api.species_from_formula("H₂").identity,
+    )
+    assert result.excess_reactants[api.species_from_formula("O₂").identity] == pytest.approx(0.5)
+    assert result.support == ReactionSupport.CONDITIONS_UNKNOWN
+
+
+def test_elemental_api_refuses_to_guess_molecular_forms_for_unsupported_mixtures():
+    api = _api()
+
+    with pytest.raises(UnsupportedReactionError):
+        api.simulate_species(
+            [
+                SpeciesAmount(api.species_from_formula("H"), 2),
+                SpeciesAmount(api.species_from_formula("O"), 1),
+            ]
+        )
