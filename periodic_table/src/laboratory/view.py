@@ -529,6 +529,14 @@ class Laboratory(ft.Container):
                 color=ft.Colors.PRIMARY,
             ),
             ft.Text(
+                f"Classification: {result.reaction.reaction_type.value.replace('_', ' ').title()}",
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            ),
+            ft.Text(
+                f"Model validation: {result.reaction.validation_status.title()}",
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            ),
+            ft.Text(
                 f"Status: {result.support.value.replace('_', ' ').title()}",
                 color=ft.Colors.ON_SURFACE_VARIANT,
             ),
