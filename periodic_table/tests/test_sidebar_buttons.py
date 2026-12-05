@@ -224,7 +224,7 @@ def test_integrated_reaction_dialog_loads_reactants_into_laboratory_once():
         for card in chart._integrated_list.controls
         if card.data == "water-synthesis"
     )
-    reaction_card.on_click(None)
+    reaction_card.on_tap(None)
     assert page.dialog is not None
     page.dialog.actions[1].on_click(None)
 
