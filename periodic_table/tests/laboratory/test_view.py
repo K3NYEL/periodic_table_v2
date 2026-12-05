@@ -31,6 +31,52 @@ def test_laboratory_uses_full_space_for_the_element_lab():
     assert laboratory._add_element_button.disabled is True
 
 
+def test_laboratory_resizes_all_input_groups_for_compact_screens():
+    laboratory = Laboratory()
+    laboratory.update = lambda: None
+
+    laboratory._on_laboratory_size_change(
+        SimpleNamespace(width=390)
+    )
+
+    expected_width = 390 - 48 - 40
+    assert laboratory._compact_layout is True
+    assert laboratory._element_search.width == expected_width
+    assert laboratory._element_suggestions.width == expected_width
+    assert laboratory._species_formula_field.width == expected_width
+    assert laboratory._species_amount_input.width == expected_width
+    assert laboratory._condition_temperature_input.width == expected_width
+    assert laboratory._condition_light_input.width == expected_width
+
+    _add_element(laboratory, 8)
+    assert laboratory._amount_fields[8].width == 112
+    assert laboratory._element_cards[8].width == expected_width
+
+    laboratory._species_formula_field.value = "H2"
+    laboratory._add_species()
+    assert laboratory._species_entries["H2"].__class__ is tuple
+    assert laboratory._species_entries["H2"][1].width == 105
+    assert laboratory._species_cards["H2"].width == expected_width
+
+
+def test_laboratory_restores_desktop_field_widths_after_expanding():
+    laboratory = Laboratory()
+    laboratory.update = lambda: None
+
+    laboratory._on_laboratory_size_change(
+        SimpleNamespace(width=390)
+    )
+    laboratory._on_laboratory_size_change(
+        SimpleNamespace(width=1200)
+    )
+
+    assert laboratory._compact_layout is False
+    assert laboratory._species_formula_field.width == 250
+    assert laboratory._species_amount_input.width == 150
+    assert laboratory._condition_temperature_input.width == 145
+    assert laboratory._condition_light_input.width == 175
+
+
 def test_element_builder_starts_empty_and_runs_known_reaction():
     laboratory = Laboratory()
     laboratory.update = lambda: None
