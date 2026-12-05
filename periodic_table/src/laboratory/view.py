@@ -61,7 +61,6 @@ class Laboratory(ft.Container):
         self._available_card_width = 390
         self._compact_layout = False
         self._report_sections: list[ft.Container] = []
-        self._report_dividers: list[ft.Container] = []
         super().__init__(
             content=self._home_content(),
             padding=24,
@@ -122,11 +121,16 @@ class Laboratory(ft.Container):
         section_width = (
             available_width if compact else max(150, (available_width - 48) / 3)
         )
-        for section in self._report_sections:
+        for index, section in enumerate(self._report_sections):
             resize(section, section_width)
-        for divider in self._report_dividers:
-            divider.visible = not compact
-        self.update()
+            section.height = (
+                None if compact else getattr(self, "_report_section_height", None)
+            )
+            section.border = (
+                None
+                if compact or index == 0
+                else ft.Border(left=ft.BorderSide(1, _CARD_BORDER))
+            )
 
     def _home_content(self) -> ft.Column:
         return ft.Column(
@@ -971,6 +975,7 @@ class Laboratory(ft.Container):
             return
 
         reaction = result.reaction
+
         input_items = [
             ft.Text(
                 f"{ELEMENTS_BY_NUMBER[number].symbol}  "
@@ -1036,9 +1041,7 @@ class Laboratory(ft.Container):
             )
         if result.mass_balance_valid is not None:
             balance_color = (
-                ft.Colors.PRIMARY
-                if result.mass_balance_valid
-                else "#F87171"
+                ft.Colors.PRIMARY if result.mass_balance_valid else "#F87171"
             )
             analysis_items.extend(
                 [
@@ -1066,6 +1069,17 @@ class Laboratory(ft.Container):
                 ]
             )
 
+        max_rows = (
+            max(
+                len(input_items) + 1,
+                len(products) or 1,
+                len(analysis_items),
+            )
+            + 1
+        )
+
+        self._report_section_height = max_rows * 28 + 8
+
         self._report_sections = [
             self._report_section(
                 "Elemental quantities",
@@ -1078,6 +1092,7 @@ class Laboratory(ft.Container):
                     *input_items,
                 ],
                 width=section_width,
+                height=self._report_section_height,
             ),
             self._report_section(
                 "Theoretical products",
@@ -1089,21 +1104,16 @@ class Laboratory(ft.Container):
                     )
                 ],
                 width=section_width,
+                height=self._report_section_height,
+                divider=True,
             ),
             self._report_section(
                 "Reaction analysis",
                 analysis_items,
                 width=section_width,
+                height=self._report_section_height,
+                divider=True,
             ),
-        ]
-        self._report_dividers = [
-            ft.Container(
-                width=1,
-                height=120,
-                bgcolor=_CARD_BORDER,
-                visible=not self._compact_layout,
-            )
-            for _ in range(2)
         ]
 
         condition_items: list[ft.Control] = [
@@ -1164,17 +1174,11 @@ class Laboratory(ft.Container):
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
         report_sections_row = ft.Row(
-            controls=[
-                self._report_sections[0],
-                self._report_dividers[0],
-                self._report_sections[1],
-                self._report_dividers[1],
-                self._report_sections[2],
-            ],
+            controls=self._report_sections,
             spacing=12,
             run_spacing=12,
             wrap=True,
-            vertical_alignment=ft.CrossAxisAlignment.STRETCH,
+            vertical_alignment=ft.CrossAxisAlignment.START,
         )
         conditions_section = ft.Column(
             controls=[
@@ -1219,27 +1223,25 @@ class Laboratory(ft.Container):
             result_view.scale = 1
         self.update()
 
-    def _report_section(
-        self,
-        title: str,
-        controls: list[ft.Control],
-        width: float,
-    ) -> ft.Container:
+    def _report_section(self, title, controls, width, height=None, divider=False):
         return ft.Container(
             content=ft.Column(
                 controls=[
-                    ft.Text(
-                        title,
-                        weight=ft.FontWeight.BOLD,
-                        color=ft.Colors.ON_SURFACE,
-                    ),
+                    ft.Text(title, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
                     *controls,
                 ],
                 spacing=8,
                 tight=True,
             ),
             width=width,
-            padding=ft.Padding.symmetric(vertical=8, horizontal=4),
+            height=None if self._compact_layout else height,   # <-- esta línea
+            alignment=ft.Alignment.TOP_LEFT,
+            padding=ft.Padding.symmetric(vertical=8, horizontal=8),
+            border=(
+                ft.Border(left=ft.BorderSide(1, _CARD_BORDER))
+                if divider and not self._compact_layout
+                else None
+            ),
         )
 
     def _action_button_style(self) -> ft.ButtonStyle:
