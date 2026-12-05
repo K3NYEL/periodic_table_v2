@@ -94,13 +94,8 @@ def _app(page: ft.Page):
             expand=True,
         )
 
-    main_content = ft.AnimatedSwitcher(
+    main_content = ft.Container(
         content=ft.Container(),
-        # Temporary A/B diagnostic: disable route transitions to isolate flicker.
-        duration=0,
-        switch_in_curve=ft.AnimationCurve.EASE_IN_OUT,
-        switch_out_curve=ft.AnimationCurve.EASE_IN_OUT,
-        transition=ft.AnimatedSwitcherTransition.FADE,
         expand=True,
     )
     view = ft.View(
@@ -123,15 +118,7 @@ def _app(page: ft.Page):
 
     def _route_change(_event=None):
         route = page.route or "/"
-        previous_content = main_content.content
         next_content = _content_for_route(route)
-        print(
-            "[route-change] "
-            f"route={route!r} "
-            f"previous_content_id={id(previous_content)} "
-            f"next_content_id={id(next_content)} "
-            f"same_instance={previous_content is next_content}"
-        )
         view.route = route
         main_content.content = next_content
         sidebar.set_active_route(route)
