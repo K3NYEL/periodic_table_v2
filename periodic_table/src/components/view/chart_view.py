@@ -229,6 +229,49 @@ class Chart(ft.Container):
                     )
                 )
                 continue
+
+            entry_controls: list[ft.Control] = []
+            if catalog.enabled:
+                for entry in catalog.entries:
+                    entry_controls.append(
+                        ft.Container(
+                            content=ft.Column(
+                                controls=[
+                                    ft.Text(
+                                        str(entry["name"]),
+                                        weight=ft.FontWeight.W_600,
+                                    ),
+                                    *(
+                                        [ft.Text(str(entry["equation"]), color=ft.Colors.PRIMARY)]
+                                        if entry.get("equation")
+                                        else []
+                                    ),
+                                    *(
+                                        [ft.Text(str(entry["description"]), color=ft.Colors.ON_SURFACE_VARIANT)]
+                                        if entry.get("description")
+                                        else []
+                                    ),
+                                    ft.Text(
+                                        "Reference only · not simulated",
+                                        size=11,
+                                        color=ft.Colors.ON_SURFACE_VARIANT,
+                                    ),
+                                ],
+                                spacing=4,
+                            ),
+                            padding=10,
+                            bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
+                            border_radius=8,
+                        )
+                    )
+            else:
+                entry_controls.append(
+                    ft.Text(
+                        "Catalog hidden. Its saved entries are preserved.",
+                        color=ft.Colors.ON_SURFACE_VARIANT,
+                    )
+                )
+
             controls.append(
                 ft.Container(
                     content=ft.Column(
@@ -274,31 +317,7 @@ class Chart(ft.Container):
                                 ],
                                 wrap=True,
                             ),
-                            ft.Column(
-                                controls=[
-                                    ft.Text(
-                                        str(entry["name"]),
-                                        weight=ft.FontWeight.W_600,
-                                    ),
-                                    *(
-                                        [ft.Text(str(entry["equation"]), color=ft.Colors.PRIMARY)]
-                                        if entry.get("equation")
-                                        else []
-                                    ),
-                                    *(
-                                        [ft.Text(str(entry["description"]), color=ft.Colors.ON_SURFACE_VARIANT)]
-                                        if entry.get("description")
-                                        else []
-                                    ),
-                                    ft.Text(
-                                        "Reference only · not simulated",
-                                        size=11,
-                                        color=ft.Colors.ON_SURFACE_VARIANT,
-                                    ),
-                                ],
-                                spacing=4,
-                            )
-                            for entry in catalog.entries
+                            *entry_controls,
                         ],
                         spacing=8,
                     ),
