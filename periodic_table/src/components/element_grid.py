@@ -660,9 +660,9 @@ class ElementGrid(ft.Container):
         self._layout_state = layout_state
         return True
 
-    def _resize_table(self) -> None:
+    def _resize_table(self) -> bool:
         if self._available_width <= 0:
-            return
+            return False
 
         side_by_side = self._layout_state[0]
         available_table_width = self._available_width * (
@@ -680,40 +680,79 @@ class ElementGrid(ft.Container):
         cell_width = round(cell_width, 1)
         cell_height = round(_CELL_HEIGHT * cell_width / _CELL_WIDTH)
         font_scale = cell_width / _CELL_WIDTH
+        signature = (
+            self._available_width,
+            side_by_side,
+            cell_width,
+            cell_height,
+            spacing,
+            round(font_scale, 4),
+        )
+        if signature == self._resize_signature:
+            return False
+        self._resize_signature = signature
 
         for cell in self._sized_cells:
-            cell.width = cell_width
-            cell.height = cell_height
+            if cell.width != cell_width:
+                cell.width = cell_width
+            if cell.height != cell_height:
+                cell.height = cell_height
+        cell_padding = max(2, round(4 * font_scale))
         for cell in self._cells.values():
-            cell.padding = max(2, round(4 * font_scale))
+            if cell.padding != cell_padding:
+                cell.padding = cell_padding
 
         for header_cell in self._group_header_cells:
-            header_cell.width = cell_width
+            if header_cell.width != cell_width:
+                header_cell.width = cell_width
         for label in self._group_header_texts:
-            label.size = max(7, round(10 * font_scale))
+            size = max(7, round(10 * font_scale))
+            if label.size != size:
+                label.size = size
         for label in self._placeholder_texts:
-            label.size = max(6, round(9 * font_scale))
+            size = max(6, round(9 * font_scale))
+            if label.size != size:
+                label.size = size
 
         for labels in self._cell_texts.values():
             number_text, symbol_text, name_text, weight_text = labels
-            number_text.size = max(6, round(9 * font_scale))
-            symbol_text.size = max(14, round(20 * font_scale))
-            symbol_text.width = cell_width - 8
-            name_text.size = max(7, round(10 * font_scale))
-            name_text.width = cell_width - 8
-            weight_text.size = max(6, round(8 * font_scale))
+            number_size = max(6, round(9 * font_scale))
+            symbol_size = max(14, round(20 * font_scale))
+            name_size = max(7, round(10 * font_scale))
+            weight_size = max(6, round(8 * font_scale))
+            if number_text.size != number_size:
+                number_text.size = number_size
+            if symbol_text.size != symbol_size:
+                symbol_text.size = symbol_size
+            if symbol_text.width != cell_width - 8:
+                symbol_text.width = cell_width - 8
+            if name_text.size != name_size:
+                name_text.size = name_size
+            if name_text.width != cell_width - 8:
+                name_text.width = cell_width - 8
+            if weight_text.size != weight_size:
+                weight_text.size = weight_size
         for header_row in self._cell_header_rows:
-            header_row.width = cell_width - 8
+            if header_row.width != cell_width - 8:
+                header_row.width = cell_width - 8
 
         for row in self._table_rows:
-            row.spacing = spacing
-        self._table_content.width = cell_width * 18 + spacing * 17
-        self._table_content.height = 20 + cell_height * 9 + spacing * 9
-        self._table_content.spacing = spacing
+            if row.spacing != spacing:
+                row.spacing = spacing
+        table_width = cell_width * 18 + spacing * 17
+        table_height = 20 + cell_height * 9 + spacing * 9
+        if self._table_content.width != table_width:
+            self._table_content.width = table_width
+        if self._table_content.height != table_height:
+            self._table_content.height = table_height
+        if self._table_content.spacing != spacing:
+            self._table_content.spacing = spacing
+        return True
 
     def toggle_properties(self) -> bool:
         self._properties_expanded = not self._properties_expanded
         self._update_responsive_layout()
+        self._resize_signature = None
         self._resize_table()
         self.update()
         return self._properties_expanded
