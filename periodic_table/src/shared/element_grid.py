@@ -3,7 +3,7 @@ from collections.abc import Callable
 import flet as ft
 
 from domain.elements import ELEMENTS_BY_NUMBER, ElementInfo, _PERIOD_LAYOUT
-from shared.element_categories import CATEGORY_COLORS, PHASE_COLORS
+from shared.element_categories import category_color, state_color
 
 
 
@@ -49,7 +49,9 @@ class ElementGrid(ft.Container):
         initial_selection: int | None = 1,
         on_open_in_lab: Callable[[int], None] | None = None,
         initial_width: float = 0,
+        is_dark: bool = True,
     ):
+        self._is_dark = is_dark
         self._category_filter: str | None = None
         self._query = ""
         self._allow_empty_selection = initial_selection is None
@@ -76,11 +78,12 @@ class ElementGrid(ft.Container):
             self._cell_spacing,
             self._font_scale,
         ) = self._calculate_geometry(self._available_width, side_by_side)
-        self._number_style = ft.TextStyle(size=max(6, round(9 * self._font_scale)), color="#CBD5E1")
-        self._name_style = ft.TextStyle(size=max(7, round(10 * self._font_scale)), color="#D1D5DB")
+        self._number_style = ft.TextStyle(size=max(6, round(9 * self._font_scale)), color=("#CBD5E1" if self._is_dark else "#1F2937"))
+        self._name_style = ft.TextStyle(size=max(7, round(10 * self._font_scale)), color=("#D1D5DB" if self._is_dark else "#1F2937"))
         self._symbol_styles = {
             phase: ft.TextStyle(size=max(14, round(20 * self._font_scale)), weight=ft.FontWeight.BOLD, color=color)
-            for phase, color in PHASE_COLORS.items()
+            for phase in ("Solid", "Liquid", "Gas", "Unknown")
+            for color in [state_color(phase, self._is_dark)]
         }
         self._resize_signature = (
             side_by_side,
@@ -150,7 +153,7 @@ class ElementGrid(ft.Container):
             label = ft.Text(
                 str(group),
                 size=max(7, round(10 * self._font_scale)),
-                color="#CBD5E1",
+                color=ft.Colors.ON_SURFACE_VARIANT,
                 text_align=ft.TextAlign.CENTER,
             )
             header_cell = ft.Container(
@@ -241,12 +244,12 @@ class ElementGrid(ft.Container):
             width=self._cell_width,
             height=self._cell_height,
             padding=max(2, round(4 * self._font_scale)),
-            bgcolor=CATEGORY_COLORS[element.category],
+            bgcolor=category_color(element.category, self._is_dark),
             border=ft.Border.all(
                 2 if element.number == self._selected_number else 1,
-                ft.Colors.BLUE
+                ft.Colors.PRIMARY
                 if element.number == self._selected_number
-                else ft.Colors.BLACK_12,
+                else ft.Colors.OUTLINE_VARIANT,
             ),
             tooltip=(
                 f"{element.name} ({element.symbol}) - {element.weight}; "
@@ -261,11 +264,58 @@ class ElementGrid(ft.Container):
         self._sized_cells.append(cell)
         return cell
 
+    def apply_theme(self, is_dark: bool) -> None:
+        if self._is_dark == is_dark:
+            return
+        self._is_dark = is_dark
+        number_color = "#CBD5E1" if is_dark else "#1F2937"
+        name_color = "#D1D5DB" if is_dark else "#1F2937"
+        self._number_style = ft.TextStyle(
+            size=self._number_style.size,
+            color=number_color,
+        )
+        self._name_style = ft.TextStyle(
+            size=self._name_style.size,
+            color=name_color,
+        )
+        for number, cell in self._cells.items():
+            element = self._elements[number]
+            cell.bgcolor = category_color(element.category, is_dark)
+            text_control = self._cell_texts[number]
+            text_control.spans[0].style = self._number_style
+            text_control.spans[2].style = self._name_style
+            text_control.spans[1].style = ft.TextStyle(
+                size=self._symbol_styles[element.phase].size,
+                weight=ft.FontWeight.BOLD,
+                color=state_color(element.phase, is_dark),
+            )
+        for label in self._group_header_texts:
+            label.color = ft.Colors.ON_SURFACE_VARIANT
+        self._symbol_styles = {
+            phase: ft.TextStyle(
+                size=style.size,
+                weight=ft.FontWeight.BOLD,
+                color=state_color(phase, is_dark),
+            )
+            for phase, style in self._symbol_styles.items()
+        }
+        self._property_symbol.color = state_color(
+            self._elements[self._selected_number or 1].phase,
+            is_dark,
+        )
+        self._property_identity_badge.bgcolor = category_color(
+            self._elements[self._selected_number or 1].category,
+            is_dark,
+        )
+        for number in self._cells:
+            self._update_cell_border(number)
+        self.update()
+
     def _update_cell_border(self, number: int) -> None:
         is_active = number == self._selected_number or number == self._hovered_number
         self._cells[number].border = ft.Border.all(
             2 if is_active else 1,
-            ft.Colors.BLUE if is_active else ft.Colors.BLACK_12,
+            ft.Colors.PRIMARY if is_active else ft.Colors.OUTLINE_VARIANT,
         )
 
     def _on_cell_hover(self, event: ft.ControlEvent, number: int) -> None:
@@ -384,7 +434,7 @@ class ElementGrid(ft.Container):
             element.symbol,
             size=30,
             weight=ft.FontWeight.BOLD,
-            color=PHASE_COLORS[element.phase],
+            color=state_color(element.phase, self._is_dark),
         )
         self._property_name = ft.Text(
             element.name,
@@ -412,16 +462,17 @@ class ElementGrid(ft.Container):
         name_row_controls: list[ft.Control] = [self._property_name]
         if self._open_in_lab_button is not None:
             name_row_controls.append(self._open_in_lab_button)
+        self._property_identity_badge = ft.Container(
+            content=self._property_symbol,
+            width=68,
+            height=68,
+            alignment=ft.Alignment.CENTER,
+            bgcolor=category_color(element.category, self._is_dark),
+            border_radius=10,
+        )
         identity = ft.Row(
             controls=[
-                ft.Container(
-                    content=self._property_symbol,
-                    width=68,
-                    height=68,
-                    alignment=ft.Alignment.CENTER,
-                    bgcolor=CATEGORY_COLORS[element.category],
-                    border_radius=10,
-                ),
+                self._property_identity_badge,
                 ft.Column(
                     controls=[
                         ft.Row(
@@ -528,6 +579,7 @@ class ElementGrid(ft.Container):
         self._property_symbol.color = PHASE_COLORS[element.phase]
         self._property_name.value = element.name
         self._property_category.value = element.category
+        self._property_identity_badge.bgcolor = category_color(element.category, self._is_dark)
         basic, groups = self._property_groups(element)
         values = dict(basic)
         for _, properties in groups:
@@ -600,7 +652,7 @@ class ElementGrid(ft.Container):
             cell.disabled = state[2]
             cell.border = ft.Border.all(
                 2 if is_selected else 1,
-                ft.Colors.BLUE if is_selected else "#52525B",
+                ft.Colors.PRIMARY if is_selected else ft.Colors.OUTLINE_VARIANT,
             )
             self._cell_filter_state[number] = state
 
@@ -696,17 +748,18 @@ class ElementGrid(ft.Container):
         symbol_size = max(14, round(20 * font_scale))
         name_size = max(7, round(10 * font_scale))
         if self._number_style.size != number_size:
-            self._number_style = ft.TextStyle(size=number_size, color="#CBD5E1")
+            self._number_style = ft.TextStyle(size=number_size, color=("#CBD5E1" if self._is_dark else "#1F2937"))
             for text_control in self._cell_texts.values():
                 text_control.spans[0].style = self._number_style
         if self._name_style.size != name_size:
-            self._name_style = ft.TextStyle(size=name_size, color="#D1D5DB")
+            self._name_style = ft.TextStyle(size=name_size, color=("#D1D5DB" if self._is_dark else "#1F2937"))
             for text_control in self._cell_texts.values():
                 text_control.spans[2].style = self._name_style
         if next(iter(self._symbol_styles.values())).size != symbol_size:
             self._symbol_styles = {
                 phase: ft.TextStyle(size=symbol_size, weight=ft.FontWeight.BOLD, color=color)
-                for phase, color in PHASE_COLORS.items()
+                for phase in ("Solid", "Liquid", "Gas", "Unknown")
+                for color in [state_color(phase, self._is_dark)]
             }
             for number, text_control in self._cell_texts.items():
                 text_control.spans[1].style = self._symbol_styles[self._elements[number].phase]
@@ -735,7 +788,7 @@ class ElementGrid(ft.Container):
         return self._properties_expanded
 
     def set_category(self, category: str | None) -> None:
-        if category is not None and category not in CATEGORY_COLORS:
+        if category is not None and category not in self._elements[next(iter(self._elements))].properties.get("_categories", ()) and category not in {element.category for element in self._elements.values()}:
             raise ValueError(f"Unknown element category: {category}")
         self._category_filter = category
         self._refresh_filters()
@@ -760,7 +813,7 @@ class ElementGrid(ft.Container):
             is_selected = cell_number == number
             cell.border = ft.Border.all(
                 2 if is_selected else 1,
-                ft.Colors.BLUE if is_selected else ft.Colors.BLACK_12,
+                ft.Colors.PRIMARY if is_selected else ft.Colors.OUTLINE_VARIANT,
             )
             self._cell_filter_state[cell_number] = (
                 1 if cell_number in self._matching_numbers else 0.18,
