@@ -118,6 +118,7 @@ def test_table_entry_fade_updates_one_table_without_duplicate_children():
     table = main_content.content
     assert isinstance(table, Table)
     assert table.opacity == 0
+    assert table.animate_opacity.duration <= 150
     assert sum(isinstance(control, Table) for control in _walk(main_content)) == 1
     updates = []
     table.update = lambda: updates.append(True)
