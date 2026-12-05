@@ -59,6 +59,22 @@ def test_selecting_an_element_updates_its_properties():
     assert grid._cells[8].animate_scale is None
     assert grid._cells[8].animate_opacity is None
 
+    grid._cells[8].on_hover(SimpleNamespace(data="true"))
+    assert grid._cells[8].border.left.width == 2
+    assert grid._cells[8].border.left.color == ft.Colors.BLUE
+
+    grid._cells[8].on_hover(SimpleNamespace(data="false"))
+    assert grid._cells[8].border.left.width == 2
+    assert grid._cells[8].border.left.color == ft.Colors.BLUE
+
+    grid._cells[6].on_hover(SimpleNamespace(data="true"))
+    assert grid._cells[6].border.left.width == 2
+    assert grid._cells[6].border.left.color == ft.Colors.WHITE
+
+    grid._cells[6].on_hover(SimpleNamespace(data="false"))
+    assert grid._cells[6].border.left.width == 1
+    assert grid._cells[6].border.left.color == ft.Colors.BLACK_12
+
     assert grid._property_value_texts["Atomic number"].value == "8"
     assert grid._property_value_texts["Atomic weight"].value == "15.999"
     assert grid._property_value_texts["Category"].value == "Nonmetal"
