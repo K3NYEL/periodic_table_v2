@@ -312,13 +312,46 @@ def test_species_lab_distinguishes_atoms_molecules_and_runs_registered_models():
     laboratory._run_species_simulation()
 
     result = laboratory._species_result.content
-    assert isinstance(result, ft.Column)
+    assert isinstance(result, ft.Row)
+    assert result.wrap is False
+    details, balance = result.controls
+    assert isinstance(details, ft.Column)
+    assert isinstance(balance, ft.Container)
     displayed_text = [
-        control.value for control in result.controls if isinstance(control, ft.Text)
+        control.value for control in details.controls if isinstance(control, ft.Text)
     ]
     assert "2H₂ + O₂ → 2H₂O" in displayed_text
     assert any("Conditions Unknown" in value for value in displayed_text)
     assert any("H₂O: 4 mol" in value for value in displayed_text)
+    balance_text = [
+        control.value
+        for control in balance.content.controls
+        if isinstance(control, ft.Text)
+    ]
+    assert balance_text[0] == "Material balance"
+    assert balance_text[1].startswith("Input: ")
+    assert balance_text[2].startswith("Output: ")
+    assert balance_text[3].startswith("Difference: ")
+    assert balance.width == 240
+    assert balance.border is not None
+
+    laboratory._available_card_width = 500
+    laboratory._compact_layout = True
+    laboratory._layout_species_result()
+    compact_result = laboratory._species_result.content
+    assert isinstance(compact_result, ft.Column)
+    assert compact_result.controls == [details, balance]
+    assert balance.width is None
+    assert balance.border is None
+
+    laboratory._available_card_width = 900
+    laboratory._compact_layout = False
+    laboratory._layout_species_result()
+    wide_result = laboratory._species_result.content
+    assert isinstance(wide_result, ft.Row)
+    assert wide_result.wrap is False
+    assert balance.width == 240
+    assert balance.border is not None
 
 
 def test_species_lab_does_not_infer_products_for_unsupported_mixture():
