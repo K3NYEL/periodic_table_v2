@@ -77,6 +77,26 @@ def test_laboratory_restores_desktop_field_widths_after_expanding():
     assert laboratory._condition_light_input.width == 175
 
 
+
+def test_laboratory_accepts_an_initial_element_without_duplicating_it():
+    laboratory = Laboratory(initial_element=8)
+    laboratory.update = lambda: None
+
+    assert laboratory._selected_element_numbers == [8]
+    assert laboratory._element_count.value == "1 element added"
+    assert len(laboratory._selected_elements_row.controls) == 1
+    assert laboratory._run_reaction_button.disabled is True
+    assert laboratory._clear_elements_button.disabled is False
+
+    _add_element(laboratory, 8)
+    assert laboratory._selected_element_numbers == [8]
+    assert "different element" in laboratory._element_lab_status.value
+
+
+def test_laboratory_rejects_unknown_initial_element():
+    with pytest.raises(ValueError, match="Unknown element number"):
+        Laboratory(initial_element=999)
+
 def test_element_builder_starts_empty_and_runs_known_reaction():
     laboratory = Laboratory()
     laboratory.update = lambda: None
