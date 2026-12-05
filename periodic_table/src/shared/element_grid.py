@@ -476,11 +476,18 @@ class ElementGrid(ft.Container):
             expand=True,
             scroll=ft.ScrollMode.AUTO,
         )
+        identity_header = ft.Column(
+            controls=[
+                identity,
+                ft.Divider(height=1),
+            ],
+            spacing=12,
+        )
+        self._properties_identity_header = identity_header
         return ft.Column(
             controls=[
                 properties_heading,
-                ft.Divider(height=1),
-                identity,
+                identity_header,
                 self._properties_scroll_content,
             ],
             spacing=12,
