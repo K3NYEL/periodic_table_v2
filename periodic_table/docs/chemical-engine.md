@@ -103,6 +103,10 @@ Balancing is not product prediction. If the supplied species have multiple indep
 - `conditions_not_satisfied`
 
 Missing observations remain unknown. Free-form notes are not treated as machine-checkable conditions.
+Condition labels and notes must be text, and light requirements must be boolean.
+An exact temperature or pressure must also fall within any configured
+minimum/maximum bounds; contradictory requirements are rejected when the model
+is created.
 
 The migrated 15 reactions currently carry their original condition text as notes. Their structured conditions are therefore unknown until documented requirements and observations are added. The engine does not claim kinetic or equilibrium predictions.
 

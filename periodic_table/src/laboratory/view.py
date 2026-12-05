@@ -3,6 +3,7 @@ from math import isfinite
 import flet as ft
 
 from components.element_grid import (
+    ElementGrid,
     ELEMENTS_BY_NUMBER,
     PHASE_COLORS,
 )
@@ -41,9 +42,11 @@ _REACTION_API = ReactionAPI(
 class Laboratory(ft.Container):
     def __init__(self):
         self._selected_element_numbers: list[int] = []
+        self._pending_element_number: int | None = None
         self._amount_fields: dict[int, ft.TextField] = {}
         self._species_entries: dict[str, tuple[object, ft.TextField]] = {}
-        self._element_picker: ft.Dropdown
+        self._element_picker: ElementGrid
+        self._element_search: ft.TextField
         self._add_element_button: ft.OutlinedButton
         self._run_reaction_button: ft.OutlinedButton
         self._clear_elements_button: ft.OutlinedButton
@@ -56,7 +59,7 @@ class Laboratory(ft.Container):
         self._reaction_result = ft.Container(
             content=ft.Container(),
             alignment=ft.Alignment.CENTER,
-            expand=True,
+            visible=False,
         )
         super().__init__(
             content=self._home_content(),
@@ -78,23 +81,24 @@ class Laboratory(ft.Container):
             ],
             spacing=12,
             expand=True,
+            scroll=ft.ScrollMode.AUTO,
         )
 
     def _element_lab_card(self) -> ft.Container:
-        self._element_picker = ft.Dropdown(
-            label="Search the periodic table",
-            hint_text="Choose an element by name, symbol, or number",
-            options=[
-                ft.DropdownOption(
-                    key=str(element.number),
-                    text=f"{element.symbol} - {element.name} "
-                    f"({element.number})",
-                )
-                for element in ELEMENTS_BY_NUMBER.values()
-            ],
-            enable_filter=True,
-            enable_search=True,
+        self._element_picker = ElementGrid(
+            properties_expanded=False,
+            on_element_selected=self._on_element_picker_select,
+            initial_selection=None,
+        )
+        self._element_search = ft.TextField(
+            label="Find an element",
+            hint_text="Search by name, symbol, or atomic number",
+            prefix_icon=ft.Icons.SEARCH,
             width=420,
+            dense=True,
+            on_change=lambda event: self._filter_element_picker(
+                event.control.value or ""
+            ),
         )
         self._selected_elements_row = ft.Row(
             controls=[
@@ -105,15 +109,13 @@ class Laboratory(ft.Container):
             run_spacing=12,
             wrap=True,
         )
-        self._element_count.value = (
-            f"{len(self._selected_element_numbers)} elements added"
-        )
+        self._update_element_count()
         self._add_element_button = ft.OutlinedButton(
             content="Add element",
             icon=ft.Icons.ADD,
             style=self._action_button_style(),
-            disabled=False,
-            opacity=1,
+            disabled=True,
+            opacity=0.5,
             on_click=lambda _: self._add_selected_element(),
         )
         self._run_reaction_button = ft.OutlinedButton(
@@ -150,13 +152,18 @@ class Laboratory(ft.Container):
                     ),
                     ft.Row(
                         controls=[
-                            self._element_picker,
+                            self._element_search,
                             self._add_element_button,
                         ],
                         spacing=8,
                         run_spacing=8,
                         wrap=True,
                     ),
+                    ft.Text(
+                        "Select an element tile to add it to the mixture.",
+                        color=ft.Colors.ON_SURFACE_VARIANT,
+                    ),
+                    self._element_picker,
                     self._element_count,
                     self._selected_elements_row,
                     ft.Row(
@@ -653,34 +660,29 @@ class Laboratory(ft.Container):
         )
 
     def _add_selected_element(self) -> None:
-        selection = self._element_picker.value
-        if selection is None:
+        element_number = self._pending_element_number
+        if element_number is None:
             self._element_lab_status.value = "Choose an element first."
             self._element_lab_status.color = "#F87171"
             self._element_lab_status.visible = True
             self.update()
             return
 
-        element_number = next(
-            (
-                number
-                for number in ELEMENTS_BY_NUMBER
-                if str(number) == selection
-            ),
-            None,
-        )
-        if element_number is None:
-            raise ValueError(f"Unknown element selection: {selection}")
         if element_number in self._selected_element_numbers:
             self._element_lab_status.value = (
                 "Choose a different element; duplicates are not supported."
             )
             self._element_lab_status.color = "#F87171"
             self._element_lab_status.visible = True
+            self._pending_element_number = None
+            self._add_element_button.disabled = True
+            self._add_element_button.opacity = 0.5
             self.update()
             return
         self._selected_element_numbers.append(element_number)
-        self._element_picker.value = None
+        self._pending_element_number = None
+        self._add_element_button.disabled = True
+        self._add_element_button.opacity = 0.5
         self._element_lab_status.value = (
             "Add at least one more element before running the simulation."
             if len(self._selected_element_numbers) == 1
@@ -689,6 +691,25 @@ class Laboratory(ft.Container):
         self._element_lab_status.color = ft.Colors.ON_SURFACE_VARIANT
         self._element_lab_status.visible = True
         self._refresh_element_lab()
+
+    def _on_element_picker_select(self, number: int) -> None:
+        self._pending_element_number = number
+        self._add_element_button.disabled = False
+        self._add_element_button.opacity = 1
+        element = ELEMENTS_BY_NUMBER[number]
+        self._element_lab_status.value = (
+            f"Selected {element.name} ({element.symbol}). Add it to the mixture."
+        )
+        self._element_lab_status.color = ft.Colors.ON_SURFACE_VARIANT
+        self._element_lab_status.visible = True
+        self.update()
+
+    def _filter_element_picker(self, query: str) -> None:
+        self._pending_element_number = None
+        self._add_element_button.disabled = True
+        self._add_element_button.opacity = 0.5
+        self._element_picker.set_query(query)
+        self.update()
 
     def _remove_selected_element(self, number: int) -> None:
         if number not in self._selected_element_numbers:
@@ -704,6 +725,7 @@ class Laboratory(ft.Container):
 
     def _clear_selected_elements(self) -> None:
         self._selected_element_numbers.clear()
+        self._pending_element_number = None
         self._amount_fields.clear()
         self._element_lab_status.value = (
             "Add two or more elements. Amounts are measured in moles of atoms."
@@ -713,15 +735,15 @@ class Laboratory(ft.Container):
         self._refresh_element_lab()
 
     def _refresh_element_lab(self) -> None:
-        self._element_count.value = (
-            f"{len(self._selected_element_numbers)} elements added"
-        )
+        self._update_element_count()
         self._selected_elements_row.controls = [
             self._selected_element_card(number)
             for number in self._selected_element_numbers
         ]
-        self._add_element_button.disabled = False
-        self._add_element_button.opacity = 1
+        self._add_element_button.disabled = self._pending_element_number is None
+        self._add_element_button.opacity = (
+            0.5 if self._add_element_button.disabled else 1
+        )
         self._run_reaction_button.disabled = len(self._selected_element_numbers) < 2
         self._run_reaction_button.opacity = (
             0.5 if self._run_reaction_button.disabled else 1
@@ -732,12 +754,18 @@ class Laboratory(ft.Container):
         self._clear_elements_button.opacity = (
             0.5 if self._clear_elements_button.disabled else 1
         )
-        self._reaction_result.visible = True
+        self._reaction_result.visible = False
         self._reaction_result.content = ft.Container()
         self._element_lab_status.visible = True
         self.update()
 
+    def _update_element_count(self) -> None:
+        count = len(self._selected_element_numbers)
+        label = "element" if count == 1 else "elements"
+        self._element_count.value = f"{count} {label} added"
+
     def _run_reaction(self) -> None:
+        self._reaction_result.visible = False
         if len(self._selected_element_numbers) < 2:
             self._element_lab_status.value = (
                 "Add at least two different elements before running a simulation."

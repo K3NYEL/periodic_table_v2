@@ -17,6 +17,13 @@ class ReactionConditionObservation:
     light_present: bool | None = None
 
     def __post_init__(self) -> None:
+        for label, value in (
+            ("Catalyst", self.catalyst),
+            ("Solvent", self.solvent),
+            ("Environment", self.environment),
+        ):
+            if value is not None and not isinstance(value, str):
+                raise ValueError(f"Observed {label.lower()} must be text.")
         for value in (self.temperature_kelvin, self.pressure_pascal):
             if value is not None and (
                 not isinstance(value, (int, float))

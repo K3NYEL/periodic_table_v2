@@ -1,7 +1,15 @@
+from types import SimpleNamespace
+
 import flet as ft
 import pytest
 
 from laboratory.view import Laboratory
+
+
+def _add_element(laboratory: Laboratory, number: int) -> None:
+    laboratory._element_picker.update = lambda: None
+    laboratory._element_picker._cells[number].on_click(None)
+    laboratory._add_element_button.on_click(None)
 
 
 def test_laboratory_uses_full_space_for_the_element_lab():
@@ -14,9 +22,13 @@ def test_laboratory_uses_full_space_for_the_element_lab():
     )
     assert lab_card.expand is True
     assert lab_card.content.expand is True
-    assert laboratory._reaction_result.expand is True
-    assert laboratory._reaction_result.visible is True
+    assert laboratory.content.scroll == ft.ScrollMode.AUTO
+    assert laboratory._reaction_result.expand is None
+    assert laboratory._reaction_result.visible is False
     assert laboratory._reaction_result.alignment == ft.Alignment.CENTER
+    assert len(laboratory._element_picker._cells) == 118
+    assert laboratory._element_picker._properties_column.visible is False
+    assert laboratory._add_element_button.disabled is True
 
 
 def test_element_builder_starts_empty_and_runs_known_reaction():
@@ -25,17 +37,17 @@ def test_element_builder_starts_empty_and_runs_known_reaction():
 
     assert laboratory._selected_element_numbers == []
     assert laboratory._run_reaction_button.disabled is True
-    assert len(laboratory._element_picker.options) == 118
-    assert laboratory._add_element_button.disabled is False
+    oxygen_cell = laboratory._element_picker._cells[8]
+    assert oxygen_cell.content.controls[1].value == "O"
 
-    laboratory._element_picker.value = "8"
-    laboratory._add_element_button.on_click(None)
-    laboratory._element_picker.value = "1"
-    laboratory._add_element_button.on_click(None)
+    _add_element(laboratory, 8)
+    _add_element(laboratory, 1)
 
     assert laboratory._selected_element_numbers == [8, 1]
     assert laboratory._run_reaction_button.disabled is False
     assert len(laboratory._selected_elements_row.controls) == 2
+    assert laboratory._reaction_result.visible is False
+    assert laboratory._element_count.value == "2 elements added"
     laboratory._amount_fields[1].value = "4"
     laboratory._amount_fields[8].value = "3"
 
@@ -80,14 +92,29 @@ def test_element_builder_starts_empty_and_runs_known_reaction():
     )
 
 
+def test_element_picker_search_filters_the_symbolic_table():
+    laboratory = Laboratory()
+    laboratory.update = lambda: None
+    laboratory._element_picker.update = lambda: None
+
+    laboratory._element_search.value = "oxygen"
+    laboratory._element_search.on_change(
+        SimpleNamespace(
+            control=SimpleNamespace(value="oxygen")
+        )
+    )
+
+    assert laboratory._element_picker._matching_numbers == {8}
+    assert laboratory._element_picker._cells[8].opacity == 1
+    assert laboratory._element_picker._cells[1].opacity == 0.18
+
+
 def test_legacy_ionic_element_input_does_not_claim_electron_transfer():
     laboratory = Laboratory()
     laboratory.update = lambda: None
 
-    laboratory._element_picker.value = "17"
-    laboratory._add_element_button.on_click(None)
-    laboratory._element_picker.value = "11"
-    laboratory._add_element_button.on_click(None)
+    _add_element(laboratory, 17)
+    _add_element(laboratory, 11)
     laboratory._run_reaction_button.on_click(None)
 
     result = laboratory._reaction_result.content
@@ -111,9 +138,8 @@ def test_legacy_ionic_element_input_does_not_claim_electron_transfer():
 def test_legacy_aluminium_oxide_result_does_not_invent_ion_or_electron_details():
     laboratory = Laboratory()
     laboratory.update = lambda: None
-    for element_number in ("13", "8"):
-        laboratory._element_picker.value = element_number
-        laboratory._add_element_button.on_click(None)
+    for element_number in (13, 8):
+        _add_element(laboratory, element_number)
 
     laboratory._run_reaction_button.on_click(None)
     result = laboratory._reaction_result.content
@@ -138,15 +164,12 @@ def test_element_builder_does_not_guess_unsupported_reactions():
     laboratory = Laboratory()
     laboratory.update = lambda: None
 
-    laboratory._element_picker.value = "6"
-    laboratory._add_element_button.on_click(None)
-    laboratory._element_picker.value = "6"
-    laboratory._add_element_button.on_click(None)
+    _add_element(laboratory, 6)
+    _add_element(laboratory, 6)
     assert laboratory._selected_element_numbers == [6]
     assert "different element" in laboratory._element_lab_status.value
 
-    laboratory._element_picker.value = "26"
-    laboratory._add_element_button.on_click(None)
+    _add_element(laboratory, 26)
     laboratory._run_reaction_button.on_click(None)
 
     assert isinstance(laboratory._reaction_result.content, ft.Text)
@@ -163,9 +186,8 @@ def test_element_builder_accepts_multiple_reactants_and_rejects_bad_amounts():
     laboratory = Laboratory()
     laboratory.update = lambda: None
 
-    for element_number in ("1", "8", "2"):
-        laboratory._element_picker.value = element_number
-        laboratory._add_element_button.on_click(None)
+    for element_number in (1, 8, 2):
+        _add_element(laboratory, element_number)
 
     assert laboratory._selected_element_numbers == [1, 8, 2]
     assert laboratory._element_count.value == "3 elements added"

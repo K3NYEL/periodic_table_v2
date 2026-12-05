@@ -167,6 +167,18 @@ class ReactionConditions:
     notes: str = ""
 
     def __post_init__(self) -> None:
+        for label, value in (
+            ("Catalyst", self.catalyst),
+            ("Solvent", self.solvent),
+            ("Environment", self.environment),
+        ):
+            if value is not None and not isinstance(value, str):
+                raise ValueError(f"{label} must be text when provided.")
+        if self.light_required is not None and type(self.light_required) is not bool:
+            raise ValueError("Light requirement must be boolean when provided.")
+        if not isinstance(self.notes, str):
+            raise ValueError("Reaction condition notes must be text.")
+
         numeric_values = (
             self.temperature_kelvin,
             self.temperature_min_kelvin,
@@ -193,6 +205,27 @@ class ReactionConditions:
             and self.pressure_min_pascal > self.pressure_max_pascal
         ):
             raise ValueError("Minimum pressure cannot exceed maximum pressure.")
+        for label, exact, minimum, maximum in (
+            (
+                "temperature",
+                self.temperature_kelvin,
+                self.temperature_min_kelvin,
+                self.temperature_max_kelvin,
+            ),
+            (
+                "pressure",
+                self.pressure_pascal,
+                self.pressure_min_pascal,
+                self.pressure_max_pascal,
+            ),
+        ):
+            if exact is not None and (
+                (minimum is not None and exact < minimum)
+                or (maximum is not None and exact > maximum)
+            ):
+                raise ValueError(
+                    f"Exact {label} must be within its configured range."
+                )
 
 
 @dataclass(frozen=True)

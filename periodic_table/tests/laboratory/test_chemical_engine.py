@@ -280,6 +280,34 @@ def test_structured_condition_assessment_distinguishes_satisfied_unknown_and_fai
     assert all(product.moles == 0 for product in failed.products)
 
 
+@pytest.mark.parametrize(
+    "conditions",
+    [
+        {"catalyst": False},
+        {"light_required": "false"},
+        {"notes": None},
+        {"temperature_kelvin": 500, "temperature_min_kelvin": 600},
+        {"pressure_pascal": 100000, "pressure_max_pascal": 90000},
+    ],
+)
+def test_reaction_conditions_reject_invalid_or_contradictory_values(conditions):
+    with pytest.raises(ValueError):
+        ReactionConditions(**conditions)
+
+
+@pytest.mark.parametrize(
+    "observation",
+    [
+        {"catalyst": False},
+        {"solvent": 3},
+        {"environment": []},
+    ],
+)
+def test_condition_observations_reject_non_text_labels(observation):
+    with pytest.raises(ValueError):
+        ReactionConditionObservation(**observation)
+
+
 def test_redox_analysis_uses_species_specific_oxidation_states_and_coefficients():
     api = _api()
     sodium = api.species_from_formula("Na")

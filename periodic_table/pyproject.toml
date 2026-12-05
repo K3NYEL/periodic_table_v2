@@ -5,7 +5,7 @@ description = ""
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
-    { name = "Flet developer", email = "you@example.com" }
+    { name = "OUE", email = "underoureyes8@gmail.com" }
 ]
 dependencies = [
     "flet>=1.1.4"
@@ -28,10 +28,10 @@ pythonpath = ["src"]
 
 [tool.flet]
 desktop_flavor = "light"    # Change to "full" to use flet-audio and flet-video
-org = "com.mycompany"
+org = "com.underoureyes"
 product = "periodic-table"
-company = "Flet"
-copyright = "Copyright (C) 2023-2026 by Flet"
+company = "Under Our Eyes"
+copyright = "Copyright (C) 2026 by Under Our Eyes"
 
 # src/assets/icon.png is the icon for every platform. Keep it transparent and
 # filling the whole canvas: web, Windows and Linux show it as-is, and Flet

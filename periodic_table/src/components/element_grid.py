@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import flet as ft
@@ -272,10 +273,17 @@ def _create_placeholder(label: str) -> tuple[ft.Container, ft.Text]:
 
 
 class ElementGrid(ft.Container):
-    def __init__(self, properties_expanded: bool = True):
+    def __init__(
+        self,
+        properties_expanded: bool = True,
+        on_element_selected: Callable[[int], None] | None = None,
+        initial_selection: int | None = 1,
+    ):
         self._category_filter: str | None = None
         self._query = ""
-        self._selected_number: int | None = 1
+        self._allow_empty_selection = initial_selection is None
+        self._selected_number = initial_selection
+        self._on_element_selected = on_element_selected
         self._elements = ELEMENTS_BY_NUMBER
         self._cells: dict[int, ft.Container] = {}
         self._cell_texts: dict[int, tuple[ft.Text, ft.Text, ft.Text, ft.Text]] = {}
@@ -290,7 +298,9 @@ class ElementGrid(ft.Container):
         self._available_width = 0
         self._layout_state = (False, properties_expanded)
         self._properties_panel = ft.Container(
-            content=self._properties_content(self._elements[1]),
+            content=self._properties_content(
+                self._elements[initial_selection or 1]
+            ),
             padding=16,
             bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
             border=ft.Border.all(1, ft.Colors.OUTLINE_VARIANT),
@@ -615,11 +625,14 @@ class ElementGrid(ft.Container):
         if not matching_numbers:
             self._selected_number = None
             self._properties_panel.content = self._empty_properties_content()
-        elif self._selected_number not in matching_numbers:
+        elif self._selected_number is None and not self._allow_empty_selection:
             self._selected_number = min(matching_numbers)
             self._properties_panel.content = self._properties_content(
                 self._elements[self._selected_number]
             )
+        elif self._selected_number not in matching_numbers:
+            self._selected_number = None
+            self._properties_panel.content = self._empty_properties_content()
         self.update()
 
     def _on_layout_size_change(
@@ -730,3 +743,5 @@ class ElementGrid(ft.Container):
                 ft.Colors.BLUE if is_selected else ft.Colors.BLACK_12,
             )
         self.update()
+        if self._on_element_selected is not None:
+            self._on_element_selected(number)
