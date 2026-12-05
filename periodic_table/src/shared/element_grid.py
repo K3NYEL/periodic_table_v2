@@ -59,6 +59,7 @@ class ElementGrid(ft.Container):
         self._elements = ELEMENTS_BY_NUMBER
         self._cells: dict[int, ft.Container] = {}
         self._cell_texts: dict[int, ft.Text] = {}
+        self._hovered_number: int | None = None
         self._sized_cells: list[ft.Container] = []
         self._group_header_cells: list[ft.Container] = []
         self._group_header_texts: list[ft.Text] = []
@@ -252,12 +253,27 @@ class ElementGrid(ft.Container):
                 f"{element.category}; {element.phase} at room temperature"
             ),
             on_click=lambda _, number=element.number: self.select_element(number),
+            on_hover=lambda event, number=element.number: self._on_cell_hover(event, number),
             data=element.number,
         )
         self._cells[element.number] = cell
         self._cell_texts[element.number] = cell_text
         self._sized_cells.append(cell)
         return cell
+
+    def _on_cell_hover(self, event: ft.ControlEvent, number: int) -> None:
+        self._hovered_number = number if event.data == "true" else None
+        is_selected = number == self._selected_number
+        is_hovered = self._hovered_number == number
+        self._cells[number].border = ft.Border.all(
+            2 if is_selected or is_hovered else 1,
+            ft.Colors.BLUE
+            if is_selected
+            else ft.Colors.WHITE
+            if is_hovered
+            else ft.Colors.BLACK_12,
+        )
+        self.update()
 
     @staticmethod
     def _format_number(value: object, unit: str = "") -> str:
