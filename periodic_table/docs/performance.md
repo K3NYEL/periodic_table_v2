@@ -30,7 +30,7 @@ Run from the `periodic_table` directory:
 python tests/benchmarks/benchmark_interactions.py
 ```
 
-The script reports wall-clock time, process CPU time, and peak traced Python allocations for repeated element search, element selection, and formula parsing. It is a diagnostic probe, not a pass/fail performance test. Compare runs on the same machine, Python version, and power profile. Run it several times and use the median rather than treating one run as a baseline.
+The script reports wall-clock time, process CPU time, and peak traced Python allocations for setup allocation, repeated element search, element selection, cold chemical-engine initialization, and formula parsing. It is a diagnostic probe, not a pass/fail performance test. Compare runs on the same machine, Python version, and power profile. Run it several times and use the median rather than treating one run as a baseline.
 
 Peak traced allocations are not total process RSS; use an OS-level profiler when resident memory is required.
 
