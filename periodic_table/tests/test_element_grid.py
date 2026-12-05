@@ -103,6 +103,7 @@ def test_property_rows_right_align_values_and_keep_summary_as_a_block():
             for control in controls
             if isinstance(control, ft.Row)
             and len(control.controls) == 2
+            and isinstance(control.controls[1], ft.Container)
             and control.controls[1].content is value_text
         )
         value_container = row.controls[1]
@@ -115,11 +116,9 @@ def test_property_rows_right_align_values_and_keep_summary_as_a_block():
     summary_text = grid._property_value_texts["Summary"]
     assert summary_text.text_align == ft.TextAlign.LEFT
     assert summary_text.selectable is True
-    assert summary_text not in [
-        control
-        for control in controls
-        if isinstance(control, ft.Row)
-    ]
+    summary_index = controls.index(summary_text)
+    assert isinstance(controls[summary_index - 1], ft.Text)
+    assert controls[summary_index - 1].value == "Summary"
     assert not any(isinstance(control, ft.ResponsiveRow) for control in controls)
     assert grid._properties_panel.height == 560
     assert grid._properties_panel.content.scroll == ft.ScrollMode.AUTO
