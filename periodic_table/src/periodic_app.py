@@ -125,12 +125,12 @@ def _app(page: ft.Page):
         route = page.route or "/"
         previous_content = main_content.content
         next_content = _content_for_route(route)
-        _logger.debug(
-            "Route change: route=%s previous_content_id=%s next_content_id=%s same_instance=%s",
-            route,
-            id(previous_content),
-            id(next_content),
-            previous_content is next_content,
+        print(
+            "[route-change] "
+            f"route={route!r} "
+            f"previous_content_id={id(previous_content)} "
+            f"next_content_id={id(next_content)} "
+            f"same_instance={previous_content is next_content}"
         )
         view.route = route
         main_content.content = next_content
