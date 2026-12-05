@@ -1026,21 +1026,44 @@ class Laboratory(ft.Container):
                 )
             )
         if result.mass_balance_valid is not None:
-            analysis_items.append(
-                ft.Text(
-                    f"Mass balance: {result.input_mass_grams:.4g} g in / "
-                    f"{result.output_mass_grams:.4g} g out "
-                    f"(Δ {result.mass_balance_error_grams:.3g} g)",
-                    color=(
-                        ft.Colors.PRIMARY if result.mass_balance_valid else "#F87171"
+            balance_color = (
+                ft.Colors.PRIMARY
+                if result.mass_balance_valid
+                else "#F87171"
+            )
+            analysis_items.extend(
+                [
+                    ft.Text(
+                        "Mass balance",
+                        weight=ft.FontWeight.W_600,
+                        color=balance_color,
+                        width=section_width - 8,
                     ),
-                ),
+                    ft.Text(
+                        f"Input: {result.input_mass_grams:.4g} g",
+                        color=ft.Colors.ON_SURFACE,
+                        width=section_width - 8,
+                    ),
+                    ft.Text(
+                        f"Output: {result.output_mass_grams:.4g} g",
+                        color=ft.Colors.ON_SURFACE,
+                        width=section_width - 8,
+                    ),
+                    ft.Text(
+                        f"Difference: {result.mass_balance_error_grams:.3g} g",
+                        color=balance_color,
+                        width=section_width - 8,
+                    ),
+                ]
             )
 
+        # The report container uses 16 px horizontal padding and a 1 px border.
+        # The row also needs 48 px for four gaps and 2 px for its dividers.
+        report_content_width = max(180, self._available_card_width - 34)
         section_width = (
-            self._available_card_width
+            report_content_width
             if self._compact_layout
-            else max(150, (self._available_card_width - 50) / 3)
+            else max(150, (report_content_width - 50) / 3)
         )
         self._report_sections = [
             self._report_section(
