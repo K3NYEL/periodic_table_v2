@@ -95,6 +95,7 @@ class ElementGrid(ft.Container):
             content=self._properties_content(
                 self._elements[initial_selection or 1]
             ),
+            height=560,
             padding=16,
             bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
             border=ft.Border.all(1, ft.Colors.OUTLINE_VARIANT),
@@ -258,22 +259,62 @@ class ElementGrid(ft.Container):
         self._sized_cells.append(cell)
         return cell
 
-    def _properties_content(self, element: ElementInfo) -> ft.Column:
-        self._property_symbol = ft.Text(element.symbol, size=30, weight=ft.FontWeight.BOLD, color=PHASE_COLORS[element.phase])
-        identity = ft.Row(
-            controls=[
-                ft.Container(content=self._property_symbol, width=68, height=68, alignment=ft.Alignment.CENTER, bgcolor=CATEGORY_COLORS[element.category], border_radius=10),
-                ft.Column(
-                    controls=[
-                        ft.Text(element.name, size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
-                        ft.Text(element.category, size=13, color=ft.Colors.ON_SURFACE_VARIANT),
-                    ], spacing=4, expand=True,
-                ),
-            ], spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER,
-        )
-        self._property_name = identity.controls[1].controls[0]
-        self._property_category = identity.controls[1].controls[1]
-        properties = (
+    @staticmethod
+    def _format_number(value: object, unit: str = "") -> str:
+        if value is None:
+            return "Not available"
+        if isinstance(value, (int, float)):
+            formatted = f"{value:g}"
+        else:
+            formatted = str(value)
+        return f"{formatted} {unit}".strip()
+
+    @staticmethod
+    def _format_radius(value: object) -> str:
+        if value is None:
+            return "Not available"
+        if isinstance(value, list):
+            values = ", ".join(f"{item:g}" for item in value)
+        else:
+            values = str(value)
+        return f"{values} pm"
+
+    def _property_groups(
+        self, element: ElementInfo
+    ) -> tuple[list[tuple[str, str]], list[tuple[str, list[tuple[str, str]]]]]:
+        data = element.properties
+        missing = "Not available"
+
+        def text_value(key: str) -> str:
+            value = data.get(key)
+            return str(value) if value not in (None, "") else missing
+
+        def numeric_value(key: str, unit: str = "") -> str:
+            return self._format_number(data.get(key), unit)
+
+        def temperature_value(key: str) -> str:
+            value = data.get(key)
+            if value is None:
+                return missing
+            celsius = float(value) - 273.15
+            return f"{float(value):g} K ({celsius:.2f} °C)"
+
+        radii = data.get("atomic_radii")
+        radii = radii if isinstance(radii, dict) else {}
+        ionization = data.get("ionization_energies")
+        if isinstance(ionization, list) and ionization:
+            ionization_value = " · ".join(
+                f"{index}: {value:g} kJ/mol"
+                for index, value in enumerate(ionization, start=1)
+                if isinstance(value, (int, float))
+            ) or missing
+        else:
+            ionization_value = missing
+        shells = data.get("shells")
+        shell_value = " – ".join(str(value) for value in shells) if isinstance(shells, list) and shells else missing
+        configuration = text_value("electron_configuration_semantic")
+        full_configuration = text_value("electron_configuration")
+        basic = [
             ("Atomic number", str(element.number)),
             ("Atomic weight", element.weight),
             ("Category", element.category),
@@ -281,44 +322,163 @@ class ElementGrid(ft.Container):
             ("Group", str(element.group) if element.group is not None else "f-block"),
             ("Period", str(element.period)),
             ("Block", element.block),
+        ]
+        groups = [
+            ("Physical properties", [
+                ("Appearance", text_value("appearance")),
+                ("Density", numeric_value("density", str(data.get("density_unit") or "g/cm³"))),
+                ("Melting point", temperature_value("melt")),
+                ("Boiling point", temperature_value("boil")),
+                ("Molar heat capacity", numeric_value("molar_heat", "J/(mol·K)")),
+            ]),
+            ("Electronic properties", [
+                ("Electron configuration", configuration),
+                ("Full electron configuration", full_configuration),
+                ("Electron shells", shell_value),
+                ("Electronegativity (Pauling)", numeric_value("electronegativity_pauling")),
+                ("Electron affinity", numeric_value("electron_affinity", "kJ/mol")),
+                ("Ionization energies", ionization_value),
+            ]),
+            ("Atomic radii", [
+                ("Empirical radius", self._format_radius(radii.get("empirical"))),
+                ("Calculated radius", self._format_radius(radii.get("calculated"))),
+                ("Van der Waals radius", self._format_radius(radii.get("van_der_waals"))),
+                ("Covalent radius (single)", self._format_radius(radii.get("covalent_single"))),
+                ("Covalent radius (triple)", self._format_radius(radii.get("covalent_triple"))),
+                ("Metallic radius", self._format_radius(radii.get("metallic"))),
+            ]),
+            ("Discovery", [
+                ("Discovered by", text_value("discovered_by")),
+                ("Named by", text_value("named_by")),
+                ("Element color", f"#{data['cpk-hex']}" if data.get("cpk-hex") else missing),
+            ]),
+            ("Overview", [
+                ("Summary", text_value("summary")),
+            ]),
+        ]
+        return basic, groups
+
+    def _properties_content(self, element: ElementInfo) -> ft.Column:
+        self._property_symbol = ft.Text(
+            element.symbol,
+            size=30,
+            weight=ft.FontWeight.BOLD,
+            color=PHASE_COLORS[element.phase],
         )
-        self._property_value_texts = {}
-        rows = []
-        for label, value in properties:
-            value_text = ft.Text(value, weight=ft.FontWeight.W_500, color=ft.Colors.ON_SURFACE)
-            self._property_value_texts[label] = value_text
-            rows.append(ft.Row(controls=[ft.Text(label, color=ft.Colors.ON_SURFACE_VARIANT), value_text], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, spacing=12))
+        identity = ft.Row(
+            controls=[
+                ft.Container(
+                    content=self._property_symbol,
+                    width=68,
+                    height=68,
+                    alignment=ft.Alignment.CENTER,
+                    bgcolor=CATEGORY_COLORS[element.category],
+                    border_radius=10,
+                ),
+                ft.Column(
+                    controls=[
+                        ft.Text(
+                            element.name,
+                            size=20,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.ON_SURFACE,
+                        ),
+                        ft.Text(
+                            element.category,
+                            size=13,
+                            color=ft.Colors.ON_SURFACE_VARIANT,
+                        ),
+                    ],
+                    spacing=4,
+                    expand=True,
+                ),
+            ],
+            spacing=12,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        )
+        self._property_name = identity.controls[1].controls[0]
+        self._property_category = identity.controls[1].controls[1]
+        self._property_value_texts: dict[str, ft.Text] = {}
+        basic, groups = self._property_groups(element)
         controls: list[ft.Control] = [
-            ft.Text("Properties", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
+            ft.Text(
+                "Properties",
+                size=20,
+                weight=ft.FontWeight.BOLD,
+                color=ft.Colors.ON_SURFACE,
+            ),
             identity,
             ft.Divider(height=1),
-            *rows,
         ]
+
+        def add_property(label: str, value: str) -> None:
+            value_text = ft.Text(
+                value,
+                weight=ft.FontWeight.W_500,
+                color=ft.Colors.ON_SURFACE,
+                selectable=True,
+            )
+            self._property_value_texts[label] = value_text
+            if label == "Summary":
+                controls.extend([
+                    ft.Text(label, color=ft.Colors.ON_SURFACE_VARIANT, weight=ft.FontWeight.W_600),
+                    value_text,
+                ])
+            else:
+                controls.append(
+                    ft.Row(
+                        controls=[
+                            ft.Text(label, color=ft.Colors.ON_SURFACE_VARIANT),
+                            value_text,
+                        ],
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        spacing=12,
+                        vertical_alignment=ft.CrossAxisAlignment.START,
+                    )
+                )
+
+        for label, value in basic:
+            add_property(label, value)
+        for section_title, properties in groups:
+            controls.extend([
+                ft.Divider(height=1),
+                ft.Text(
+                    section_title,
+                    size=15,
+                    weight=ft.FontWeight.BOLD,
+                    color=ft.Colors.ON_SURFACE,
+                ),
+            ])
+            for label, value in properties:
+                add_property(label, value)
+
         if self._on_open_in_lab is not None:
             self._open_in_lab_button = ft.OutlinedButton(
                 content="Open in Laboratory",
                 icon=ft.Icons.SCIENCE_ROUNDED,
-                on_click=lambda _: self._on_open_in_lab(self._selected_number) if self._selected_number is not None else None,
+                on_click=lambda _: self._on_open_in_lab(self._selected_number)
+                if self._selected_number is not None
+                else None,
             )
             controls.append(self._open_in_lab_button)
         else:
             self._open_in_lab_button = None
-        return ft.Column(controls=controls, spacing=12, expand=True)
+        return ft.Column(
+            controls=controls,
+            spacing=12,
+            expand=True,
+            scroll=ft.ScrollMode.AUTO,
+        )
 
     def _update_properties_content(self, element: ElementInfo) -> None:
         self._property_symbol.value = element.symbol
         self._property_symbol.color = PHASE_COLORS[element.phase]
         self._property_name.value = element.name
         self._property_category.value = element.category
-        values = {
-            "Atomic number": str(element.number),
-            "Atomic weight": element.weight,
-            "Category": element.category,
-            "Phase": element.phase,
-            "Group": str(element.group) if element.group is not None else "f-block",
-            "Period": str(element.period),
-            "Block": element.block,
-        }
+        basic, groups = self._property_groups(element)
+        values = dict(basic)
+        for _, properties in groups:
+            values.update(properties)
         for label, value in values.items():
             self._property_value_texts[label].value = value
 
@@ -341,6 +501,7 @@ class ElementGrid(ft.Container):
             str(element.group or ""),
             str(element.period),
             element.block,
+            *(str(value) for value in element.properties.values()),
         )
         return any(
             self._query in value.casefold()
