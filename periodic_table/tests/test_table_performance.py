@@ -1,3 +1,4 @@
+from dataclasses import fields, is_dataclass
 from types import SimpleNamespace
 
 import flet as ft
@@ -12,7 +13,7 @@ def _walk(root):
     seen = set()
     while stack:
         control = stack.pop()
-        if control is None or id(control) in seen:
+        if control is None or id(control) in seen or not hasattr(control, "_i"):
             continue
         seen.add(id(control))
         yield control
@@ -21,6 +22,43 @@ def _walk(root):
         if content is not None:
             children.append(content)
         stack.extend(children)
+
+
+def _freeze(value):
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    if hasattr(value, "_i"):
+        return ("control", id(value))
+    if isinstance(value, (tuple, list)):
+        return tuple(_freeze(item) for item in value)
+    if isinstance(value, dict):
+        return tuple(sorted((str(key), _freeze(item)) for key, item in value.items()))
+    if is_dataclass(value):
+        return tuple((field.name, _freeze(getattr(value, field.name))) for field in fields(value))
+    return repr(value)
+
+
+def _snapshot(root):
+    result = {}
+    for control in _walk(root):
+        values = (
+            {field.name: getattr(control, field.name) for field in fields(control)}
+            if is_dataclass(control)
+            else vars(control)
+        )
+        result[id(control)] = {name: _freeze(value) for name, value in values.items()}
+    return result
+
+
+def _changed_properties(before, after):
+    changed = 0
+    for control_id, values in before.items():
+        if control_id not in after:
+            continue
+        for name, value in values.items():
+            if after[control_id].get(name) != value:
+                changed += 1
+    return changed
 
 
 def test_table_control_count_stays_below_seven_hundred():
@@ -32,8 +70,11 @@ def test_initial_layout_is_applied_before_first_size_event():
     grid = ElementGrid(initial_width=1200)
     updates = []
     grid.update = lambda: updates.append(True)
+    before = _snapshot(grid)
     grid._on_layout_size_change(SimpleNamespace(width=1200, height=700))
+    after = _snapshot(grid)
     assert grid._cell_width > 0
+    assert _changed_properties(before, after) <= 100
     assert updates == []
 
 

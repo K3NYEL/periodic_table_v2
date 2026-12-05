@@ -1,6 +1,7 @@
 from collections import Counter
 from dataclasses import fields, is_dataclass
 from pathlib import Path
+import statistics
 import sys
 from time import perf_counter
 
@@ -14,7 +15,7 @@ def walk(root):
     seen = set()
     while stack:
         control = stack.pop()
-        if control is None or id(control) in seen:
+        if control is None or id(control) in seen or not hasattr(control, "_i"):
             continue
         seen.add(id(control))
         yield control
@@ -28,6 +29,8 @@ def walk(root):
 def freeze(value):
     if value is None or isinstance(value, (str, int, float, bool, bytes)):
         return value
+    if hasattr(value, "_i"):
+        return ("control", id(value))
     if isinstance(value, (tuple, list)):
         return tuple(freeze(item) for item in value)
     if isinstance(value, dict):
@@ -49,9 +52,13 @@ def snapshot(root):
 
 
 def main():
-    started = perf_counter()
-    table = Table(initial_width=1280)
-    construction_ms = (perf_counter() - started) * 1000
+    construction_samples = []
+    table = None
+    for _ in range(5):
+        started = perf_counter()
+        table = Table(initial_width=1280)
+        construction_samples.append((perf_counter() - started) * 1000)
+    construction_ms = statistics.median(construction_samples)
     controls = list(walk(table))
     before = snapshot(table)
     table.element._on_layout_size_change(type("SizeEvent", (), {"width": 1280, "height": 720})())
@@ -70,7 +77,7 @@ def main():
         )
     )
     tooltips = sum(1 for control in controls if getattr(control, "tooltip", None) is not None)
-    print(f"Table construction: {construction_ms:.2f} ms")
+    print(f"Table construction (median of 5): {construction_ms:.2f} ms")
     print(f"Total controls: {len(controls)}")
     print(f"Animated controls: {animated}")
     print(f"Tooltips: {tooltips}")
