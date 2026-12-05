@@ -5,7 +5,6 @@ import flet as ft
 
 class Navbar(ft.Container):
     _SEARCH_FIELD_WIDTH = 300
-    _SIDE_SLOT_WIDTH = 220
 
     def __init__(
         self,
@@ -49,24 +48,12 @@ class Navbar(ft.Container):
             content=ft.Row(
                 controls=[
                     ft.Container(
-                        content=ft.Text(
-                            "Periodic Table",
-                            size=30,
-                            weight=ft.FontWeight.BOLD,
-                            color=ft.Colors.ON_SURFACE,
-                            opacity=1,
-                        ),
-                        width=self._SIDE_SLOT_WIDTH,
-                        alignment=ft.Alignment.CENTER_LEFT,
-                    ),
-                    ft.Container(
                         content=self.search_field,
                         width=self._SEARCH_FIELD_WIDTH,
                         alignment=ft.Alignment.CENTER,
                     ),
                     ft.Container(
                         content=self.properties_button,
-                        width=self._SIDE_SLOT_WIDTH,
                         alignment=ft.Alignment.CENTER_RIGHT,
                     ),
                 ],
