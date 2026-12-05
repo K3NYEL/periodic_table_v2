@@ -4,8 +4,6 @@ import flet as ft
 
 ACCENT = ft.Colors.BLUE
 _BUTTON_HEIGHT = 48
-_ANIMATION = ft.Animation(180, ft.AnimationCurve.EASE_IN_OUT)
-
 
 class SidebarButtons(ft.Column):
     def __init__(self, on_navigate: Callable[[str], None]):
@@ -68,7 +66,6 @@ class SidebarButtons(ft.Column):
             height=22,
             border_radius=2,
             bgcolor=ft.Colors.TRANSPARENT,
-            animate=_ANIMATION,
         )
         row = ft.Row(
             controls=[
@@ -153,5 +150,4 @@ class SidebarButtons(ft.Column):
                 horizontal=0 if self._collapsed else 8,
                 vertical=0,
             ),
-            animation_duration=180,
         )
