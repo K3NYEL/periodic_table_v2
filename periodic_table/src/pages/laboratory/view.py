@@ -244,9 +244,7 @@ class Laboratory(
                         color=ft.Colors.ON_SURFACE,
                     ),
                     ft.Text(
-                        f"{len(KNOWN_REACTIONS)} legacy elemental models remain "
-                        "available. This mode uses atom totals, not molecular identity; "
-                        "use the species simulator below for formula-aware matching.",
+                        "Atom totals only; use species simulation for formula-aware matching.",
                         color=ft.Colors.ON_SURFACE_VARIANT,
                     ),
                     ft.Row(
@@ -342,8 +340,9 @@ class Laboratory(
         )
         self._species_count = ft.Text("0 chemical species added")
         self._species_status = ft.Text(
-            "Enter chemical formulas. H, H₂, and H₂O are distinct species.",
+            "",
             color=ft.Colors.ON_SURFACE_VARIANT,
+            visible=False,
         )
         self._species_result = ft.Container(
             content=ft.Container(),
@@ -382,8 +381,7 @@ class Laboratory(
                         color=ft.Colors.ON_SURFACE,
                     ),
                     ft.Text(
-                        "Uses molecular and ionic formulas, not elemental atom totals. "
-                        "Only registered, validated reaction models are considered.",
+                        "Formula-aware matching against registered reaction models.",
                         color=ft.Colors.ON_SURFACE_VARIANT,
                     ),
                     ft.Row(
