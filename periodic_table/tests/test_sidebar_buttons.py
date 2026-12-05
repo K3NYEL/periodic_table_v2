@@ -93,7 +93,7 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
 
     page = FakePage()
     _app(page)
-    assert page.theme_mode == ft.ThemeMode.DARK
+    assert page.theme_mode == ft.ThemeMode.SYSTEM
     original_view = page.views[0]
     sidebar = original_view.controls[0].controls[0]
     main_content = original_view.controls[0].controls[1]
@@ -142,7 +142,7 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     settings._theme_buttons[ft.ThemeMode.LIGHT].on_click(None)
     assert page.theme_mode == ft.ThemeMode.LIGHT
     settings._restore_defaults()
-    assert page.theme_mode == ft.ThemeMode.DARK
+    assert page.theme_mode == ft.ThemeMode.SYSTEM
     page.navigate("/table")
     table = main_content.content
     assert table.element._properties_expanded is True
