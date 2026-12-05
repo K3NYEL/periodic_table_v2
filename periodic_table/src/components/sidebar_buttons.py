@@ -22,7 +22,7 @@ class SidebarButtons(ft.Column):
                 "/laboratory",
                 on_navigate,
             ),
-            self._create_button("Chart", ft.Icons.CATEGORY, "/chart", on_navigate),
+            self._create_button("Catalog", ft.Icons.CATEGORY, "/chart", on_navigate),
             self._create_button("Analysis", ft.Icons.ANALYTICS, "/analysis", on_navigate),
             self._create_button("Calculator", ft.Icons.CALCULATE, "/calculator", on_navigate),
             ft.Container(expand=True),
