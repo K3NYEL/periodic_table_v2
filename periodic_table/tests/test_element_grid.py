@@ -92,23 +92,58 @@ def test_laboratory_action_is_optional_and_uses_the_selected_atomic_number():
     assert opened_elements == [26]
 
 
-def test_properties_use_responsive_label_and_value_columns():
+def test_property_rows_right_align_values_and_keep_summary_as_a_block():
     grid = ElementGrid()
-    rows = grid._properties_panel.content.controls[3:10]
+    controls = grid._properties_panel.content.controls
 
-    assert len(rows) == 7
-    assert all(isinstance(row, ft.ResponsiveRow) for row in rows)
-    assert all(
-        [column.col for column in row.controls] == [
-            {"xs": 12, "md": 5},
-            {"xs": 12, "md": 7},
-        ]
-        for row in rows
-    )
+    for label in ("Atomic number", "Melting point", "Electron configuration"):
+        value_text = grid._property_value_texts[label]
+        row = next(
+            control
+            for control in controls
+            if isinstance(control, ft.Row)
+            and len(control.controls) == 2
+            and control.controls[1].content is value_text
+        )
+        value_container = row.controls[1]
+        assert value_text.text_align == ft.TextAlign.RIGHT
+        assert value_container.expand is True
+        assert value_container.alignment == ft.Alignment.CENTER_RIGHT
+        assert row.spacing == 12
+        assert row.vertical_alignment == ft.CrossAxisAlignment.START
+
+    summary_text = grid._property_value_texts["Summary"]
+    assert summary_text.text_align == ft.TextAlign.LEFT
+    assert summary_text.selectable is True
+    assert summary_text not in [
+        control
+        for control in controls
+        if isinstance(control, ft.Row)
+    ]
+    assert not any(isinstance(control, ft.ResponsiveRow) for control in controls)
     assert grid._properties_panel.height == 560
     assert grid._properties_panel.content.scroll == ft.ScrollMode.AUTO
     assert len(grid._property_value_texts) >= 25
     assert grid._open_in_lab_button is None
+
+
+def test_select_element_reuses_property_text_controls_and_alignment():
+    grid = ElementGrid()
+    grid.update = lambda: None
+    original_texts = {
+        label: id(value_text)
+        for label, value_text in grid._property_value_texts.items()
+    }
+
+    grid.select_element(8)
+
+    assert {
+        label: id(value_text)
+        for label, value_text in grid._property_value_texts.items()
+    } == original_texts
+    for label, value_text in grid._property_value_texts.items():
+        expected = ft.TextAlign.LEFT if label == "Summary" else ft.TextAlign.RIGHT
+        assert value_text.text_align == expected
 
 
 def test_element_property_dataset_covers_all_118_elements():
