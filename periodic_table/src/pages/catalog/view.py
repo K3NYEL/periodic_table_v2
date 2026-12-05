@@ -105,12 +105,11 @@ class Chart(ft.Container):
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
 
-    def _card(self, title: str, subtitle: str, controls: list[ft.Control]) -> ft.Container:
+    def _card(self, title: str, controls: list[ft.Control]) -> ft.Container:
         return ft.Container(
             content=ft.Column(
                 controls=[
                     ft.Text(title, size=20, weight=ft.FontWeight.BOLD),
-                    ft.Text(subtitle, color=ft.Colors.ON_SURFACE_VARIANT),
                     *controls,
                 ],
                 spacing=12,
@@ -125,14 +124,12 @@ class Chart(ft.Container):
     def _integrated_card(self) -> ft.Container:
         return self._card(
             "Integrated models",
-            "Built-in reference models. The list shows names and balanced equations only; it does not provide experimental procedures.",
             [self._search, self._integrated_list],
         )
 
     def _user_catalog_card(self) -> ft.Container:
         return self._card(
             "My reference catalogs",
-            "Import and organize JSON reference entries. Imported entries are never registered as executable reaction models.",
             [
                 self._catalog_list,
                 ft.Divider(height=1),
