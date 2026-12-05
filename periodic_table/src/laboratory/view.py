@@ -117,10 +117,15 @@ class Laboratory(ft.Container):
         for card in self._species_cards.values():
             resize(card, available_width if compact else 320)
 
-        if isinstance(self._reaction_result.content, ft.Row):
-            summary = self._reaction_result.content.controls[0]
-            if isinstance(summary, ft.Container):
-                resize(summary, min(220, available_width))
+        resize(self._reaction_result, available_width)
+        if isinstance(self._reaction_result.content, ft.Column):
+            report = self._reaction_result.content.controls
+            if len(report) >= 5:
+                resize(report[2], available_width)
+                sections = report[3].controls if isinstance(report[3], ft.Row) else []
+                for section in sections:
+                    resize(section, available_width if compact else 250)
+                resize(report[4], available_width)
         self.update()
 
     def _home_content(self) -> ft.Column:
@@ -981,7 +986,7 @@ class Laboratory(ft.Container):
                 ),
                 *input_items,
             ],
-            width=250,
+            width=self._available_card_width if self._compact_layout else 250,
         )
 
         products = [
@@ -1001,7 +1006,7 @@ class Laboratory(ft.Container):
             products or [
                 ft.Text("No products reported.", color=ft.Colors.ON_SURFACE_VARIANT)
             ],
-            width=250,
+            width=self._available_card_width if self._compact_layout else 250,
         )
 
         reactant_names = {
@@ -1048,7 +1053,7 @@ class Laboratory(ft.Container):
         analysis_summary = self._report_section(
             "Reaction analysis",
             analysis_items,
-            width=250,
+            width=self._available_card_width if self._compact_layout else 250,
         )
 
         condition_items: list[ft.Control] = [
