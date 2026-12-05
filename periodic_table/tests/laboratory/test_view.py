@@ -7,8 +7,7 @@ from laboratory.view import Laboratory
 
 
 def _add_element(laboratory: Laboratory, number: int) -> None:
-    laboratory._element_picker.update = lambda: None
-    laboratory._element_picker._cells[number].on_click(None)
+    laboratory._select_element_suggestion(number)
     laboratory._add_element_button.on_click(None)
 
 
@@ -26,8 +25,8 @@ def test_laboratory_uses_full_space_for_the_element_lab():
     assert laboratory._reaction_result.expand is None
     assert laboratory._reaction_result.visible is False
     assert laboratory._reaction_result.alignment == ft.Alignment.CENTER
-    assert len(laboratory._element_picker._cells) == 118
-    assert laboratory._element_picker._properties_column.visible is False
+    assert not hasattr(laboratory, "_element_picker")
+    assert laboratory._element_suggestions.visible is False
     assert laboratory._add_element_button.disabled is True
 
 
@@ -37,8 +36,9 @@ def test_element_builder_starts_empty_and_runs_known_reaction():
 
     assert laboratory._selected_element_numbers == []
     assert laboratory._run_reaction_button.disabled is True
-    oxygen_cell = laboratory._element_picker._cells[8]
-    assert oxygen_cell.content.controls[1].value == "O"
+    assert laboratory._element_search.hint_text == (
+        "Search by name, symbol, or atomic number"
+    )
 
     _add_element(laboratory, 8)
     _add_element(laboratory, 1)
@@ -92,21 +92,58 @@ def test_element_builder_starts_empty_and_runs_known_reaction():
     )
 
 
-def test_element_picker_search_filters_the_symbolic_table():
+def test_element_search_shows_matching_suggestions_without_a_table():
     laboratory = Laboratory()
     laboratory.update = lambda: None
-    laboratory._element_picker.update = lambda: None
 
-    laboratory._element_search.value = "oxygen"
     laboratory._element_search.on_change(
-        SimpleNamespace(
-            control=SimpleNamespace(value="oxygen")
-        )
+        SimpleNamespace(control=SimpleNamespace(value="oxygen"))
     )
 
-    assert laboratory._element_picker._matching_numbers == {8}
-    assert laboratory._element_picker._cells[8].opacity == 1
-    assert laboratory._element_picker._cells[1].opacity == 0.18
+    assert laboratory._element_suggestions.visible is True
+    assert len(laboratory._element_suggestions.controls) == 1
+    suggestion = laboratory._element_suggestions.controls[0].content
+    assert isinstance(suggestion, ft.TextButton)
+    displayed = suggestion.content.controls
+    assert displayed[0].value == "O"
+    assert displayed[1].controls[0].value == "Oxygen"
+
+    suggestion.on_click(None)
+    assert laboratory._pending_element_number == 8
+    assert laboratory._element_search.value == "Oxygen (O)"
+    assert laboratory._element_suggestions.visible is False
+    assert laboratory._add_element_button.disabled is False
+
+
+def test_element_search_supports_symbols_and_atomic_numbers():
+    laboratory = Laboratory()
+    laboratory.update = lambda: None
+
+    laboratory._filter_element_picker("Fe")
+    assert any(
+        control.content.content.controls[0].value == "Fe"
+        for control in laboratory._element_suggestions.controls
+        if isinstance(control, ft.Container)
+    )
+
+    laboratory._filter_element_picker("8")
+    assert len(laboratory._element_suggestions.controls) >= 1
+    assert any(
+        control.content.content.controls[1].controls[0].value == "Oxygen"
+        for control in laboratory._element_suggestions.controls
+        if isinstance(control, ft.Container)
+    )
+
+
+def test_element_search_shows_empty_state_for_unknown_query():
+    laboratory = Laboratory()
+    laboratory._filter_element_picker("not-an-element")
+
+    assert laboratory._element_suggestions.visible is True
+    assert len(laboratory._element_suggestions.controls) == 1
+    assert laboratory._element_suggestions.controls[0].value == (
+        "No matching elements found."
+    )
 
 
 def test_legacy_ionic_element_input_does_not_claim_electron_transfer():
