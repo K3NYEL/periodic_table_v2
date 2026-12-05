@@ -29,8 +29,7 @@ def test_category_and_state_palettes_cover_all_values_and_differ_by_theme():
     for phase in PHASES:
         assert state_color(phase, True) == STATE_COLORS_DARK[phase]
         assert state_color(phase, False) == STATE_COLORS_LIGHT[phase]
-        if phase != "Unknown":
-            assert state_color(phase, True) != state_color(phase, False)
+        assert state_color(phase, True) != state_color(phase, False)
 
 
 def test_is_dark_resolves_explicit_and_system_modes():
@@ -48,6 +47,32 @@ def test_is_dark_resolves_explicit_and_system_modes():
     assert is_dark(page) is True
     page.platform_brightness = ft.Brightness.LIGHT
     assert is_dark(page) is False
+
+
+def _relative_luminance(color: str) -> float:
+    channels = [
+        int(color[index:index + 2], 16) / 255
+        for index in (1, 3, 5)
+    ]
+    linear = [
+        value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+        for value in channels
+    ]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _contrast_ratio(foreground: str, background: str) -> float:
+    luminances = sorted(
+        (_relative_luminance(foreground), _relative_luminance(background)),
+        reverse=True,
+    )
+    return (luminances[0] + 0.05) / (luminances[1] + 0.05)
+
+
+def test_light_state_text_meets_wcag_aa_on_every_pastel_category():
+    for state in PHASES:
+        for background in CATEGORY_COLORS_LIGHT.values():
+            assert _contrast_ratio(state_color(state, False), background) >= 4.5
 
 
 def test_element_grid_apply_theme_recolors_existing_cells_without_rebuilding():
@@ -69,6 +94,9 @@ def test_element_grid_apply_theme_recolors_existing_cells_without_rebuilding():
     assert text.spans[0].style.color == "#1F2937"
     assert text.spans[2].style.color == "#1F2937"
     assert text.spans[1].style.color == STATE_COLORS_LIGHT["Gas"]
+    grid._on_layout_size_change(SimpleNamespace(width=1200, height=600))
+    assert grid._number_style.color == "#1F2937"
+    assert grid._name_style.color == "#1F2937"
 
     grid.apply_theme(True)
     assert cell.bgcolor == CATEGORY_COLORS["Nonmetal"]
