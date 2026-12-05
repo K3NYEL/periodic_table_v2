@@ -604,6 +604,9 @@ class ElementGrid(ft.Container):
         )
 
     def _refresh_filters(self) -> None:
+        from time import perf_counter
+
+        started = perf_counter()
         matching_numbers = {
             number
             for number, element in self._elements.items()
@@ -614,13 +617,17 @@ class ElementGrid(ft.Container):
         for number, cell in self._cells.items():
             is_match = number in matching_numbers
             is_selected = number == self._selected_number
-            cell.opacity = 1 if is_match else 0.18
+            state = (1 if is_match else 0.18, is_selected, not is_match)
+            if self._cell_filter_state.get(number) == state:
+                continue
+            cell.opacity = state[0]
             cell.scale = 1.025 if is_selected else 1
-            cell.disabled = not is_match
+            cell.disabled = state[2]
             cell.border = ft.Border.all(
                 2 if is_selected else 1,
                 ft.Colors.BLUE if is_selected else "#52525B",
             )
+            self._cell_filter_state[number] = state
 
         if not matching_numbers:
             self._selected_number = None
@@ -633,6 +640,7 @@ class ElementGrid(ft.Container):
         elif self._selected_number not in matching_numbers:
             self._selected_number = None
             self._properties_panel.content = self._empty_properties_content()
+        self._last_search_duration_ms = (perf_counter() - started) * 1000
         self.update()
 
     def _on_layout_size_change(
@@ -768,19 +776,26 @@ class ElementGrid(ft.Container):
         self._refresh_filters()
 
     def select_element(self, number: int) -> None:
+        from time import perf_counter
+
+        started = perf_counter()
         if number not in self._matching_numbers:
             raise ValueError(f"Element {number} is not available in the current view")
+        previous_number = self._selected_number
         self._selected_number = number
         self._properties_panel.content = self._properties_content(
             self._elements[number]
         )
-        for cell_number, cell in self._cells.items():
+        for cell_number in {previous_number, number} - {None}:
+            cell = self._cells[cell_number]
             is_selected = cell_number == number
             cell.scale = 1.025 if is_selected else 1
             cell.border = ft.Border.all(
                 2 if is_selected else 1,
                 ft.Colors.BLUE if is_selected else ft.Colors.BLACK_12,
             )
+        self._cell_filter_state.clear()
+        self._last_selection_duration_ms = (perf_counter() - started) * 1000
         self.update()
         if self._on_element_selected is not None:
             self._on_element_selected(number)
