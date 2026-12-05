@@ -220,7 +220,6 @@ def test_integrated_reaction_card_opens_compact_chip_detail_and_offers_optional_
         if item.content.content.data == "water-synthesis"
     )
 
-    card.on_hover(None)
     gesture = next(
         item.content
         for item in chart._integrated_list.controls
