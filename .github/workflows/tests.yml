@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "chemical-engine/**"
+      - optimization_plan
   pull_request:
     branches:
       - main
@@ -43,3 +44,9 @@ jobs:
 
       - name: Run complete test suite
         run: uv run pytest -q
+
+      - name: Run performance smoke benchmark
+        run: uv run python tests/benchmarks/benchmark_interactions.py
+
+      - name: Run table entry benchmark
+        run: uv run python tests/benchmarks/benchmark_table_entry.py

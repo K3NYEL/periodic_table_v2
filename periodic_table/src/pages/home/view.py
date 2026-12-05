@@ -12,26 +12,14 @@ class Home(ft.Container):
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 spacing=16,
                 controls=[
-                    ft.Text(
-                        "Welcome to the Periodic Table",
-                        size=32,
-                        weight=ft.FontWeight.BOLD,
-                        text_align=ft.TextAlign.CENTER,
-                    ),
-                    ft.Text(
-                        "Explore the elements and discover their properties.",
-                        size=16,
-                        color=ft.Colors.ON_SURFACE_VARIANT,
-                        text_align=ft.TextAlign.CENTER,
-                    ),
                     ft.OutlinedButton(
                         content=ft.Row(
                             controls=[
                                 ft.Icon(ft.Icons.TABLE_CHART),
-                                ft.Text("Explore the table"),
                             ],
                             tight=True,
                         ),
+                        tooltip="Open periodic table",
                         on_click=lambda _: on_navigate("/table"),
                     ),
                 ],

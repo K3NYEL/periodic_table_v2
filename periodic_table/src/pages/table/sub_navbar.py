@@ -2,7 +2,7 @@ from collections.abc import Callable
 
 import flet as ft
 
-from components.element_categories import CATEGORY_COLORS, PHASE_COLORS, PHASES
+from shared.element_categories import PHASES, category_color, state_color
 
 
 class SubNavbar(ft.Container):
@@ -20,8 +20,11 @@ class SubNavbar(ft.Container):
         ("Actinides", "Actinoid"),
     )
 
-    def __init__(self, on_category_change: Callable[[str | None], None]):
+    def __init__(self, on_category_change: Callable[[str | None], None], is_dark: bool = True):
+        self._is_dark = is_dark
         self._on_category_change = on_category_change
+        self._category_markers: dict[str, ft.Container] = {}
+        self._phase_markers: dict[str, ft.Container] = {}
         self._buttons: dict[str | None, ft.OutlinedButton] = {}
         self._labels: dict[str | None, ft.Text] = {}
         self._row = ft.Row(
@@ -45,26 +48,29 @@ class SubNavbar(ft.Container):
         self._set_active(None)
 
     def _phase_legend(self) -> ft.Row:
-        entries = [
-            ft.Row(
-                controls=[
-                    ft.Container(
-                        width=10,
-                        height=10,
-                        bgcolor=PHASE_COLORS[phase],
-                        border_radius=3,
-                    ),
-                    ft.Text(
-                        phase,
-                        size=11,
-                        color=ft.Colors.ON_SURFACE_VARIANT,
-                    ),
-                ],
-                spacing=4,
-                tight=True,
+        entries = []
+        for phase in PHASES:
+            marker = ft.Container(
+                width=10,
+                height=10,
+                bgcolor=state_color(phase, self._is_dark),
+                border_radius=3,
             )
-            for phase in PHASES
-        ]
+            self._phase_markers[phase] = marker
+            entries.append(
+                ft.Row(
+                    controls=[
+                        marker,
+                        ft.Text(
+                            phase,
+                            size=11,
+                            color=ft.Colors.ON_SURFACE_VARIANT,
+                        ),
+                    ],
+                    spacing=4,
+                    tight=True,
+                )
+            )
         return ft.Row(
             controls=[
                 ft.Container(
@@ -86,17 +92,19 @@ class SubNavbar(ft.Container):
             weight=ft.FontWeight.BOLD,
             color=ft.Colors.ON_SURFACE,
         )
-        category_color = (
-            CATEGORY_COLORS[category]
+        marker_color = (
+            category_color(category, self._is_dark)
             if category is not None
-            else "#CBD5E1"
+            else ft.Colors.ON_SURFACE_VARIANT
         )
         marker = ft.Container(
             width=10,
             height=10,
-            bgcolor=category_color,
+            bgcolor=marker_color,
             border_radius=3,
         )
+        if category is not None:
+            self._category_markers[category] = marker
         button = ft.OutlinedButton(
             on_click=lambda _: self.set_category(category),
             style=self._button_style(False),
@@ -109,6 +117,16 @@ class SubNavbar(ft.Container):
         self._buttons[category] = button
         self._labels[category] = label_control
         return button
+
+    def apply_theme(self, is_dark: bool) -> None:
+        if self._is_dark == is_dark:
+            return
+        self._is_dark = is_dark
+        for category, marker in self._category_markers.items():
+            marker.bgcolor = category_color(category, is_dark)
+        for phase, marker in self._phase_markers.items():
+            marker.bgcolor = state_color(phase, is_dark)
+        self.update()
 
     def _button_style(self, is_active: bool) -> ft.ButtonStyle:
         return ft.ButtonStyle(
@@ -123,21 +141,21 @@ class SubNavbar(ft.Container):
             },
             color={
                 ft.ControlState.DEFAULT: ft.Colors.ON_SURFACE,
-                ft.ControlState.HOVERED: ft.Colors.BLUE,
-                ft.ControlState.PRESSED: ft.Colors.BLUE_700,
+                ft.ControlState.HOVERED: ft.Colors.PRIMARY,
+                ft.ControlState.PRESSED: ft.Colors.PRIMARY,
             },
             side={
                 ft.ControlState.DEFAULT: ft.BorderSide(
                     width=2 if is_active else 0,
-                    color=ft.Colors.BLUE if is_active else ft.Colors.TRANSPARENT,
+                    color=ft.Colors.PRIMARY if is_active else ft.Colors.TRANSPARENT,
                 ),
                 ft.ControlState.HOVERED: ft.BorderSide(
                     width=2,
-                    color=ft.Colors.BLUE,
+                    color=ft.Colors.PRIMARY,
                 ),
                 ft.ControlState.PRESSED: ft.BorderSide(
                     width=2,
-                    color=ft.Colors.BLUE_700,
+                    color=ft.Colors.PRIMARY,
                 ),
             },
             shape=ft.RoundedRectangleBorder(radius=10),

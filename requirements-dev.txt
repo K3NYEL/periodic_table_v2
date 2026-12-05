@@ -1,0 +1,10 @@
+# Install runtime dependencies first, then development tooling.
+-r requirements.txt
+
+# Flet build targets and CLI.
+flet-cli>=1.1.4
+flet-desktop>=1.1.4
+flet-web>=1.1.4
+
+# Test and integration tooling.
+flet[test]>=1.1.4
