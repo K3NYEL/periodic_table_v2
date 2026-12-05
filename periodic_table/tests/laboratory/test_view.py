@@ -113,9 +113,8 @@ def test_element_builder_starts_empty_and_runs_known_reaction():
     assert header.controls[1].content.value == "2H₂ + O₂ → 2H₂O"
 
     sections = result.controls[2].controls
-    input_summary, product_summary, analysis_summary = (
-        sections[0], sections[2], sections[4]
-    )
+    assert len(sections) == 3
+    input_summary, product_summary, analysis_summary = sections
     assert input_summary.content.controls[0].value == "Elemental quantities"
     input_labels = [
         control.value
@@ -139,8 +138,12 @@ def test_element_builder_starts_empty_and_runs_known_reaction():
     assert input_summary.bgcolor is None
     assert product_summary.bgcolor is None
     assert analysis_summary.bgcolor is None
-    assert sections[1].width == 1
-    assert sections[3].width == 1
+    assert input_summary.width == laboratory._report_section_width()
+    assert product_summary.width == laboratory._report_section_width()
+    assert analysis_summary.width == laboratory._report_section_width()
+    assert input_summary.border is None
+    assert product_summary.border is not None
+    assert analysis_summary.border is not None
 
 
 def test_element_search_shows_matching_suggestions_without_a_table():
@@ -219,7 +222,7 @@ def test_legacy_ionic_element_input_does_not_claim_electron_transfer():
     assert result.controls[0].controls[1].content.value == "2Na + Cl₂ → 2NaCl"
     assert all(
         "electron" not in control.value.casefold()
-        for control in sections[4].content.controls
+        for control in sections[2].content.controls
         if isinstance(control, ft.Text)
     )
 
@@ -233,7 +236,8 @@ def test_legacy_aluminium_oxide_result_does_not_invent_ion_or_electron_details()
     laboratory._run_reaction_button.on_click(None)
     result = laboratory._reaction_result.content
     assert isinstance(result, ft.Column)
-    input_summary = result.controls[3].controls[0]
+    sections = result.controls[2].controls
+    input_summary = sections[0]
     labels = [
         control.value
         for control in input_summary.content.controls
@@ -244,7 +248,7 @@ def test_legacy_aluminium_oxide_result_does_not_invent_ion_or_electron_details()
     assert result.controls[0].controls[1].content.value == "4Al + 3O₂ → 2Al₂O₃"
     assert all(
         "electron" not in control.value.casefold()
-        for control in sections[4].content.controls
+        for control in sections[2].content.controls
         if isinstance(control, ft.Text)
     )
 
