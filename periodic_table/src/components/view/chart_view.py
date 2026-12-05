@@ -30,6 +30,8 @@ class Chart(ft.Container):
         self._page = page
         self._on_open_in_lab = on_open_in_lab
         self._available_width = 0
+        self._dialog_open = False
+        self._hovered_reaction_ids: set[str] = set()
         self._reaction_cards: list[ft.Container] = []
         self._catalog_entry_rows: list[ft.Row] = []
         self._file_picker: ft.FilePicker | None = None
@@ -245,15 +247,21 @@ class Chart(ft.Container):
 
     def _on_chart_size_change(self, event: ft.LayoutSizeChangeEvent) -> None:
         width = max(180, round(event.width - 40))
-        if width == self._available_width:
+        if abs(width - self._available_width) < 2:
             return
         self._available_width = width
+        if not self._catalog_entry_rows:
+            return
+
         card_width = self._reaction_card_width()
         for row in self._catalog_entry_rows:
+            row_changed = False
             for card in row.controls:
-                if isinstance(card, ft.Container):
+                if isinstance(card, ft.Container) and card.width != card_width:
                     card.width = card_width
-        self.update()
+                    row_changed = True
+            if row_changed:
+                row.update()
 
     def _reaction_card_width(self) -> float:
         width = self._available_width or 652
@@ -294,7 +302,7 @@ class Chart(ft.Container):
                 alignment=ft.MainAxisAlignment.CENTER,
             ),
             height=88,
-            expand=True,
+            width=float("inf"),
             padding=11,
             bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
             border=ft.Border.all(1, _CARD_BORDER),
@@ -317,7 +325,18 @@ class Chart(ft.Container):
 
     def _on_reaction_card_hover(self, event: ft.ControlEvent) -> None:
         card = event.control
+        if self._dialog_open:
+            return
+
         hovered = event.data == "true"
+        reaction_id = card.data
+        if (reaction_id in self._hovered_reaction_ids) == hovered:
+            return
+        if hovered:
+            self._hovered_reaction_ids.add(reaction_id)
+        else:
+            self._hovered_reaction_ids.discard(reaction_id)
+
         card.bgcolor = (
             ft.Colors.SURFACE_CONTAINER_HIGHEST
             if hovered
@@ -329,9 +348,13 @@ class Chart(ft.Container):
         )
         card.update()
 
+    def _on_reaction_dialog_dismiss(self, _event: ft.ControlEvent) -> None:
+        self._dialog_open = False
+
     def _show_reaction_details(self, reaction) -> None:
-        if self._page is None:
+        if self._page is None or self._dialog_open:
             return
+        self._dialog_open = True
 
         def _detail_label(value: str) -> ft.Text:
             return ft.Text(
@@ -438,6 +461,7 @@ class Chart(ft.Container):
                 actions=actions,
                 actions_alignment=ft.MainAxisAlignment.END,
                 actions_padding=16,
+                on_dismiss=self._on_reaction_dialog_dismiss,
             )
         )
 
