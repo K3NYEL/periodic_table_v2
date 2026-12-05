@@ -59,11 +59,69 @@ class Laboratory(ft.Container):
             alignment=ft.Alignment.CENTER,
             visible=False,
         )
+        self._available_card_width = 390
+        self._compact_layout = False
         super().__init__(
             content=self._home_content(),
             padding=24,
             expand=True,
+            on_size_change=self._on_laboratory_size_change,
         )
+
+    def _on_laboratory_size_change(
+        self,
+        event: ft.LayoutSizeChangeEvent[ft.LayoutControl],
+    ) -> None:
+        available_width = max(180, round(event.width - 48 - 40))
+        compact = available_width < 560
+        if (
+            available_width == self._available_card_width
+            and compact == self._compact_layout
+        ):
+            return
+
+        self._available_card_width = available_width
+        self._compact_layout = compact
+
+        def resize(control: ft.Control, width: float) -> None:
+            if getattr(control, "width", None) != width:
+                control.width = width
+
+        search_width = min(420, available_width)
+        resize(self._element_search, search_width)
+        resize(self._element_suggestions, search_width)
+
+        field_widths = (
+            (self._species_formula_field, available_width if compact else 250),
+            (self._species_amount_input, available_width if compact else 150),
+            (self._species_phase_input, available_width if compact else 175),
+            (self._condition_temperature_input, available_width if compact else 145),
+            (self._condition_pressure_input, available_width if compact else 145),
+            (self._condition_catalyst_input, available_width if compact else 145),
+            (self._condition_solvent_input, available_width if compact else 145),
+            (self._condition_environment_input, available_width if compact else 145),
+            (self._condition_light_input, available_width if compact else 175),
+        )
+        for field, width in field_widths:
+            resize(field, width)
+
+        element_amount_width = 112 if compact else 170
+        species_amount_width = 105 if compact else 125
+        for field in self._amount_fields.values():
+            resize(field, element_amount_width)
+        for _, field in self._species_entries.values():
+            resize(field, species_amount_width)
+
+        for card in self._element_cards.values():
+            resize(card, available_width)
+        for card in self._species_cards.values():
+            resize(card, available_width if compact else 320)
+
+        if isinstance(self._reaction_result.content, ft.Row):
+            summary = self._reaction_result.content.controls[0]
+            if isinstance(summary, ft.Container):
+                resize(summary, min(220, available_width))
+        self.update()
 
     def _home_content(self) -> ft.Column:
         return ft.Column(
@@ -403,7 +461,7 @@ class Laboratory(ft.Container):
             amount_field = ft.TextField(
                 label="Amount (mol)",
                 value=f"{amount:.12g}",
-                width=125,
+                width=105 if self._compact_layout else 125,
                 dense=True,
                 keyboard_type=ft.KeyboardType.NUMBER,
             )
@@ -450,6 +508,7 @@ class Laboratory(ft.Container):
                 spacing=8,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
+            width=self._available_card_width if self._compact_layout else 320,
             padding=10,
             bgcolor=_BUTTON_BACKGROUND,
             border=ft.Border.all(1, _BUTTON_BORDER),
@@ -622,7 +681,7 @@ class Laboratory(ft.Container):
             ft.TextField(
                 label="Amount (mol atoms)",
                 value="1",
-                width=170,
+                width=112 if self._compact_layout else 170,
                 dense=True,
                 keyboard_type=ft.KeyboardType.NUMBER,
             ),
@@ -664,7 +723,7 @@ class Laboratory(ft.Container):
                 spacing=8,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
-            width=390,
+            width=self._available_card_width,
             padding=10,
             bgcolor=_BUTTON_BACKGROUND,
             border=ft.Border.all(1, _BUTTON_BORDER),
