@@ -614,6 +614,18 @@ class ElementGrid(ft.Container):
         }
         self._matching_numbers = matching_numbers
 
+        if not matching_numbers:
+            self._selected_number = None
+            self._properties_panel.content = self._empty_properties_content()
+        elif self._selected_number is None and not self._allow_empty_selection:
+            self._selected_number = min(matching_numbers)
+            self._properties_panel.content = self._properties_content(
+                self._elements[self._selected_number]
+            )
+        elif self._selected_number not in matching_numbers:
+            self._selected_number = None
+            self._properties_panel.content = self._empty_properties_content()
+
         for number, cell in self._cells.items():
             is_match = number in matching_numbers
             is_selected = number == self._selected_number
@@ -629,17 +641,6 @@ class ElementGrid(ft.Container):
             )
             self._cell_filter_state[number] = state
 
-        if not matching_numbers:
-            self._selected_number = None
-            self._properties_panel.content = self._empty_properties_content()
-        elif self._selected_number is None and not self._allow_empty_selection:
-            self._selected_number = min(matching_numbers)
-            self._properties_panel.content = self._properties_content(
-                self._elements[self._selected_number]
-            )
-        elif self._selected_number not in matching_numbers:
-            self._selected_number = None
-            self._properties_panel.content = self._empty_properties_content()
         self._last_search_duration_ms = (perf_counter() - started) * 1000
         self.update()
 
