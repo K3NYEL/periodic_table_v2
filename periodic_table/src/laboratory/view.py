@@ -34,12 +34,31 @@ _REACTION_API = ReactionAPI(
 )
 
 
-class Laboratory(ft.Container):
-    def __init__(self, initial_element: int | None = None):
-        self._selected_element_numbers: list[int] = []
-        if initial_element is not None:
-            if initial_element not in ELEMENTS_BY_NUMBER:
-                raise ValueError(f"Unknown element number: {initial_element}")
+class Laboratory(
+    ft.Container,
+):
+    def __init__(
+        self,
+        initial_element: int | None = None,
+        initial_reaction_id: str | None = None,
+    ):
+        self._initial_reaction = next(
+            (
+                reaction
+                for reaction in KNOWN_REACTIONS
+                if reaction.id == initial_reaction_id
+            ),
+            None,
+        )
+        self._initial_reactant_amounts = (
+            dict(self._initial_reaction.reactant_atom_counts)
+            if self._initial_reaction is not None
+            else {}
+        )
+        self._selected_element_numbers: list[int] = list(
+            self._initial_reactant_amounts
+        )
+        if initial_element is not None and initial_element in ELEMENTS_BY_NUMBER:
             if initial_element not in self._selected_element_numbers:
                 self._selected_element_numbers.append(initial_element)
         self._pending_element_number: int | None = None
@@ -56,10 +75,14 @@ class Laboratory(ft.Container):
         self._element_count = ft.Text("0 elements added")
         self._element_lab_status = ft.Text(
             (
-                "Element loaded from the periodic table. Add another element "
-                "to build a mixture."
-                if initial_element is not None
-                else "Add two or more elements. Amounts are measured in moles of atoms."
+                f"Loaded reactants from {self._initial_reaction.name}."
+                if self._initial_reaction is not None
+                else (
+                    "Element loaded from the periodic table. Add another element "
+                    "to build a mixture."
+                    if initial_element in ELEMENTS_BY_NUMBER
+                    else "Add two or more elements. Amounts are measured in moles of atoms."
+                )
             ),
             color=ft.Colors.ON_SURFACE_VARIANT,
         )
@@ -760,7 +783,7 @@ class Laboratory(ft.Container):
             number,
             ft.TextField(
                 label="Amount (mol atoms)",
-                value="1",
+                value=str(self._initial_reactant_amounts.get(number, 1)),
                 width=112 if self._compact_layout else 170,
                 dense=True,
                 keyboard_type=ft.KeyboardType.NUMBER,
