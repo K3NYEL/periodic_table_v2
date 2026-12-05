@@ -3,7 +3,7 @@ from math import isfinite
 import flet as ft
 
 from domain.elements import ELEMENTS_BY_NUMBER
-from shared.element_categories import PHASE_COLORS
+from shared.element_categories import state_color
 from laboratory.api import (
     ElementData,
     ReactantAmount,
@@ -17,7 +17,7 @@ from laboratory.chemistry import (
     UnsupportedReactionError,
 )
 
-_CARD_BACKGROUND = ft.Colors.SURFACE_CONTAINER_LOW
+_CARD_BACKGROUND = ft.Colors.SURFACE
 _CARD_BORDER = ft.Colors.OUTLINE_VARIANT
 _BUTTON_BACKGROUND = ft.Colors.SURFACE_CONTAINER_HIGH
 _BUTTON_BORDER = ft.Colors.OUTLINE_VARIANT
@@ -42,7 +42,10 @@ class Laboratory(
         self,
         initial_element: int | None = None,
         initial_reaction_id: str | None = None,
+        is_dark: bool = True,
     ):
+        self._is_dark = is_dark
+        self._phase_color_texts: list[tuple[ft.Text, str]] = []
         self._initial_reaction = next(
             (
                 reaction
@@ -492,7 +495,7 @@ class Laboratory(
                 raise ValueError("Species amounts must be positive finite mole values.")
         except (TypeError, ValueError) as error:
             self._species_status.value = str(error)
-            self._species_status.color = "#F87171"
+            self._species_status.color = ft.Colors.ERROR
             self._species_status.visible = True
             self.update()
             return
@@ -623,7 +626,7 @@ class Laboratory(
             return
         except (TypeError, ValueError) as error:
             self._species_status.value = str(error)
-            self._species_status.color = "#F87171"
+            self._species_status.color = ft.Colors.ERROR
             self._species_status.visible = True
             self.update()
             return
@@ -684,7 +687,7 @@ class Laboratory(
         balance_panel = None
         if result.mass_balance_valid is not None:
             balance_color = (
-                ft.Colors.PRIMARY if result.mass_balance_valid else "#F87171"
+                ft.Colors.PRIMARY if result.mass_balance_valid else ft.Colors.ERROR
             )
             balance_panel = ft.Container(
                 content=ft.Column(
@@ -775,6 +778,31 @@ class Laboratory(
                 wrap=False,
             )
 
+    def _track_phase_text(
+        self,
+        value: str,
+        phase: str,
+        size: int | None = None,
+        width: int | None = None,
+    ) -> ft.Text:
+        control = ft.Text(
+            value,
+            size=size,
+            width=width,
+            weight=ft.FontWeight.BOLD,
+            color=state_color(phase, self._is_dark),
+        )
+        self._phase_color_texts.append((control, phase))
+        return control
+
+    def apply_theme(self, is_dark: bool) -> None:
+        if self._is_dark == is_dark:
+            return
+        self._is_dark = is_dark
+        for control, phase in self._phase_color_texts:
+            control.color = state_color(phase, is_dark)
+        self.update()
+
     def _create_and_cache_element_card(self, number: int) -> ft.Container:
         card = self._selected_element_card(number)
         self._element_cards[number] = card
@@ -795,12 +823,7 @@ class Laboratory(
         return ft.Container(
             content=ft.Row(
                 controls=[
-                    ft.Text(
-                        element.symbol,
-                        size=26,
-                        weight=ft.FontWeight.BOLD,
-                        color=PHASE_COLORS[element.phase],
-                    ),
+                    self._track_phase_text(element.symbol, element.phase, size=26),
                     ft.Column(
                         controls=[
                             ft.Text(
@@ -840,7 +863,7 @@ class Laboratory(
         element_number = self._pending_element_number
         if element_number is None:
             self._element_lab_status.value = "Choose an element first."
-            self._element_lab_status.color = "#F87171"
+            self._element_lab_status.color = ft.Colors.ERROR
             self._element_lab_status.visible = True
             self.update()
             return
@@ -849,7 +872,7 @@ class Laboratory(
             self._element_lab_status.value = (
                 "Choose a different element; duplicates are not supported."
             )
-            self._element_lab_status.color = "#F87171"
+            self._element_lab_status.color = ft.Colors.ERROR
             self._element_lab_status.visible = True
             self._pending_element_number = None
             self._add_element_button.disabled = True
@@ -889,11 +912,10 @@ class Laboratory(
                 content=ft.TextButton(
                     content=ft.Row(
                         controls=[
-                            ft.Text(
+                            self._track_phase_text(
                                 element.symbol,
+                                element.phase,
                                 width=42,
-                                weight=ft.FontWeight.BOLD,
-                                color=PHASE_COLORS[element.phase],
                             ),
                             ft.Column(
                                 controls=[
@@ -1032,7 +1054,7 @@ class Laboratory(
             self._element_lab_status.value = (
                 "Add at least two different elements before running a simulation."
             )
-            self._element_lab_status.color = "#F87171"
+            self._element_lab_status.color = ft.Colors.ERROR
             self._element_lab_status.visible = True
             self.update()
             return
@@ -1064,7 +1086,7 @@ class Laboratory(
             return
         except ValueError as error:
             self._element_lab_status.value = str(error)
-            self._element_lab_status.color = "#F87171"
+            self._element_lab_status.color = ft.Colors.ERROR
             self._element_lab_status.visible = True
             self.update()
             return
@@ -1121,7 +1143,7 @@ class Laboratory(
             )
         if result.mass_balance_valid is not None:
             balance_color = (
-                ft.Colors.PRIMARY if result.mass_balance_valid else "#F87171"
+                ft.Colors.PRIMARY if result.mass_balance_valid else ft.Colors.ERROR
             )
             analysis_items.extend(
                 [
@@ -1339,7 +1361,7 @@ class Laboratory(
         return ft.ButtonStyle(
             bgcolor=_BUTTON_BACKGROUND,
             color=_ACCENT_COLOR,
-            side=ft.BorderSide(1, "#3B82F6"),
+            side=ft.BorderSide(1, ft.Colors.PRIMARY),
             shape=ft.RoundedRectangleBorder(radius=10),
             padding=ft.Padding.symmetric(horizontal=16, vertical=10),
         )
