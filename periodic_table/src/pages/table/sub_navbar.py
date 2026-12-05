@@ -141,21 +141,21 @@ class SubNavbar(ft.Container):
             },
             color={
                 ft.ControlState.DEFAULT: ft.Colors.ON_SURFACE,
-                ft.ControlState.HOVERED: ft.Colors.BLUE,
-                ft.ControlState.PRESSED: ft.Colors.BLUE_700,
+                ft.ControlState.HOVERED: ft.Colors.PRIMARY,
+                ft.ControlState.PRESSED: ft.Colors.PRIMARY,
             },
             side={
                 ft.ControlState.DEFAULT: ft.BorderSide(
                     width=2 if is_active else 0,
-                    color=ft.Colors.BLUE if is_active else ft.Colors.TRANSPARENT,
+                    color=ft.Colors.PRIMARY if is_active else ft.Colors.TRANSPARENT,
                 ),
                 ft.ControlState.HOVERED: ft.BorderSide(
                     width=2,
-                    color=ft.Colors.BLUE,
+                    color=ft.Colors.PRIMARY,
                 ),
                 ft.ControlState.PRESSED: ft.BorderSide(
                     width=2,
-                    color=ft.Colors.BLUE_700,
+                    color=ft.Colors.PRIMARY,
                 ),
             },
             shape=ft.RoundedRectangleBorder(radius=10),
