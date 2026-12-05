@@ -641,10 +641,6 @@ class Laboratory(ft.Container):
                 )
             )
         if result.mass_balance_valid is not None:
-<<<<<<< HEAD
-            analysis_items.extend(
-                [
-=======
             details.append(
                 ft.Text(
                     f"Material balance: {result.input_mass_grams:.4g} g in / "
@@ -700,35 +696,128 @@ class Laboratory(ft.Container):
         return ft.Container(
             content=ft.Row(
                 controls=[
->>>>>>> 78a074c (feat: fix improved result expand)
                     ft.Text(
-                        "Mass balance",
-                        weight=ft.FontWeight.W_600,
-                        color=(
-                            ft.Colors.PRIMARY
-                            if result.mass_balance_valid
-                            else "#F87171"
+                        element.symbol,
+                        size=26,
+                        weight=ft.FontWeight.BOLD,
+                        color=PHASE_COLORS[element.phase],
+                    ),
+                    ft.Column(
+                        controls=[
+                            ft.Text(
+                                element.name,
+                                weight=ft.FontWeight.W_600,
+                                color=ft.Colors.ON_SURFACE,
+                            ),
+                            ft.Text(
+                                f"Atomic number {element.number}",
+                                size=12,
+                                color=ft.Colors.ON_SURFACE_VARIANT,
+                            ),
+                        ],
+                        spacing=2,
+                        expand=True,
+                    ),
+                    amount_field,
+                    ft.IconButton(
+                        icon=ft.Icons.CLOSE,
+                        tooltip=f"Remove {element.name}",
+                        on_click=lambda _, selected=number: (
+                            self._remove_selected_element(selected)
                         ),
                     ),
-                    ft.Text(
-                        f"Input: {result.input_mass_grams:.4g} g",
-                        color=ft.Colors.ON_SURFACE,
+                ],
+                spacing=8,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            width=self._available_card_width,
+            padding=10,
+            bgcolor=_BUTTON_BACKGROUND,
+            border=ft.Border.all(1, _BUTTON_BORDER),
+            border_radius=10,
+        )
+
+    def _add_selected_element(self) -> None:
+        element_number = self._pending_element_number
+        if element_number is None:
+            self._element_lab_status.value = "Choose an element first."
+            self._element_lab_status.color = "#F87171"
+            self._element_lab_status.visible = True
+            self.update()
+            return
+
+        if element_number in self._selected_element_numbers:
+            self._element_lab_status.value = (
+                "Choose a different element; duplicates are not supported."
+            )
+            self._element_lab_status.color = "#F87171"
+            self._element_lab_status.visible = True
+            self._pending_element_number = None
+            self._add_element_button.disabled = True
+            self._add_element_button.opacity = 0.5
+            self.update()
+            return
+        self._selected_element_numbers.append(element_number)
+        self._pending_element_number = None
+        self._add_element_button.disabled = True
+        self._add_element_button.opacity = 0.5
+        self._element_lab_status.value = (
+            "Add at least one more element before running the simulation."
+            if len(self._selected_element_numbers) == 1
+            else "Set the amount of each element, then run the simulation."
+        )
+        self._element_lab_status.color = ft.Colors.ON_SURFACE_VARIANT
+        self._element_lab_status.visible = True
+        self._refresh_element_lab()
+
+    def _filter_element_suggestions(self, query: str) -> None:
+        self._pending_element_number = None
+        self._add_element_button.disabled = True
+        self._add_element_button.opacity = 0.5
+        normalized = query.strip().casefold()
+        matches = []
+        if normalized:
+            matches = [
+                element
+                for element in ELEMENTS_BY_NUMBER.values()
+                if normalized in element.name.casefold()
+                or normalized in element.symbol.casefold()
+                or normalized == str(element.number)
+            ][:8]
+
+        self._element_suggestions.controls = [
+            ft.Container(
+                content=ft.TextButton(
+                    content=ft.Row(
+                        controls=[
+                            ft.Text(
+                                element.symbol,
+                                width=42,
+                                weight=ft.FontWeight.BOLD,
+                                color=PHASE_COLORS[element.phase],
+                            ),
+                            ft.Column(
+                                controls=[
+                                    ft.Text(
+                                        element.name,
+                                        weight=ft.FontWeight.W_600,
+                                        color=ft.Colors.ON_SURFACE,
+                                    ),
+                                    ft.Text(
+                                        f"Atomic number {element.number}",
+                                        size=11,
+                                        color=ft.Colors.ON_SURFACE_VARIANT,
+                                    ),
+                                ],
+                                spacing=0,
+                                expand=True,
+                            ),
+                        ],
+                        spacing=10,
                     ),
-                    ft.Text(
-                        f"Output: {result.output_mass_grams:.4g} g",
-                        color=ft.Colors.ON_SURFACE,
+                    on_click=lambda _, number=element.number: (
+                        self._select_element_suggestion(number)
                     ),
-<<<<<<< HEAD
-                    ft.Text(
-                        f"Difference: {result.mass_balance_error_grams:.3g} g",
-                        color=(
-                            ft.Colors.PRIMARY
-                            if result.mass_balance_valid
-                            else "#F87171"
-                        ),
-                    ),
-                ]
-=======
                 ),
                 padding=8,
                 bgcolor=_BUTTON_BACKGROUND,
@@ -946,7 +1035,6 @@ class Laboratory(ft.Container):
                         ft.Colors.PRIMARY if result.mass_balance_valid else "#F87171"
                     ),
                 ),
->>>>>>> 78a074c (feat: fix improved result expand)
             )
 
         section_width = (
