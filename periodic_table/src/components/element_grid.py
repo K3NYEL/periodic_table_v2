@@ -648,10 +648,13 @@ class ElementGrid(ft.Container):
         self,
         event: ft.LayoutSizeChangeEvent[ft.LayoutControl],
     ) -> None:
-        self._available_width = event.width
+        width = max(0, round(event.width, 1))
+        if width == self._available_width:
+            return
+        self._available_width = width
         layout_changed = self._update_responsive_layout()
-        self._resize_table()
-        if layout_changed:
+        resized = self._resize_table()
+        if layout_changed or resized:
             self.update()
 
     def _update_responsive_layout(self) -> bool:
