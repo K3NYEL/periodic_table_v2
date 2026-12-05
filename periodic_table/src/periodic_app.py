@@ -29,7 +29,7 @@ def _app(page: ft.Page):
         if route == "/laboratory":
             return Laboratory()
         if route == "/chart":
-            return Chart()
+            return Chart(page)
         if route == "/settings":
             return Settings(
                 page.theme_mode or ft.ThemeMode.DARK,
