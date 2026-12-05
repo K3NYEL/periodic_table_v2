@@ -194,3 +194,19 @@ def test_table_stretches_its_contents_to_available_width():
         == ft.CrossAxisAlignment.STRETCH
     )
 
+
+
+def test_grid_caches_resize_and_records_search_and_selection_timings():
+    grid = ElementGrid()
+    grid.update = lambda: None
+
+    grid._on_layout_size_change(SimpleNamespace(width=1200, height=600))
+    signature = grid._resize_signature
+    assert signature is not None
+    assert grid._resize_table() is False
+    assert grid._resize_signature == signature
+
+    grid.set_query("oxygen")
+    assert grid._last_search_duration_ms >= 0
+    grid.select_element(8)
+    assert grid._last_selection_duration_ms >= 0
