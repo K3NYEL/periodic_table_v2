@@ -4,6 +4,7 @@ import flet as ft
 
 from components.sidebar import Sidebar
 from components.sidebar_buttons import SidebarButtons
+from components.view.chart_view import Chart
 from components.view.home_view import Home
 from components.view.settings_view import Settings
 from components.view.table_view import Table
@@ -165,4 +166,33 @@ def test_route_change_callback_accepts_flet_route_event():
 
     main_content = page.views[0].controls[0].controls[1]
     assert page.views[0].route == "/laboratory"
+<<<<<<< HEAD
     assert isinstance(main_content.content, Laboratory)
+=======
+    assert isinstance(main_content.content, Laboratory)
+
+
+def test_chart_route_uses_the_catalog_page():
+    class FakePage:
+        def __init__(self):
+            self.route = "/chart"
+            self.views = []
+            self.title = ""
+            self.padding = 0
+            self.on_route_change = None
+            self.services = []
+
+        def navigate(self, route):
+            self.route = route
+            self.on_route_change()
+
+        def update(self):
+            pass
+
+    page = FakePage()
+    _app(page)
+
+    main_content = page.views[0].controls[0].controls[1]
+    assert isinstance(main_content.content, Chart)
+    assert main_content.content.content.controls[0].content.value == "Catalog"
+>>>>>>> refs/remotes/optimization_plan/optimization_plan

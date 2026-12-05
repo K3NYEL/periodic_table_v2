@@ -1,6 +1,7 @@
 import flet as ft
 
 from components import Home, Settings, Sidebar, Table
+from components.view.chart_view import Chart
 from laboratory.view import Laboratory
 
 
@@ -11,6 +12,7 @@ def _app(page: ft.Page):
     page.padding = 0
     page.theme_mode = ft.ThemeMode.DARK
     properties_expanded = True
+    chart_content: Chart | None = None
 
     def _set_theme_mode(theme_mode: ft.ThemeMode) -> None:
         page.theme_mode = theme_mode
@@ -21,12 +23,17 @@ def _app(page: ft.Page):
         properties_expanded = expanded
 
     def _content_for_route(route: str):
+        nonlocal chart_content
         if route == "/":
             return Home(page.navigate)
         if route == "/table":
             return Table(properties_expanded)
         if route == "/laboratory":
             return Laboratory()
+        if route == "/chart":
+            if chart_content is None:
+                chart_content = Chart(page)
+            return chart_content
         if route == "/settings":
             return Settings(
                 page.theme_mode or ft.ThemeMode.DARK,
@@ -36,7 +43,6 @@ def _app(page: ft.Page):
             )
 
         page_titles = {
-            "/chart": "Chart",
             "/analysis": "Analysis",
             "/calculator": "Calculator",
         }
