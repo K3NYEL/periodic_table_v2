@@ -647,15 +647,19 @@ class ElementGrid(ft.Container):
             self._selected_number = None
             self._properties_panel.visible = False
             self._properties_status.visible = True
-        elif self._selected_number is None and not self._allow_empty_selection:
-            self._selected_number = min(matching_numbers)
+        elif self._selected_number not in matching_numbers:
+            if self._allow_empty_selection:
+                self._selected_number = None
+                self._properties_panel.visible = False
+                self._properties_status.visible = True
+            else:
+                self._selected_number = min(matching_numbers)
+                self._properties_panel.visible = True
+                self._properties_status.visible = False
+                self._update_properties_content(self._elements[self._selected_number])
+        else:
             self._properties_panel.visible = True
             self._properties_status.visible = False
-            self._update_properties_content(self._elements[self._selected_number])
-        elif self._selected_number not in matching_numbers:
-            self._selected_number = None
-            self._properties_panel.visible = False
-            self._properties_status.visible = True
 
         for number, cell in self._cells.items():
             is_match = number in matching_numbers
