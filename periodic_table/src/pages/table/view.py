@@ -13,6 +13,7 @@ class Table(ft.Container):
         properties_expanded: bool = True,
         on_open_in_lab: Callable[[int], None] | None = None,
         initial_width: float = 0,
+        entry_animation_ms: int = 0,
     ):
         self.element = ElementGrid(
             properties_expanded,
@@ -41,3 +42,16 @@ class Table(ft.Container):
             padding=0,
             margin=0,
         )
+        if entry_animation_ms > 0:
+            self.opacity = 0
+            self.animate_opacity = ft.Animation(
+                entry_animation_ms,
+                ft.AnimationCurve.EASE_OUT,
+            )
+
+    def did_mount(self):
+        """Reveal the table after Flet attaches it to the page."""
+        super().did_mount()
+        if self.opacity == 0:
+            self.opacity = 1
+            self.update()
