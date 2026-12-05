@@ -101,7 +101,7 @@ class ElementGrid(ft.Container):
             ),
             height=560,
             padding=16,
-            bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
+            bgcolor=ft.Colors.SURFACE,
             border=ft.Border.all(1, ft.Colors.OUTLINE_VARIANT),
             border_radius=12,
         )
