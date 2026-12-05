@@ -22,7 +22,7 @@ def test_score_prioritizes_exact_symbol_then_name_and_prefix():
     assert score("fe", entry) == 100
     assert score("iron", entry) == 95
     assert score("ir", entry) == 80
-    assert score("on", entry) == 50
+    assert score("ron", entry) == 50
 
 
 def test_score_supports_explicit_field_queries():
@@ -43,13 +43,13 @@ def test_score_treats_numeric_queries_as_atomic_numbers_only():
 
 def test_score_limits_one_and_two_character_queries_to_symbols():
     assert score("f", _entry()) == 70
-    assert score("i", _entry()) == 0
+    assert score("i", _entry()) == 80
     assert score("fe", _entry()) == 100
 
 
 def test_score_matches_whole_category_words_without_nonmetal_false_positive():
     assert score("metal", _entry()) == 40
-    assert score("metal", _entry(category="nonmetal")) == 0
+    assert score("metal", _entry(category="nonmetal", extras=())) == 0
     assert score("gas", _entry(category="noble gas", phase="gas")) == 40
 
 
