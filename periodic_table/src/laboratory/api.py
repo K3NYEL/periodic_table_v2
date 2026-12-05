@@ -93,6 +93,12 @@ class ReactionAPI:
                 )
             )
         self._elements = dict(elements)
+        self._symbols_by_number = {
+            number: element.symbol for number, element in self._elements.items()
+        }
+        self._numbers_by_symbol = {
+            symbol: number for number, symbol in self._symbols_by_number.items()
+        }
         self._reactions = tuple(reactions)
         self._chemical_engine = None
         self._recipe_directory = (
@@ -246,10 +252,7 @@ class ReactionAPI:
         from laboratory.chemistry.formula import parse_formula
         from laboratory.chemistry.models import ChemicalSpecies
 
-        symbols = {
-            element.symbol: number for number, element in self._elements.items()
-        }
-        parsed = parse_formula(formula, symbols)
+        parsed = parse_formula(formula, self._numbers_by_symbol)
         molar_mass = sum(
             self._elements[number].atomic_mass * count
             for number, count in parsed.composition.items()
@@ -354,10 +357,7 @@ class ReactionAPI:
 
     def search_reactions(self, query: str):
         """Search registered reactions by name, equation, formula, or element."""
-        symbols = {
-            number: element.symbol for number, element in self._elements.items()
-        }
-        return self.chemical_engine.search(query, symbols)
+        return self.chemical_engine.search(query, self._symbols_by_number)
 
     def mix(self, reactants: Sequence[ReactantAmount]) -> Mixture:
         amounts: dict[int, float] = {}
