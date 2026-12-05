@@ -118,9 +118,7 @@ class Laboratory(ft.Container):
             resize(card, available_width if compact else 320)
 
         resize(self._reaction_result, available_width)
-        section_width = (
-            available_width if compact else max(150, (available_width - 48) / 3)
-        )
+        section_width = self._report_section_width()
         for index, section in enumerate(self._report_sections):
             resize(section, section_width)
             section.height = (
@@ -1013,14 +1011,7 @@ class Laboratory(ft.Container):
             for identity, moles in result.excess_reactants.items()
             if moles > 1e-10
         ]
-        # The report container uses 16 px horizontal padding and a 1 px border.
-        # The row also needs 48 px for four gaps and 2 px for its dividers.
-        report_content_width = max(180, self._available_card_width - 34)
-        section_width = (
-            report_content_width
-            if self._compact_layout
-            else max(150, (report_content_width - 50) / 3)
-        )
+        section_width = self._report_section_width()
 
         analysis_items: list[ft.Control] = [
             ft.Text(f"Limiting reactant: {limiting_names}", color=ft.Colors.ON_SURFACE),
@@ -1049,12 +1040,10 @@ class Laboratory(ft.Container):
                         "Mass balance",
                         weight=ft.FontWeight.W_600,
                         color=balance_color,
-                        width=section_width - 8,
                     ),
                     ft.Text(
                         f"Input: {result.input_mass_grams:.4g} g",
                         color=ft.Colors.ON_SURFACE,
-                        width=section_width - 8,
                     ),
                     ft.Text(
                         f"Output: {result.output_mass_grams:.4g} g",
@@ -1064,7 +1053,6 @@ class Laboratory(ft.Container):
                     ft.Text(
                         f"Difference: {result.mass_balance_error_grams:.3g} g",
                         color=balance_color,
-                        width=section_width - 8,
                     ),
                 ]
             )
@@ -1223,7 +1211,20 @@ class Laboratory(ft.Container):
             result_view.scale = 1
         self.update()
 
-    def _report_section(self, title, controls, width, height=None, divider=False):
+    def _report_section_width(self) -> float:
+        content_width = max(180, self._available_card_width - 34)
+        if self._compact_layout:
+            return content_width
+        return max(150, (content_width - 24) // 3 - 2)
+
+    def _report_section(
+        self,
+        title: str,
+        controls: list[ft.Control],
+        width: float,
+        height: float | None = None,
+        divider: bool = False,
+    ) -> ft.Container:
         return ft.Container(
             content=ft.Column(
                 controls=[
