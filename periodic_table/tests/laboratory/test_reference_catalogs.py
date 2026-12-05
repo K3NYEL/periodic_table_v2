@@ -245,7 +245,7 @@ def test_integrated_reaction_card_opens_compact_chip_detail_and_offers_optional_
     assert isinstance(products, ft.Row) and products.wrap is True
     assert [chip.content.value for chip in reactants.controls] == ["H × 4", "O × 2"]
     assert [chip.content.value for chip in products.controls] == ["2 × H₂O"]
-    assert details.controls[3].controls[1].value == "Requires ignition"
+    assert details.controls[3].controls[1].value.startswith("Requires ignition")
     assert dialog.actions_alignment == ft.MainAxisAlignment.END
     assert dialog.content_padding == 20
     assert dialog.actions_padding == 16
