@@ -89,7 +89,7 @@ class Laboratory(ft.Container):
             prefix_icon=ft.Icons.SEARCH,
             width=420,
             dense=True,
-            on_change=lambda event: self._filter_element_picker(
+            on_change=lambda event: self._filter_element_suggestions(
                 event.control.value or ""
             ),
             on_submit=lambda event: self._select_first_element_suggestion(),
@@ -703,7 +703,7 @@ class Laboratory(ft.Container):
         self._element_lab_status.visible = True
         self._refresh_element_lab()
 
-    def _filter_element_picker(self, query: str) -> None:
+    def _filter_element_suggestions(self, query: str) -> None:
         self._pending_element_number = None
         self._add_element_button.disabled = True
         self._add_element_button.opacity = 0.5
