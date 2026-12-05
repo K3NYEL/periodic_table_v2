@@ -59,13 +59,9 @@ def test_selecting_an_element_updates_its_properties():
     assert grid._cells[8].animate_scale is None
     assert grid._cells[8].animate_opacity is None
 
-    properties = {
-        row.controls[0].value: row.controls[1].value
-        for row in grid._properties_panel.content.controls[3:10]
-    }
-    assert properties["Atomic number"] == "8"
-    assert properties["Atomic weight"] == "15.999"
-    assert properties["Category"] == "Nonmetal"
+    assert grid._property_value_texts["Atomic number"].value == "8"
+    assert grid._property_value_texts["Atomic weight"].value == "15.999"
+    assert grid._property_value_texts["Category"].value == "Nonmetal"
     assert grid._property_value_texts["Electronegativity (Pauling)"].value == "3.44"
     assert grid._property_value_texts["Electron configuration"].value == "[He] 2s2 2p4"
     assert "K" in grid._property_value_texts["Melting point"].value
@@ -96,14 +92,17 @@ def test_laboratory_action_is_optional_and_uses_the_selected_atomic_number():
     assert opened_elements == [26]
 
 
-def test_properties_keep_the_original_label_value_row_style():
+def test_properties_use_responsive_label_and_value_columns():
     grid = ElementGrid()
     rows = grid._properties_panel.content.controls[3:10]
 
     assert len(rows) == 7
-    assert all(isinstance(row, ft.Row) for row in rows)
+    assert all(isinstance(row, ft.ResponsiveRow) for row in rows)
     assert all(
-        row.alignment == ft.MainAxisAlignment.SPACE_BETWEEN
+        [column.col for column in row.controls] == [
+            {"xs": 12, "md": 5},
+            {"xs": 12, "md": 7},
+        ]
         for row in rows
     )
     assert grid._properties_panel.height == 560
@@ -185,8 +184,8 @@ def test_table_layout_adapts_to_available_width_and_properties_visibility():
     grid.update = lambda: None
 
     grid._on_layout_size_change(SimpleNamespace(width=1200, height=600))
-    assert grid._table_column.col == 9
-    assert grid._properties_column.col == 3
+    assert grid._table_column.col == 8
+    assert grid._properties_column.col == 4
     side_by_side_table_width = grid._table_content.width
     assert grid._cells[1].width < 58
 
@@ -199,7 +198,8 @@ def test_table_layout_adapts_to_available_width_and_properties_visibility():
 
     assert grid.toggle_properties() is True
     assert grid._properties_column.visible is True
-    assert grid._table_column.col == 9
+    assert grid._table_column.col == 8
+    assert grid._properties_column.col == 4
 
     grid._on_layout_size_change(SimpleNamespace(width=850, height=600))
     assert grid._table_column.col == 12
