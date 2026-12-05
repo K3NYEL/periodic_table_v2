@@ -61,6 +61,8 @@ class Laboratory(ft.Container):
         self._available_card_width = 390
         self._compact_layout = False
         self._report_sections: list[ft.Container] = []
+        self._species_details_column: ft.Column | None = None
+        self._species_balance_panel: ft.Container | None = None
         super().__init__(
             content=self._home_content(),
             padding=24,
@@ -118,6 +120,14 @@ class Laboratory(ft.Container):
             resize(card, available_width if compact else 320)
 
         resize(self._reaction_result, available_width)
+        if self._species_details_column is not None:
+            balance_width = 240
+            left_width = (
+                available_width
+                if self._species_balance_panel is None or compact
+                else max(200, available_width - balance_width - 56)
+            )
+            resize(self._species_details_column, left_width)
         section_width = self._report_section_width()
         for index, section in enumerate(self._report_sections):
             resize(section, section_width)
@@ -642,16 +652,43 @@ class Laboratory(ft.Container):
                     color=ft.Colors.ON_SURFACE,
                 )
             )
+        balance_panel = None
         if result.mass_balance_valid is not None:
-            details.append(
-                ft.Text(
-                    f"Material balance: {result.input_mass_grams:.4g} g in / "
-                    f"{result.output_mass_grams:.4g} g out "
-                    f"(Δ {result.mass_balance_error_grams:.3g} g)",
-                    color=(
-                        ft.Colors.PRIMARY if result.mass_balance_valid else "#F87171"
-                    ),
-                )
+            balance_color = (
+                ft.Colors.PRIMARY if result.mass_balance_valid else "#F87171"
+            )
+            balance_panel = ft.Container(
+                content=ft.Column(
+                    controls=[
+                        ft.Text(
+                            "Material balance",
+                            weight=ft.FontWeight.W_600,
+                            color=balance_color,
+                        ),
+                        ft.Text(
+                            f"Input: {result.input_mass_grams:.4g} g",
+                            color=ft.Colors.ON_SURFACE,
+                        ),
+                        ft.Text(
+                            f"Output: {result.output_mass_grams:.4g} g",
+                            color=ft.Colors.ON_SURFACE,
+                        ),
+                        ft.Text(
+                            f"Difference: {result.mass_balance_error_grams:.3g} g",
+                            color=balance_color,
+                        ),
+                    ],
+                    spacing=6,
+                    tight=True,
+                ),
+                width=240,
+                padding=ft.Padding.symmetric(vertical=8, horizontal=12),
+                alignment=ft.Alignment.TOP_LEFT,
+                border=(
+                    None
+                    if self._compact_layout
+                    else ft.Border(left=ft.BorderSide(1, _CARD_BORDER))
+                ),
             )
         excess = [
             f"{formula_by_identity.get(identity, identity)}: {moles:.4g} mol"
@@ -672,7 +709,29 @@ class Laboratory(ft.Container):
                     color=ft.Colors.ON_SURFACE_VARIANT,
                 )
             )
-        self._species_result.content = ft.Column(controls=details, spacing=6)
+        balance_width = 240
+        left_width = (
+            self._available_card_width
+            if self._compact_layout or balance_panel is None
+            else max(200, self._available_card_width - balance_width - 56)
+        )
+        self._species_details_column = ft.Column(
+            controls=details,
+            spacing=6,
+            tight=True,
+            width=left_width,
+        )
+        self._species_balance_panel = balance_panel
+        result_controls: list[ft.Control] = [self._species_details_column]
+        if balance_panel is not None:
+            result_controls.append(balance_panel)
+        self._species_result.content = ft.Row(
+            controls=result_controls,
+            wrap=True,
+            spacing=16,
+            run_spacing=12,
+            vertical_alignment=ft.CrossAxisAlignment.START,
+        )
         self._species_result.visible = True
         self._species_status.value = ""
         self._species_status.visible = False
