@@ -2,11 +2,7 @@ from math import isfinite
 
 import flet as ft
 
-from components.element_grid import (
-    ElementGrid,
-    ELEMENTS_BY_NUMBER,
-    PHASE_COLORS,
-)
+from components.element_grid import ELEMENTS_BY_NUMBER, PHASE_COLORS
 from laboratory.api import (
     ElementData,
     ReactantAmount,
@@ -47,8 +43,8 @@ class Laboratory(ft.Container):
         self._element_cards: dict[int, ft.Container] = {}
         self._species_entries: dict[str, tuple[object, ft.TextField]] = {}
         self._species_cards: dict[str, ft.Container] = {}
-        self._element_picker: ElementGrid
         self._element_search: ft.TextField
+        self._element_suggestions: ft.Column
         self._add_element_button: ft.OutlinedButton
         self._run_reaction_button: ft.OutlinedButton
         self._clear_elements_button: ft.OutlinedButton
@@ -87,11 +83,6 @@ class Laboratory(ft.Container):
         )
 
     def _element_lab_card(self) -> ft.Container:
-        self._element_picker = ElementGrid(
-            properties_expanded=False,
-            on_element_selected=self._on_element_picker_select,
-            initial_selection=None,
-        )
         self._element_search = ft.TextField(
             label="Find an element",
             hint_text="Search by name, symbol, or atomic number",
@@ -101,6 +92,13 @@ class Laboratory(ft.Container):
             on_change=lambda event: self._filter_element_picker(
                 event.control.value or ""
             ),
+            on_submit=lambda event: self._select_first_element_suggestion(),
+        )
+        self._element_suggestions = ft.Column(
+            controls=[],
+            spacing=2,
+            visible=False,
+            width=420,
         )
         self._selected_elements_row = ft.Row(
             controls=[
@@ -161,11 +159,7 @@ class Laboratory(ft.Container):
                         run_spacing=8,
                         wrap=True,
                     ),
-                    ft.Text(
-                        "Select an element tile to add it to the mixture.",
-                        color=ft.Colors.ON_SURFACE_VARIANT,
-                    ),
-                    self._element_picker,
+                    self._element_suggestions,
                     self._element_count,
                     self._selected_elements_row,
                     ft.Row(
@@ -709,29 +703,101 @@ class Laboratory(ft.Container):
         self._element_lab_status.visible = True
         self._refresh_element_lab()
 
-    def _on_element_picker_select(self, number: int) -> None:
+    def _filter_element_picker(self, query: str) -> None:
+        self._pending_element_number = None
+        self._add_element_button.disabled = True
+        self._add_element_button.opacity = 0.5
+        normalized = query.strip().casefold()
+        matches = []
+        if normalized:
+            matches = [
+                element
+                for element in ELEMENTS_BY_NUMBER.values()
+                if normalized in element.name.casefold()
+                or normalized in element.symbol.casefold()
+                or normalized == str(element.number)
+            ][:8]
+
+        self._element_suggestions.controls = [
+            ft.Container(
+                content=ft.TextButton(
+                    content=ft.Row(
+                        controls=[
+                            ft.Text(
+                                element.symbol,
+                                width=42,
+                                weight=ft.FontWeight.BOLD,
+                                color=PHASE_COLORS[element.phase],
+                            ),
+                            ft.Column(
+                                controls=[
+                                    ft.Text(
+                                        element.name,
+                                        weight=ft.FontWeight.W_600,
+                                        color=ft.Colors.ON_SURFACE,
+                                    ),
+                                    ft.Text(
+                                        f"Atomic number {element.number}",
+                                        size=11,
+                                        color=ft.Colors.ON_SURFACE_VARIANT,
+                                    ),
+                                ],
+                                spacing=0,
+                                expand=True,
+                            ),
+                        ],
+                        spacing=10,
+                    ),
+                    on_click=lambda _, number=element.number: (
+                        self._select_element_suggestion(number)
+                    ),
+                ),
+                padding=ft.Padding.symmetric(horizontal=8, vertical=2),
+                bgcolor=_BUTTON_BACKGROUND,
+                border_radius=8,
+            )
+            for element in matches
+        ]
+        if normalized and not matches:
+            self._element_suggestions.controls = [
+                ft.Text(
+                    "No matching elements found.",
+                    color=ft.Colors.ON_SURFACE_VARIANT,
+                )
+            ]
+        self._element_suggestions.visible = bool(normalized)
+        try:
+            self._element_suggestions.update()
+            self._add_element_button.update()
+        except RuntimeError:
+            pass
+
+    def _select_first_element_suggestion(self) -> None:
+        if self._element_suggestions.controls:
+            first = self._element_suggestions.controls[0]
+            if isinstance(first, ft.Container) and isinstance(first.content, ft.TextButton):
+                first.content.on_click(None)
+
+    def _select_element_suggestion(self, number: int) -> None:
+        if number not in ELEMENTS_BY_NUMBER:
+            raise ValueError(f"Unknown element number: {number}")
         self._pending_element_number = number
+        element = ELEMENTS_BY_NUMBER[number]
+        self._element_search.value = f"{element.name} ({element.symbol})"
+        self._element_suggestions.visible = False
+        self._element_suggestions.controls.clear()
         self._add_element_button.disabled = False
         self._add_element_button.opacity = 1
-        element = ELEMENTS_BY_NUMBER[number]
         self._element_lab_status.value = (
             f"Selected {element.name} ({element.symbol}). Add it to the mixture."
         )
         self._element_lab_status.color = ft.Colors.ON_SURFACE_VARIANT
         self._element_lab_status.visible = True
         try:
+            self._element_search.update()
+            self._element_suggestions.update()
             self._add_element_button.update()
             self._element_lab_status.update()
-        except RuntimeError:
-            pass
-
-    def _filter_element_picker(self, query: str) -> None:
-        self._pending_element_number = None
-        self._add_element_button.disabled = True
-        self._add_element_button.opacity = 0.5
-        self._element_picker.set_query(query)
-        try:
-            self._add_element_button.update()
         except RuntimeError:
             pass
 
