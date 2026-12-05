@@ -417,6 +417,9 @@ class ElementGrid(ft.Container):
                 weight=ft.FontWeight.W_500,
                 color=ft.Colors.ON_SURFACE,
                 selectable=True,
+                text_align=(
+                    ft.TextAlign.LEFT if label == "Summary" else ft.TextAlign.RIGHT
+                ),
             )
             self._property_value_texts[label] = value_text
             if label == "Summary":
@@ -426,22 +429,21 @@ class ElementGrid(ft.Container):
                 ])
             else:
                 controls.append(
-                    ft.ResponsiveRow(
+                    ft.Row(
                         controls=[
-                            ft.Container(
-                                content=ft.Text(
-                                    label,
-                                    color=ft.Colors.ON_SURFACE_VARIANT,
-                                ),
-                                col={"xs": 12, "md": 5},
+                            ft.Text(
+                                label,
+                                width=140,
+                                color=ft.Colors.ON_SURFACE_VARIANT,
                             ),
                             ft.Container(
                                 content=value_text,
-                                col={"xs": 12, "md": 7},
+                                expand=True,
+                                alignment=ft.Alignment.CENTER_RIGHT,
                             ),
                         ],
-                        spacing=4,
-                        run_spacing=2,
+                        spacing=12,
+                        vertical_alignment=ft.CrossAxisAlignment.START,
                     )
                 )
 
@@ -488,7 +490,11 @@ class ElementGrid(ft.Container):
         for _, properties in groups:
             values.update(properties)
         for label, value in values.items():
-            self._property_value_texts[label].value = value
+            value_text = self._property_value_texts[label]
+            value_text.value = value
+            value_text.text_align = (
+                ft.TextAlign.LEFT if label == "Summary" else ft.TextAlign.RIGHT
+            )
 
     def _matches(self, element: ElementInfo) -> bool:
         if (
