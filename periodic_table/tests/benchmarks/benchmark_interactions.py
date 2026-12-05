@@ -39,6 +39,8 @@ def measure(label, operation, iterations: int = 500) -> dict[str, float | int | 
 
 
 def main() -> None:
+    setup_cpu_started = time.process_time()
+    tracemalloc.start()
     grid = ElementGrid()
     grid.update = lambda: None
     grid._on_layout_size_change(type("Size", (), {"width": 1200, "height": 700})())
@@ -52,6 +54,9 @@ def main() -> None:
         for number, element in ELEMENTS_BY_NUMBER.items()
     }
     api = ReactionAPI(element_data, KNOWN_REACTIONS)
+    setup_current_bytes, setup_peak_bytes = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    setup_cpu_ms = (time.process_time() - setup_cpu_started) * 1000
 
     def select_element(index: int) -> None:
         grid.set_query("")
@@ -68,7 +73,19 @@ def main() -> None:
             lambda index: api.species_from_formula(("H2O", "CO2", "NaCl", "Ca(OH)2")[index % 4]),
         ),
     ]
-    print(json.dumps(results, indent=2))
+    print(
+        json.dumps(
+            {
+                "setup": {
+                    "cpu_ms": round(setup_cpu_ms, 3),
+                    "traced_current_kib": round(setup_current_bytes / 1024, 2),
+                    "traced_peak_kib": round(setup_peak_bytes / 1024, 2),
+                },
+                "operations": results,
+            },
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":
