@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import flet as ft
 import pytest
 
-from components.view.chart_view import Chart
+from pages.catalog.view import Chart
 from laboratory.reaction_catalog import KNOWN_REACTIONS
 from laboratory.reference_catalogs import (
     ReferenceCatalog,

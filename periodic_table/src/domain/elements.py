@@ -157,3 +157,84 @@ _METALLOIDS = {5, 14, 32, 33, 51, 52, 84}
 _POST_TRANSITION_METALS = {13, 31, 49, 50, 81, 82, 83, 113, 114, 115, 116}
 _GASEOUS_ELEMENTS = {1, 2, 7, 8, 9, 10, 17, 18, 36, 54, 86}
 _LIQUID_ELEMENTS = {35, 80}
+
+
+@dataclass(frozen=True)
+class ElementInfo:
+    number: int
+    symbol: str
+    name: str
+    weight: str
+    group: int | None
+    period: int
+    block: str
+    category: str
+    phase: str
+
+
+def _category_for(number: int, group: int) -> str:
+    if 57 <= number <= 71:
+        return "Lanthanoid"
+    if 89 <= number <= 103:
+        return "Actinoid"
+    if number in _ALKALI_METALS:
+        return "Alkali metal"
+    if number in _ALKALINE_EARTH_METALS:
+        return "Alkaline earth metal"
+    if group == 18:
+        return "Noble gas"
+    if group == 17:
+        return "Halogen"
+    if group in range(3, 13):
+        return "Transition metal"
+    if number in _METALLOIDS:
+        return "Metalloid"
+    if number in _POST_TRANSITION_METALS:
+        return "Post-transition metal"
+    return "Nonmetal"
+
+
+def _build_element_info() -> dict[int, ElementInfo]:
+    elements = {}
+    for row_index, positions in enumerate(_PERIOD_LAYOUT, start=1):
+        period = 6 if row_index == 8 else 7 if row_index == 9 else row_index
+        for group, number in positions.items():
+            if number < 1:
+                continue
+
+            symbol, name, weight = _ELEMENTS[number - 1]
+            is_f_block = 57 <= number <= 71 or 89 <= number <= 103
+            category = _category_for(number, group)
+            block = (
+                "f"
+                if is_f_block
+                else "s"
+                if group <= 2 or number in {1, 2}
+                else "d"
+                if group <= 12
+                else "p"
+            )
+            phase = (
+                "Unknown"
+                if number > 103
+                else "Gas"
+                if number in _GASEOUS_ELEMENTS
+                else "Liquid"
+                if number in _LIQUID_ELEMENTS
+                else "Solid"
+            )
+            elements[number] = ElementInfo(
+                number=number,
+                symbol=symbol,
+                name=name,
+                weight=weight,
+                group=None if is_f_block else group,
+                period=period,
+                block=block,
+                category=category,
+                phase=phase,
+            )
+    return elements
+
+
+ELEMENTS_BY_NUMBER = _build_element_info()

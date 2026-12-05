@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import flet as ft
 import pytest
 
-from laboratory.view import Laboratory
+from pages.laboratory.view import Laboratory
 
 
 def _add_element(laboratory: Laboratory, number: int) -> None:
