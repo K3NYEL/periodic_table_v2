@@ -156,25 +156,38 @@ def test_chart_route_uses_catalog_page(monkeypatch, tmp_path):
 
 
 
-def test_integrated_reactions_render_in_a_wrapping_grid_and_search_by_name_or_equation():
+def test_integrated_reactions_render_in_responsive_row_and_search_by_name_or_equation():
     chart = Chart()
 
-    assert isinstance(chart._integrated_list, ft.Row)
-    assert chart._integrated_list.wrap is True
+    assert isinstance(chart._integrated_list, ft.ResponsiveRow)
     assert len(chart._integrated_list.controls) == len(KNOWN_REACTIONS)
-    assert all(
-        isinstance(card, ft.GestureDetector)
-        for card in chart._integrated_list.controls
+    first_column = chart._integrated_list.controls[0]
+    assert first_column.col == {"xs": 12, "sm": 6, "md": 4, "xl": 3}
+    assert first_column.width is None
+
+    first_card = first_column.content.content
+    assert first_card.height == 88
+    assert first_card.width is None
+    assert first_card.tooltip == (
+        "Integrated · internally modeled · external verification not implied"
     )
-    assert chart._integrated_list.controls[0].content.width == 320
+    chip = first_card.content.controls[2]
+    assert isinstance(chip, ft.Container)
+    assert chip.content.value == "Integrated"
+    assert chip.content.size == 11
+    assert not any(
+        isinstance(control, ft.Text)
+        and "external verification not implied" in (control.value or "")
+        for control in first_card.content.controls
+    )
 
     chart._refresh_integrated_catalog("water")
     assert len(chart._integrated_list.controls) == 1
-    assert chart._integrated_list.controls[0].data == "water-synthesis"
+    assert chart._integrated_list.controls[0].content.content.data == "water-synthesis"
 
     chart._refresh_integrated_catalog("2H₂ + O₂")
     assert len(chart._integrated_list.controls) == 1
-    assert chart._integrated_list.controls[0].data == "water-synthesis"
+    assert chart._integrated_list.controls[0].content.content.data == "water-synthesis"
 
     chart._refresh_integrated_catalog("no-such-reaction")
     assert len(chart._integrated_list.controls) == 1
@@ -184,8 +197,10 @@ def test_integrated_reactions_render_in_a_wrapping_grid_and_search_by_name_or_eq
     )
 
 
-def test_integrated_reaction_card_opens_details_and_offers_optional_lab_action():
+def test_integrated_reaction_card_opens_compact_chip_detail_and_offers_optional_lab_action():
     class FakePage:
+        width = 440
+
         def __init__(self):
             self.services = []
             self.dialog = None
@@ -200,25 +215,41 @@ def test_integrated_reaction_card_opens_details_and_offers_optional_lab_action()
     opened_reactions = []
     chart = Chart(page, on_open_in_lab=opened_reactions.append)
     card = next(
-        item
+        item.content.content
         for item in chart._integrated_list.controls
-        if item.data == "water-synthesis"
+        if item.content.content.data == "water-synthesis"
     )
 
-    card.on_tap(None)
+    card.on_hover(None)
+    gesture = next(
+        item.content
+        for item in chart._integrated_list.controls
+        if item.content.content.data == "water-synthesis"
+    )
+    gesture.on_tap(None)
 
     dialog = page.dialog
     assert isinstance(dialog, ft.AlertDialog)
     assert dialog.title.value == "Water synthesis"
-    detail_text = [
-        control.value
-        for control in dialog.content.controls
-        if isinstance(control, ft.Text)
-    ]
-    assert "2H₂ + O₂ → 2H₂O" in detail_text
-    assert "H × 4, O × 2" in detail_text
-    assert "2 × H₂O" in detail_text
-    assert "Requires ignition" in detail_text[-1]
+    assert isinstance(dialog.content, ft.Container)
+    assert dialog.content.width == 392
+    details = dialog.content.content
+    assert isinstance(details, ft.Column)
+    assert details.tight is True
+    assert details.expand is None
+    assert details.height is None
+    assert details.controls[0].value == "2H₂ + O₂ → 2H₂O"
+
+    reactants = details.controls[1].controls[1]
+    products = details.controls[2].controls[1]
+    assert isinstance(reactants, ft.Row) and reactants.wrap is True
+    assert isinstance(products, ft.Row) and products.wrap is True
+    assert [chip.content.value for chip in reactants.controls] == ["H × 4", "O × 2"]
+    assert [chip.content.value for chip in products.controls] == ["2 × H₂O"]
+    assert details.controls[3].controls[1].value == "Requires ignition"
+    assert dialog.actions_alignment == ft.MainAxisAlignment.END
+    assert dialog.content_padding == 20
+    assert dialog.actions_padding == 16
     assert len(dialog.actions) == 2
     assert dialog.actions[1].content == "Open in Laboratory"
     dialog.actions[1].on_click(None)
@@ -226,8 +257,7 @@ def test_integrated_reaction_card_opens_details_and_offers_optional_lab_action()
 
     page_without_callback = FakePage()
     read_only_chart = Chart(page_without_callback)
-    card = read_only_chart._integrated_list.controls[0]
-    card.on_tap(None)
+    read_only_chart._integrated_list.controls[0].content.on_tap(None)
     assert len(page_without_callback.dialog.actions) == 1
     assert page_without_callback.dialog.actions[0].content == "Close"
 
