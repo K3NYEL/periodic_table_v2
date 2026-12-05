@@ -15,11 +15,12 @@ class Sidebar(ft.Container):
         self.border = ft.Border.only(
             right=ft.BorderSide(
                 width=1,
-                color="#3F3F46",
+                color=ft.Colors.OUTLINE_VARIANT,
             )
         )
 
         self.width = 250
+        self.bgcolor = ft.Colors.SURFACE_CONTAINER_LOW
         self.padding = 10
         self.clip_behavior = ft.ClipBehavior.HARD_EDGE
 
