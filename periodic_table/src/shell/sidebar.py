@@ -22,11 +22,6 @@ class Sidebar(ft.Container):
         self.width = 250
         self.padding = 10
         self.clip_behavior = ft.ClipBehavior.HARD_EDGE
-        self.on_animation_end = self._on_animation_end
-        self.animate_size = ft.Animation(
-            260,
-            ft.AnimationCurve.EASE_IN_OUT,
-        )
 
         self._menu_title = ft.Text(
             "Menu",
@@ -114,19 +109,9 @@ class Sidebar(ft.Container):
             size=30,
             color=ft.Colors.ON_SURFACE_VARIANT,
         )
-        if self._is_expanded:
-            # Los textos aparecen al terminar la animacion de ancho
-            # (_on_animation_end): si se muestran antes, se parten en varias
-            # lineas con el ancho intermedio y los botones "saltan".
-            self._section_spacer.height = 25
-        else:
-            self._apply_layout()
+        self._section_spacer.height = 25
+        self._apply_layout()
         self.update()
-
-    def _on_animation_end(self, _=None) -> None:
-        if self._is_expanded:
-            self._apply_layout()
-            self.update()
 
     def _apply_layout(self) -> None:
         expanded = self._is_expanded
