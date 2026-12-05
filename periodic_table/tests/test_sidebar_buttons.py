@@ -188,6 +188,64 @@ def test_opening_selected_element_in_laboratory_is_a_one_time_handoff():
     assert reopened_laboratory._selected_element_numbers == []
 
 
+
+def test_integrated_reaction_dialog_loads_reactants_into_laboratory_once():
+    class FakePage:
+        def __init__(self):
+            self.route = "/chart"
+            self.views = []
+            self.title = ""
+            self.padding = 0
+            self.on_route_change = None
+            self.services = []
+            self.dialog = None
+
+        def navigate(self, route):
+            self.route = route
+            self.on_route_change(SimpleNamespace(route=route))
+
+        def show_dialog(self, dialog):
+            self.dialog = dialog
+
+        def pop_dialog(self):
+            self.dialog = None
+
+        def update(self):
+            pass
+
+    page = FakePage()
+    _app(page)
+    main_content = page.views[0].controls[0].controls[1]
+    chart = main_content.content
+    assert isinstance(chart, Chart)
+
+    reaction_card = next(
+        card
+        for card in chart._integrated_list.controls
+        if card.data == "water-synthesis"
+    )
+    reaction_card.on_click(None)
+    assert page.dialog is not None
+    page.dialog.actions[1].on_click(None)
+
+    laboratory = main_content.content
+    assert isinstance(laboratory, Laboratory)
+    assert page.dialog is None
+    assert page.route == "/laboratory"
+    assert laboratory._selected_element_numbers == [1, 8]
+    assert laboratory._amount_fields[1].value == "4"
+    assert laboratory._amount_fields[8].value == "2"
+    assert laboratory._reaction_result.visible is False
+
+    page.navigate("/laboratory")
+    reopened_laboratory = main_content.content
+    assert isinstance(reopened_laboratory, Laboratory)
+    assert reopened_laboratory._selected_element_numbers == []
+    assert reopened_laboratory._amount_fields == [] or (
+        reopened_laboratory._amount_fields == {}
+    )
+
+
 def test_route_change_callback_accepts_flet_route_event():
     class FakePage:
         def __init__(self):
