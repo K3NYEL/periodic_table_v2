@@ -15,7 +15,7 @@ from laboratory.reference_catalogs import (
     save_catalog,
 )
 
-_CARD_BACKGROUND = ft.Colors.SURFACE_CONTAINER_LOW
+_CARD_BACKGROUND = ft.Colors.SURFACE
 _CARD_BORDER = ft.Colors.OUTLINE_VARIANT
 
 
@@ -549,7 +549,7 @@ class Chart(ft.Container):
                             ),
                             width=self._reaction_card_width(),
                             padding=10,
-                            bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
+                            bgcolor=ft.Colors.SURFACE,
                             border_radius=8,
                         )
                     )
