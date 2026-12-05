@@ -14,18 +14,20 @@ class Table(ft.Container):
         on_open_in_lab: Callable[[int], None] | None = None,
         initial_width: float = 0,
         entry_animation_ms: int = 0,
+        is_dark: bool = True,
     ):
         self.element = ElementGrid(
             properties_expanded,
             on_open_in_lab=on_open_in_lab,
             initial_width=initial_width,
+            is_dark=is_dark,
         )
         self.navbar = Navbar(
             self.element.set_query,
             self.element.toggle_properties,
             properties_expanded,
         )
-        self.sub_navbar = SubNavbar(self.element.set_category)
+        self.sub_navbar = SubNavbar(self.element.set_category, is_dark=is_dark)
         super().__init__(
             content=ft.Column(
                 spacing=0,
@@ -48,6 +50,10 @@ class Table(ft.Container):
                 entry_animation_ms,
                 ft.AnimationCurve.EASE_OUT,
             )
+
+    def apply_theme(self, is_dark: bool) -> None:
+        self.element.apply_theme(is_dark)
+        self.sub_navbar.apply_theme(is_dark)
 
     def did_mount(self):
         """Reveal the table after Flet attaches it to the page."""
