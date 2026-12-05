@@ -176,6 +176,7 @@ class Laboratory(ft.Container):
                 ],
                 spacing=12,
                 expand=True,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             ),
             padding=20,
             bgcolor=_CARD_BACKGROUND,
