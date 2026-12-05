@@ -21,6 +21,7 @@ def test_laboratory_uses_full_space_for_the_element_lab():
     )
     assert lab_card.expand is True
     assert lab_card.content.expand is True
+    assert lab_card.content.horizontal_alignment == ft.CrossAxisAlignment.STRETCH
     assert laboratory.content.scroll == ft.ScrollMode.AUTO
     assert laboratory._reaction_result.expand is None
     assert laboratory._reaction_result.visible is False
