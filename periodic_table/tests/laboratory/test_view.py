@@ -100,43 +100,38 @@ def test_element_builder_starts_empty_and_runs_known_reaction():
 
     laboratory._run_reaction_button.on_click(None)
     result = laboratory._reaction_result.content
-    assert isinstance(result, ft.Row)
+    assert isinstance(result, ft.Column)
     assert laboratory._reaction_result.visible is True
     assert laboratory._element_lab_status.visible is False
     assert result.opacity == 1
     assert result.scale == 1
     assert result.animate_opacity is not None
     assert result.animate_scale is not None
-    input_summary = result.controls[0]
-    assert isinstance(input_summary, ft.Container)
-    assert isinstance(input_summary.content, ft.Column)
+    assert result.controls[0].value == "Reaction report"
+    assert result.controls[1].value == "Water synthesis"
+    assert result.controls[2].content.value == "2H₂ + O₂ → 2H₂O"
+
+    sections = result.controls[3].controls
+    input_summary, product_summary, analysis_summary = sections
+    assert input_summary.content.controls[0].value == "Elemental quantities"
     input_labels = [
         control.value
         for control in input_summary.content.controls
         if isinstance(control, ft.Text)
     ]
-    assert input_labels[0] == "Elemental input"
-    assert "H: 4 mol atoms" in input_labels
-    assert "O: 3 mol atoms" in input_labels
-    details = result.controls[1]
-    assert isinstance(details, ft.Column)
-    reaction_name, equation, product = details.controls[:3]
-    assert isinstance(reaction_name, ft.Text)
-    assert isinstance(equation, ft.Text)
-    assert isinstance(product, ft.Text)
-    assert reaction_name.value == "Water synthesis"
-    assert equation.value == "2H₂ + O₂ → 2H₂O"
-    assert product.value == "H₂O: 2 mol (36.03 g)"
-    assert any(
-        isinstance(control, ft.Text)
-        and control.value == "Limiting reactant: H₂"
-        for control in details.controls
-    )
-    assert any(
-        isinstance(control, ft.Text)
-        and control.value == "Unreacted: O₂: 0.5 mol"
-        for control in details.controls
-    )
+    assert any("not molecular reactant amounts" in value for value in input_labels)
+    assert "H  4 mol atoms" in input_labels
+    assert "O  3 mol atoms" in input_labels
+    assert product_summary.content.controls[0].value == "Theoretical products"
+    assert product_summary.content.controls[1].value == "H₂O  ·  2 mol  ·  36.03 g"
+    analysis_labels = [
+        control.value
+        for control in analysis_summary.content.controls
+        if isinstance(control, ft.Text)
+    ]
+    assert "Limiting reactant: H₂" in analysis_labels
+    assert "Unreacted: O₂: 0.5 mol" in analysis_labels
+    assert result.controls[4].content.controls[0].value == "Conditions and limitations"
 
 
 def test_element_search_shows_matching_suggestions_without_a_table():
@@ -202,21 +197,21 @@ def test_legacy_ionic_element_input_does_not_claim_electron_transfer():
     laboratory._run_reaction_button.on_click(None)
 
     result = laboratory._reaction_result.content
-    assert isinstance(result, ft.Row)
-    input_summary = result.controls[0]
-    assert isinstance(input_summary, ft.Container)
+    assert isinstance(result, ft.Column)
+    input_summary = result.controls[3].controls[0]
     labels = [
         control.value
         for control in input_summary.content.controls
         if isinstance(control, ft.Text)
     ]
-    assert "Cl: 1 mol atoms" in labels
-    assert "Na: 1 mol atoms" in labels
-    details = result.controls[1]
-    assert isinstance(details, ft.Column)
-    assert details.controls[1].value == "2Na + Cl₂ → 2NaCl"
-    assert all("electron" not in control.value.casefold()
-               for control in details.controls if isinstance(control, ft.Text))
+    assert "Cl  1 mol atoms" in labels
+    assert "Na  1 mol atoms" in labels
+    assert result.controls[2].content.value == "2Na + Cl₂ → 2NaCl"
+    assert all(
+        "electron" not in control.value.casefold()
+        for control in result.controls[3].controls[2].content.controls
+        if isinstance(control, ft.Text)
+    )
 
 
 def test_legacy_aluminium_oxide_result_does_not_invent_ion_or_electron_details():
@@ -227,21 +222,21 @@ def test_legacy_aluminium_oxide_result_does_not_invent_ion_or_electron_details()
 
     laboratory._run_reaction_button.on_click(None)
     result = laboratory._reaction_result.content
-    assert isinstance(result, ft.Row)
-    input_summary = result.controls[0]
-    assert isinstance(input_summary, ft.Container)
+    assert isinstance(result, ft.Column)
+    input_summary = result.controls[3].controls[0]
     labels = [
         control.value
         for control in input_summary.content.controls
         if isinstance(control, ft.Text)
     ]
-    assert "Al: 1 mol atoms" in labels
-    assert "O: 1 mol atoms" in labels
-    details = result.controls[1]
-    assert isinstance(details, ft.Column)
-    assert details.controls[1].value == "4Al + 3O₂ → 2Al₂O₃"
-    assert all("electron" not in control.value.casefold()
-               for control in details.controls if isinstance(control, ft.Text))
+    assert "Al  1 mol atoms" in labels
+    assert "O  1 mol atoms" in labels
+    assert result.controls[2].content.value == "4Al + 3O₂ → 2Al₂O₃"
+    assert all(
+        "electron" not in control.value.casefold()
+        for control in result.controls[3].controls[2].content.controls
+        if isinstance(control, ft.Text)
+    )
 
 
 def test_element_builder_does_not_guess_unsupported_reactions():
