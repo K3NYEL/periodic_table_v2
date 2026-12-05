@@ -1008,6 +1008,15 @@ class Laboratory(ft.Container):
             for identity, moles in result.excess_reactants.items()
             if moles > 1e-10
         ]
+        # The report container uses 16 px horizontal padding and a 1 px border.
+        # The row also needs 48 px for four gaps and 2 px for its dividers.
+        report_content_width = max(180, self._available_card_width - 34)
+        section_width = (
+            report_content_width
+            if self._compact_layout
+            else max(150, (report_content_width - 50) / 3)
+        )
+
         analysis_items: list[ft.Control] = [
             ft.Text(f"Limiting reactant: {limiting_names}", color=ft.Colors.ON_SURFACE),
             ft.Text(
@@ -1057,14 +1066,6 @@ class Laboratory(ft.Container):
                 ]
             )
 
-        # The report container uses 16 px horizontal padding and a 1 px border.
-        # The row also needs 48 px for four gaps and 2 px for its dividers.
-        report_content_width = max(180, self._available_card_width - 34)
-        section_width = (
-            report_content_width
-            if self._compact_layout
-            else max(150, (report_content_width - 50) / 3)
-        )
         self._report_sections = [
             self._report_section(
                 "Elemental quantities",
