@@ -60,8 +60,8 @@ def test_selecting_an_element_updates_its_properties():
     assert grid._cells[8].animate_opacity is not None
 
     properties = {
-        card.content.controls[0].value: card.content.controls[1].value
-        for card in grid._property_cards
+        row.controls[0].value: row.controls[1].value
+        for row in grid._properties_panel.content.controls[3:10]
     }
     assert properties["Atomic number"] == "8"
     assert properties["Atomic weight"] == "15.999"
@@ -92,26 +92,18 @@ def test_laboratory_action_is_optional_and_uses_the_selected_atomic_number():
     assert opened_elements == [26]
 
 
-def test_properties_render_as_responsive_cards_instead_of_vertical_rows():
+def test_properties_keep_the_original_label_value_row_style():
     grid = ElementGrid()
-    grid.update = lambda: None
+    rows = grid._properties_panel.content.controls[3:]
 
-    grid._on_layout_size_change(SimpleNamespace(width=1200, height=700))
-    side_by_side_widths = {card.width for card in grid._property_cards}
-    assert len(grid._property_cards) == 7
-    assert grid._properties_grid.wrap is True
-    assert len(side_by_side_widths) == 1
-
-    grid._on_layout_size_change(SimpleNamespace(width=850, height=700))
-    stacked_widths = {card.width for card in grid._property_cards}
-    assert len(stacked_widths) == 1
-    assert next(iter(stacked_widths)) > next(iter(side_by_side_widths))
+    assert len(rows) == 7
+    assert all(isinstance(row, ft.Row) for row in rows)
     assert all(
-        card.content.controls[0].color == ft.Colors.ON_SURFACE_VARIANT
-        and card.content.controls[1].weight == ft.FontWeight.W_600
-        and card.content.controls[1].color == ft.Colors.ON_SURFACE
-        for card in grid._property_cards
+        row.alignment == ft.MainAxisAlignment.SPACE_BETWEEN
+        for row in rows
     )
+    assert grid._open_in_lab_button is None
+
 
 def test_element_card_places_atomic_weight_at_top_right_and_centers_name():
     grid = ElementGrid()
