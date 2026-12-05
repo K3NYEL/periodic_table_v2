@@ -30,7 +30,7 @@ class Chart(ft.Container):
         self._page = page
         self._on_open_in_lab = on_open_in_lab
         self._available_width = 0
-        self._reaction_cards: list[ft.GestureDetector] = []
+        self._reaction_cards: list[ft.Container] = []
         self._catalog_entry_rows: list[ft.Row] = []
         self._file_picker: ft.FilePicker | None = None
         self._export_slug: str | None = None
@@ -70,7 +70,7 @@ class Chart(ft.Container):
                 event.control.value or ""
             ),
         )
-        self._integrated_list = ft.Row(wrap=True, spacing=12, run_spacing=12)
+        self._integrated_list = ft.ResponsiveRow(spacing=12, run_spacing=12)
         self._refresh_catalog_list()
         self._refresh_integrated_catalog("")
         super().__init__(
@@ -249,8 +249,6 @@ class Chart(ft.Container):
             return
         self._available_width = width
         card_width = self._reaction_card_width()
-        for card in self._reaction_cards:
-            card.content.width = card_width
         for row in self._catalog_entry_rows:
             for card in row.controls:
                 if isinstance(card, ft.Container):
@@ -262,7 +260,7 @@ class Chart(ft.Container):
         columns = max(1, (width + 12 + 351) // 352)
         return max(180, (width - 12 * (columns - 1)) / columns)
 
-    def _reaction_card(self, reaction) -> ft.GestureDetector:
+    def _reaction_card(self, reaction) -> ft.Container:
         card = ft.Container(
             content=ft.Column(
                 controls=[
@@ -270,34 +268,51 @@ class Chart(ft.Container):
                         reaction.name,
                         weight=ft.FontWeight.W_600,
                         color=ft.Colors.ON_SURFACE,
+                        max_lines=1,
+                        overflow=ft.TextOverflow.ELLIPSIS,
                     ),
                     ft.Text(
                         reaction.equation,
                         size=16,
                         color=ft.Colors.PRIMARY,
+                        max_lines=1,
+                        overflow=ft.TextOverflow.ELLIPSIS,
                     ),
-                    ft.Text(
-                        "Integrated · internally modeled · external verification not implied",
-                        size=12,
-                        color=ft.Colors.ON_SURFACE_VARIANT,
+                    ft.Container(
+                        content=ft.Text(
+                            "Integrated",
+                            size=11,
+                            color=ft.Colors.ON_SURFACE_VARIANT,
+                        ),
+                        padding=ft.Padding.symmetric(horizontal=8, vertical=2),
+                        border=ft.Border.all(1, _CARD_BORDER),
+                        border_radius=20,
                     ),
                 ],
-                spacing=4,
+                spacing=3,
                 tight=True,
+                alignment=ft.MainAxisAlignment.CENTER,
             ),
-            width=self._reaction_card_width(),
-            padding=12,
+            height=88,
+            expand=True,
+            padding=11,
             bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
             border=ft.Border.all(1, _CARD_BORDER),
             border_radius=10,
+            tooltip=(
+                "Integrated · internally modeled · external verification not implied"
+            ),
             on_hover=self._on_reaction_card_hover,
             data=reaction.id,
         )
-        return ft.GestureDetector(
-            content=card,
-            mouse_cursor=ft.MouseCursor.CLICK,
-            on_tap=lambda _, item=reaction: self._show_reaction_details(item),
-            data=reaction.id,
+        return ft.Container(
+            col={"xs": 12, "sm": 6, "md": 4, "xl": 3},
+            content=ft.GestureDetector(
+                content=card,
+                mouse_cursor=ft.MouseCursor.CLICK,
+                on_tap=lambda _, item=reaction: self._show_reaction_details(item),
+                data=reaction.id,
+            ),
         )
 
     def _on_reaction_card_hover(self, event: ft.ControlEvent) -> None:
@@ -317,6 +332,32 @@ class Chart(ft.Container):
     def _show_reaction_details(self, reaction) -> None:
         if self._page is None:
             return
+
+        def _detail_label(value: str) -> ft.Text:
+            return ft.Text(
+                value,
+                size=12,
+                weight=ft.FontWeight.W_600,
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            )
+
+        def _detail_chips(values: list[str]) -> ft.Row:
+            return ft.Row(
+                controls=[
+                    ft.Container(
+                        content=ft.Text(value, size=14),
+                        padding=ft.Padding.symmetric(horizontal=9, vertical=5),
+                        bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
+                        border=ft.Border.all(1, _CARD_BORDER),
+                        border_radius=8,
+                    )
+                    for value in values
+                ],
+                wrap=True,
+                spacing=6,
+                run_spacing=6,
+            )
+
         reactants = [
             f"{ELEMENTS_BY_NUMBER[number].symbol} × {count}"
             for number, count in sorted(reaction.reactant_atom_counts.items())
@@ -331,23 +372,46 @@ class Chart(ft.Container):
                 ft.Text(
                     reaction.equation,
                     size=18,
-                    weight=ft.FontWeight.BOLD,
+                    weight=ft.FontWeight.W_600,
                     color=ft.Colors.PRIMARY,
                 ),
-                ft.Text("Reactants", weight=ft.FontWeight.W_600),
-                ft.Text(", ".join(reactants)),
-                ft.Text("Products", weight=ft.FontWeight.W_600),
-                ft.Text(", ".join(products)),
-                ft.Text("Conditions", weight=ft.FontWeight.W_600),
-                ft.Text(reaction.conditions or "No conditions documented."),
+                ft.Column(
+                    controls=[
+                        _detail_label("Reactants"),
+                        _detail_chips(reactants),
+                    ],
+                    spacing=3,
+                    tight=True,
+                ),
+                ft.Column(
+                    controls=[
+                        _detail_label("Products"),
+                        _detail_chips(products),
+                    ],
+                    spacing=3,
+                    tight=True,
+                ),
+                ft.Column(
+                    controls=[
+                        _detail_label("Conditions"),
+                        ft.Text(
+                            reaction.conditions or "No conditions documented.",
+                            size=14,
+                        ),
+                    ],
+                    spacing=3,
+                    tight=True,
+                ),
             ],
-            spacing=8,
+            spacing=9,
             tight=True,
-            scroll=ft.ScrollMode.AUTO,
         )
+        page_width = getattr(self._page, "width", None) or 440
+        dialog_width = min(400, max(220, page_width - 48))
         actions: list[ft.Control] = [
             ft.TextButton(
                 content="Close",
+                height=40,
                 on_click=lambda _: self._page.pop_dialog(),
             )
         ]
@@ -356,6 +420,7 @@ class Chart(ft.Container):
                 ft.OutlinedButton(
                     content="Open in Laboratory",
                     icon=ft.Icons.SCIENCE_ROUNDED,
+                    height=40,
                     on_click=lambda _, reaction_id=reaction.id: self._on_open_in_lab(
                         reaction_id
                     ),
@@ -365,9 +430,14 @@ class Chart(ft.Container):
             ft.AlertDialog(
                 modal=True,
                 title=ft.Text(reaction.name),
-                content=details,
+                content=ft.Container(
+                    width=dialog_width,
+                    content=details,
+                ),
+                content_padding=20,
                 actions=actions,
                 actions_alignment=ft.MainAxisAlignment.END,
+                actions_padding=16,
             )
         )
 
@@ -384,9 +454,6 @@ class Chart(ft.Container):
         self._integrated_list.controls = self._reaction_cards or [
             ft.Text("No integrated models match this search.")
         ]
-        self._integrated_list.wrap = True
-        self._integrated_list.spacing = 12
-        self._integrated_list.run_spacing = 12
 
     def _refresh_catalog_list(self) -> None:
         controls: list[ft.Control] = []
