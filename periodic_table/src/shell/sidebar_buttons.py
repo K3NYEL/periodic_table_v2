@@ -2,7 +2,7 @@ from collections.abc import Callable
 
 import flet as ft
 
-ACCENT = ft.Colors.BLUE
+ACCENT = ft.Colors.PRIMARY
 _BUTTON_HEIGHT = 48
 
 class SidebarButtons(ft.Column):
@@ -36,7 +36,8 @@ class SidebarButtons(ft.Column):
                 ft.Icons.CALCULATE,
                 "/calculator",
                 on_navigate,
-            ),            ft.Container(expand=True),
+            ),
+            ft.Container(expand=True),
             ft.Divider(height=1, thickness=1),
             ft.Container(height=4),
             self._create_button("Settings", ft.Icons.SETTINGS_ROUNDED, "/settings", on_navigate),
