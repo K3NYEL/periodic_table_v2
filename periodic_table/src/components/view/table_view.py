@@ -6,8 +6,15 @@ from components.sub_navbar import SubNavbar
 
 
 class Table(ft.Container):
-    def __init__(self, properties_expanded: bool = True):
-        self.element = ElementGrid(properties_expanded)
+    def __init__(
+        self,
+        properties_expanded: bool = True,
+        on_open_in_lab=None,
+    ):
+        self.element = ElementGrid(
+            properties_expanded,
+            on_open_in_lab=on_open_in_lab,
+        )
         self.navbar = Navbar(
             self.element.set_query,
             self.element.toggle_properties,
