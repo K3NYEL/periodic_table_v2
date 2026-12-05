@@ -1,5 +1,7 @@
 import logging
 
+_ENTRY_ANIMATION_MS = 140
+
 import flet as ft
 
 from pages.home.view import Home
@@ -49,7 +51,28 @@ def _app(page: ft.Page):
         if route == "/":
             return Home(page.navigate)
         if route == "/table":
-            return Table(properties_expanded, on_open_in_lab=_open_element_in_lab)
+            initial_width = max(0, float(page.width or 0) - float(sidebar.width or 250) - 40)
+            table = Table(
+                properties_expanded,
+                on_open_in_lab=_open_element_in_lab,
+                initial_width=initial_width,
+            )
+            if _ENTRY_ANIMATION_MS <= 0:
+                return table
+            entry = ft.Container(
+                content=table,
+                expand=True,
+                opacity=0,
+                animate_opacity=ft.Animation(_ENTRY_ANIMATION_MS, ft.AnimationCurve.EASE_OUT),
+            )
+
+            def _reveal_table(_event=None):
+                if entry.opacity == 0:
+                    entry.opacity = 1
+                    entry.update()
+
+            entry.on_mount = _reveal_table
+            return entry
         if route == "/laboratory":
             initial_element = pending_laboratory_element
             initial_reaction_id = pending_laboratory_reaction_id

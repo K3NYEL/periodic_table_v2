@@ -12,10 +12,12 @@ class Table(ft.Container):
         self,
         properties_expanded: bool = True,
         on_open_in_lab: Callable[[int], None] | None = None,
+        initial_width: float = 0,
     ):
         self.element = ElementGrid(
             properties_expanded,
             on_open_in_lab=on_open_in_lab,
+            initial_width=initial_width,
         )
         self.navbar = Navbar(
             self.element.set_query,

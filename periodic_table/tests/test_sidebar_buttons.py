@@ -4,7 +4,7 @@ import flet as ft
 
 from shell.sidebar import Sidebar
 from shell.sidebar_buttons import SidebarButtons
-from components.view.chart_view import Chart
+from pages.catalog.view import Chart
 from pages.home.view import Home
 from pages.settings.view import Settings
 from pages.table.view import Table

@@ -501,7 +501,6 @@ class ElementGrid(ft.Container):
         for cell_number in {previous_number, number} - {None}:
             cell = self._cells[cell_number]
             is_selected = cell_number == number
-            cell.scale = 1.025 if is_selected else 1
             cell.border = ft.Border.all(
                 2 if is_selected else 1,
                 ft.Colors.BLUE if is_selected else ft.Colors.BLACK_12,
