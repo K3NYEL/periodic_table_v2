@@ -31,10 +31,10 @@ STATE_COLORS_DARK = {
     "Unknown": "#858B91",
 }
 STATE_COLORS_LIGHT = {
-    "Solid": "#6B7280",
-    "Liquid": "#1D6FD8",
-    "Gas": "#D93025",
-    "Unknown": "#858B91",
+    "Solid": "#4B5563",
+    "Liquid": "#164E8A",
+    "Gas": "#A61B1B",
+    "Unknown": "#374151",
 }
 
 # Backwards-compatible public name used by existing views.
