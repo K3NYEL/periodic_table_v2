@@ -4,8 +4,6 @@ import flet as ft
 
 
 class Navbar(ft.Container):
-    _SEARCH_FIELD_WIDTH = 300
-
     def __init__(
         self,
         on_search: Callable[[str], None],
@@ -17,7 +15,7 @@ class Navbar(ft.Container):
         self.search_field = ft.TextField(
             hint_text="Name, symbol, #, group:8, period:4, block:d",
             prefix_icon=ft.Icons.SEARCH,
-            width=self._SEARCH_FIELD_WIDTH,
+            expand=1,
             dense=True,
             on_change=lambda event: on_search(event.control.value or ""),
             border={
@@ -47,21 +45,13 @@ class Navbar(ft.Container):
         super().__init__(
             content=ft.Row(
                 controls=[
-                    ft.Container(
-                        content=self.search_field,
-                        width=self._SEARCH_FIELD_WIDTH,
-                        alignment=ft.Alignment.CENTER,
-                    ),
-                    ft.Container(
-                        content=self.properties_button,
-                        alignment=ft.Alignment.CENTER_RIGHT,
-                    ),
+                    self.search_field,
+                    self.properties_button,
                 ],
-                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                alignment=ft.MainAxisAlignment.START,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 expand=True,
-                wrap=True,
-                spacing=0,
+                spacing=12,
             ),
             min_height=75,
             padding=ft.Padding.symmetric(horizontal=10, vertical=14),
