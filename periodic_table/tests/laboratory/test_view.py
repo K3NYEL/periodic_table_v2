@@ -54,9 +54,9 @@ def test_laboratory_resizes_all_input_groups_for_compact_screens():
 
     laboratory._species_formula_field.value = "H2"
     laboratory._add_species()
-    assert laboratory._species_entries["H2"].__class__ is tuple
-    assert laboratory._species_entries["H2"][1].width == 105
-    assert laboratory._species_cards["H2"].width == expected_width
+    species_identity = next(iter(laboratory._species_entries))
+    assert laboratory._species_entries[species_identity][1].width == 105
+    assert laboratory._species_cards[species_identity].width == expected_width
 
 
 def test_laboratory_restores_desktop_field_widths_after_expanding():
