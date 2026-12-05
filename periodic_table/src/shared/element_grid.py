@@ -3,7 +3,13 @@ from collections.abc import Callable
 import flet as ft
 
 from domain.elements import ELEMENTS_BY_NUMBER, ElementInfo, _PERIOD_LAYOUT
-from shared.element_categories import category_color, state_color
+from shared.element_categories import (
+    CELL_NAME_TEXT_DARK,
+    CELL_NUMBER_TEXT_DARK,
+    CELL_TEXT_LIGHT,
+    category_color,
+    state_color,
+)
 
 
 
@@ -78,8 +84,8 @@ class ElementGrid(ft.Container):
             self._cell_spacing,
             self._font_scale,
         ) = self._calculate_geometry(self._available_width, side_by_side)
-        self._number_style = ft.TextStyle(size=max(6, round(9 * self._font_scale)), color=("#CBD5E1" if self._is_dark else "#1F2937"))
-        self._name_style = ft.TextStyle(size=max(7, round(10 * self._font_scale)), color=("#D1D5DB" if self._is_dark else "#1F2937"))
+        self._number_style = ft.TextStyle(size=max(6, round(9 * self._font_scale)), color=(CELL_NUMBER_TEXT_DARK if self._is_dark else CELL_TEXT_LIGHT))
+        self._name_style = ft.TextStyle(size=max(7, round(10 * self._font_scale)), color=(CELL_NAME_TEXT_DARK if self._is_dark else CELL_TEXT_LIGHT))
         self._symbol_styles = {
             phase: ft.TextStyle(size=max(14, round(20 * self._font_scale)), weight=ft.FontWeight.BOLD, color=color)
             for phase in ("Solid", "Liquid", "Gas", "Unknown")
@@ -268,8 +274,8 @@ class ElementGrid(ft.Container):
         if self._is_dark == is_dark:
             return
         self._is_dark = is_dark
-        number_color = "#CBD5E1" if is_dark else "#1F2937"
-        name_color = "#D1D5DB" if is_dark else "#1F2937"
+        number_color = CELL_NUMBER_TEXT_DARK if is_dark else CELL_TEXT_LIGHT
+        name_color = CELL_NAME_TEXT_DARK if is_dark else CELL_TEXT_LIGHT
         self._number_style = ft.TextStyle(
             size=self._number_style.size,
             color=number_color,
