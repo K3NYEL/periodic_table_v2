@@ -44,3 +44,6 @@ jobs:
 
       - name: Run complete test suite
         run: uv run pytest -q
+
+      - name: Run performance smoke benchmark
+        run: uv run python tests/benchmarks/benchmark_interactions.py
