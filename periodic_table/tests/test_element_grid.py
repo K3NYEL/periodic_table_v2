@@ -98,10 +98,13 @@ def test_property_rows_right_align_values_and_keep_summary_as_a_block():
 
     panel_controls = grid._properties_panel.content.controls
     assert panel_controls[0].value == "Properties"
-    assert isinstance(panel_controls[2], ft.Row)
-    assert panel_controls[2].controls[1].controls[0] is grid._property_name
-    assert panel_controls[2].controls[1].controls[1] is grid._property_category
-    assert panel_controls[3] is grid._properties_scroll_content
+    identity_header = panel_controls[1]
+    assert identity_header is grid._properties_identity_header
+    assert isinstance(identity_header.controls[0], ft.Row)
+    assert identity_header.controls[0].controls[1].controls[0] is grid._property_name
+    assert identity_header.controls[0].controls[1].controls[1] is grid._property_category
+    assert isinstance(identity_header.controls[1], ft.Divider)
+    assert panel_controls[2] is grid._properties_scroll_content
 
     for label in ("Atomic number", "Melting point", "Electron configuration"):
         value_text = grid._property_value_texts[label]
@@ -131,9 +134,9 @@ def test_property_rows_right_align_values_and_keep_summary_as_a_block():
     assert grid._properties_panel.content.scroll is None
     panel_controls = grid._properties_panel.content.controls
     assert panel_controls[0].value == "Properties"
-    assert isinstance(panel_controls[2], ft.Row)
-    assert panel_controls[3] is grid._properties_scroll_content
-    assert grid._properties_scroll_content.controls[0] is not panel_controls[0]
+    assert panel_controls[1] is grid._properties_identity_header
+    assert isinstance(panel_controls[1].controls[1], ft.Divider)
+    assert panel_controls[2] is grid._properties_scroll_content
     assert grid._properties_scroll_content.scroll == ft.ScrollMode.AUTO
     assert len(grid._property_value_texts) >= 25
     assert grid._open_in_lab_button is None
