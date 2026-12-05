@@ -70,10 +70,18 @@ def test_selecting_an_element_updates_its_properties():
     grid._cells[6].on_hover(SimpleNamespace(data="true"))
     assert grid._cells[6].border.left.width == 2
     assert grid._cells[6].border.left.color == ft.Colors.BLUE
+    assert grid._cells[8].border.left.width == 2
+    assert grid._cells[8].border.left.color == ft.Colors.BLUE
 
     grid._cells[6].on_hover(SimpleNamespace(data="false"))
     assert grid._cells[6].border.left.width == 1
-    assert grid._cells[6].border.left.color == ft.Colors.BLACK_12
+    assert grid._cells[6].border.left.color == "#52525B"
+    assert grid._cells[8].border.left.width == 2
+    assert grid._cells[8].border.left.color == ft.Colors.BLUE
+
+    grid._cells[8].on_hover(SimpleNamespace(data="false"))
+    assert grid._cells[8].border.left.width == 2
+    assert grid._cells[8].border.left.color == ft.Colors.BLUE
 
     assert grid._property_value_texts["Atomic number"].value == "8"
     assert grid._property_value_texts["Atomic weight"].value == "15.999"
