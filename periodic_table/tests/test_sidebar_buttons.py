@@ -220,9 +220,9 @@ def test_integrated_reaction_dialog_loads_reactants_into_laboratory_once():
     assert isinstance(chart, Chart)
 
     reaction_card = next(
-        card
+        card.content
         for card in chart._integrated_list.controls
-        if card.data == "water-synthesis"
+        if card.content.content.data == "water-synthesis"
     )
     reaction_card.on_tap(None)
     assert page.dialog is not None
