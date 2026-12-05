@@ -5,6 +5,7 @@ import flet as ft
 import pytest
 
 from components.view.chart_view import Chart
+from laboratory.reaction_catalog import KNOWN_REACTIONS
 from laboratory.reference_catalogs import (
     ReferenceCatalog,
     delete_catalog,
@@ -152,6 +153,105 @@ def test_chart_route_uses_catalog_page(monkeypatch, tmp_path):
 
     assert isinstance(main_content.content, Chart)
     assert main_content.content.content.controls[0].content.value == "Catalog"
+
+
+
+def test_integrated_reactions_render_in_a_wrapping_grid_and_search_by_name_or_equation():
+    chart = Chart()
+
+    assert isinstance(chart._integrated_list, ft.Row)
+    assert chart._integrated_list.wrap is True
+    assert len(chart._integrated_list.controls) == len(KNOWN_REACTIONS)
+    assert all(
+        isinstance(card, ft.Container)
+        for card in chart._integrated_list.controls
+    )
+    assert chart._integrated_list.controls[0].width == 320
+
+    chart._refresh_integrated_catalog("water")
+    assert len(chart._integrated_list.controls) == 1
+    assert chart._integrated_list.controls[0].data == "water-synthesis"
+
+    chart._refresh_integrated_catalog("2H₂ + O₂")
+    assert len(chart._integrated_list.controls) == 1
+    assert chart._integrated_list.controls[0].data == "water-synthesis"
+
+    chart._refresh_integrated_catalog("no-such-reaction")
+    assert len(chart._integrated_list.controls) == 1
+    assert isinstance(chart._integrated_list.controls[0], ft.Text)
+    assert chart._integrated_list.controls[0].value == (
+        "No integrated models match this search."
+    )
+
+
+def test_integrated_reaction_card_opens_details_and_offers_optional_lab_action():
+    class FakePage:
+        def __init__(self):
+            self.services = []
+            self.dialog = None
+
+        def show_dialog(self, dialog):
+            self.dialog = dialog
+
+        def pop_dialog(self):
+            self.dialog = None
+
+    page = FakePage()
+    opened_reactions = []
+    chart = Chart(page, on_open_in_lab=opened_reactions.append)
+    card = next(
+        item
+        for item in chart._integrated_list.controls
+        if item.data == "water-synthesis"
+    )
+
+    card.on_click(None)
+
+    dialog = page.dialog
+    assert isinstance(dialog, ft.AlertDialog)
+    assert dialog.title.value == "Water synthesis"
+    detail_text = [
+        control.value
+        for control in dialog.content.controls
+        if isinstance(control, ft.Text)
+    ]
+    assert "2H₂ + O₂ → 2H₂O" in detail_text
+    assert "H × 4, O × 2" in detail_text
+    assert "2 × H₂O" in detail_text
+    assert "Requires ignition" in detail_text[-1]
+    assert len(dialog.actions) == 2
+    assert dialog.actions[1].content == "Open in Laboratory"
+    dialog.actions[1].on_click(None)
+    assert opened_reactions == ["water-synthesis"]
+
+    page_without_callback = FakePage()
+    read_only_chart = Chart(page_without_callback)
+    card = read_only_chart._integrated_list.controls[0]
+    card.on_click(None)
+    assert len(page_without_callback.dialog.actions) == 1
+    assert page_without_callback.dialog.actions[0].content == "Close"
+
+
+def test_user_reference_catalog_entries_wrap_and_never_offer_laboratory_action(
+    monkeypatch, tmp_path
+):
+    _use_temp_home(monkeypatch, tmp_path)
+    import_catalog_data(_sample_payload())
+    chart = Chart()
+
+    assert len(chart._catalog_entry_rows) == 1
+    entry_row = chart._catalog_entry_rows[0]
+    assert isinstance(entry_row, ft.Row)
+    assert entry_row.wrap is True
+    assert len(entry_row.controls) == 1
+    entry_card = entry_row.controls[0]
+    assert isinstance(entry_card, ft.Container)
+    assert not hasattr(entry_card, "on_open_in_lab")
+    assert not any(
+        isinstance(control, (ft.Button, ft.OutlinedButton))
+        and control.content == "Open in Laboratory"
+        for control in entry_card.content.controls
+    )
 
 
 def test_file_picker_service_is_registered_for_chart_route(monkeypatch, tmp_path):
