@@ -576,7 +576,7 @@ class ElementGrid(ft.Container):
 
     def _update_properties_content(self, element: ElementInfo) -> None:
         self._property_symbol.value = element.symbol
-        self._property_symbol.color = PHASE_COLORS[element.phase]
+        self._property_symbol.color = state_color(element.phase, self._is_dark)
         self._property_name.value = element.name
         self._property_category.value = element.category
         self._property_identity_badge.bgcolor = category_color(element.category, self._is_dark)
@@ -788,7 +788,7 @@ class ElementGrid(ft.Container):
         return self._properties_expanded
 
     def set_category(self, category: str | None) -> None:
-        if category is not None and category not in self._elements[next(iter(self._elements))].properties.get("_categories", ()) and category not in {element.category for element in self._elements.values()}:
+        if category is not None and category not in {element.category for element in self._elements.values()}:
             raise ValueError(f"Unknown element category: {category}")
         self._category_filter = category
         self._refresh_filters()
