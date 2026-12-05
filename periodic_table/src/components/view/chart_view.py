@@ -20,7 +20,13 @@ _CARD_BORDER = ft.Colors.OUTLINE_VARIANT
 class Chart(ft.Container):
     """Browse integrated educational models and manage reference-only catalogs."""
 
-    def __init__(self):
+    def __init__(self, page: ft.Page | None = None):
+        self._page = page
+        self._file_picker: ft.FilePicker | None = None
+        self._export_slug: str | None = None
+        if page is not None:
+            self._file_picker = ft.FilePicker(on_result=self._on_file_picker_result)
+            page.services.append(self._file_picker)
         self._catalogs = load_catalogs()
         self._catalog_list = ft.Column(spacing=10)
         self._import_json = ft.TextField(
@@ -127,6 +133,7 @@ class Chart(ft.Container):
             [
                 self._catalog_list,
                 ft.Divider(height=1),
+                *self._file_import_controls(),
                 self._import_json,
                 ft.Row(
                     controls=[
@@ -145,9 +152,85 @@ class Chart(ft.Container):
                     spacing=8,
                 ),
                 self._export_json,
+                *self._file_export_controls(),
                 self._status,
             ],
         )
+
+    def _file_import_controls(self) -> list[ft.Control]:
+        if self._file_picker is None:
+            return []
+        return [
+            ft.OutlinedButton(
+                content="Choose JSON file",
+                icon=ft.Icons.UPLOAD_FILE,
+                action=ft.PickFiles(
+                    self._file_picker,
+                    allow_multiple=False,
+                    with_data=True,
+                    file_type=ft.FilePickerFileType.CUSTOM,
+                    allowed_extensions=["json"],
+                ),
+            )
+        ]
+
+    def _file_export_controls(self) -> list[ft.Control]:
+        if self._file_picker is None:
+            return []
+        return [
+            ft.OutlinedButton(
+                content="Save export as .json",
+                icon=ft.Icons.DOWNLOAD,
+                on_click=self._save_export_file,
+            )
+        ]
+
+    def _on_file_picker_result(self, event: ft.FilePickerResultEvent) -> None:
+        if not event.files:
+            self._status.value = "No file selected."
+            self.update()
+            return
+        selected = event.files[0]
+        if selected.size > 256_000:
+            self._status.value = "Import failed: catalog exceeds the 256,000-byte limit."
+            self._status.color = ft.Colors.ERROR
+            self.update()
+            return
+        try:
+            if selected.bytes is None:
+                raise ValueError("The selected file could not be read.")
+            data = json.loads(selected.bytes.decode("utf-8"))
+            catalog = import_catalog_data(data)
+        except (UnicodeError, json.JSONDecodeError, TypeError, ValueError) as error:
+            self._status.value = f"Import failed: {error}"
+            self._status.color = ft.Colors.ERROR
+            self.update()
+            return
+        self._catalogs = load_catalogs()
+        self._refresh_catalog_list()
+        self._status.value = f"Imported {catalog.name}. Entries remain reference-only."
+        self._status.color = ft.Colors.ON_SURFACE_VARIANT
+        self.update()
+
+    async def _save_export_file(self, _event) -> None:
+        if self._file_picker is None or self._export_slug is None:
+            self._status.value = "Choose Export JSON before saving a file."
+            self.update()
+            return
+        try:
+            payload = export_catalog_data(self._export_slug).encode("utf-8")
+            await self._file_picker.save_file(
+                file_name=f"{self._export_slug}.json",
+                file_type=ft.FilePickerFileType.CUSTOM,
+                allowed_extensions=["json"],
+                src_bytes=payload,
+            )
+            self._status.value = "JSON export prepared."
+            self._status.color = ft.Colors.ON_SURFACE_VARIANT
+        except (OSError, ValueError, json.JSONDecodeError) as error:
+            self._status.value = f"Export failed: {error}"
+            self._status.color = ft.Colors.ERROR
+        self.update()
 
     def _refresh_integrated_catalog(self, query: str) -> None:
         needle = query.strip().casefold()
@@ -385,6 +468,7 @@ class Chart(ft.Container):
 
     def _export_catalog(self, slug: str) -> None:
         try:
+            self._export_slug = slug
             self._export_json.value = export_catalog_data(slug)
             self._export_json.visible = True
             self._status.value = "JSON export prepared below. Copy its contents to save it."
