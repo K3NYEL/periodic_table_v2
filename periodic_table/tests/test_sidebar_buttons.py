@@ -144,6 +144,49 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     assert table.navbar.properties_button.content == "Hide properties"
 
 
+
+def test_opening_selected_element_in_laboratory_is_a_one_time_handoff():
+    class FakePage:
+        def __init__(self):
+            self.route = "/"
+            self.views = []
+            self.title = ""
+            self.padding = 0
+            self.on_route_change = None
+
+        def navigate(self, route):
+            self.route = route
+            self.on_route_change(SimpleNamespace(route=route))
+
+        def update(self):
+            pass
+
+    page = FakePage()
+    _app(page)
+    page.navigate("/table")
+
+    view = page.views[0]
+    sidebar = view.controls[0].controls[0]
+    main_content = view.controls[0].controls[1]
+    table = main_content.content
+    assert isinstance(table, Table)
+
+    table.element._cells[8].on_click(None)
+    assert table.element._properties_panel.content.controls[1].controls[1].controls[0].value == "Oxygen"
+    table.element._open_in_lab_button.on_click(None)
+
+    laboratory = main_content.content
+    assert isinstance(laboratory, Laboratory)
+    assert laboratory._selected_element_numbers == [8]
+    assert page.route == "/laboratory"
+    assert sidebar._navigation_buttons._indicators["/laboratory"].bgcolor == ft.Colors.BLUE
+
+    page.navigate("/laboratory")
+    reopened_laboratory = main_content.content
+    assert isinstance(reopened_laboratory, Laboratory)
+    assert reopened_laboratory._selected_element_numbers == []
+
+
 def test_route_change_callback_accepts_flet_route_event():
     class FakePage:
         def __init__(self):
@@ -166,9 +209,6 @@ def test_route_change_callback_accepts_flet_route_event():
 
     main_content = page.views[0].controls[0].controls[1]
     assert page.views[0].route == "/laboratory"
-<<<<<<< HEAD
-    assert isinstance(main_content.content, Laboratory)
-=======
     assert isinstance(main_content.content, Laboratory)
 
 
@@ -195,4 +235,4 @@ def test_chart_route_uses_the_catalog_page():
     main_content = page.views[0].controls[0].controls[1]
     assert isinstance(main_content.content, Chart)
     assert main_content.content.content.controls[0].content.value == "Catalog"
->>>>>>> refs/remotes/optimization_plan/optimization_plan
+
