@@ -47,6 +47,21 @@ def test_category_and_search_filters_combine():
     assert grid._properties_status.visible is True
 
 
+def test_search_selects_first_matching_element_when_current_selection_is_outside_results():
+    grid = ElementGrid()
+    grid.update = lambda: None
+
+    assert grid._selected_number == 1
+    grid.set_query("argon")
+
+    assert grid._matching_numbers == {18}
+    assert grid._selected_number == 18
+    assert grid._properties_panel.visible is True
+    assert grid._properties_status.visible is False
+    assert grid._property_value_texts["Atomic number"].value == "18"
+    assert grid._property_name.value == "Argon"
+
+
 def test_selecting_an_element_updates_its_properties():
     grid = ElementGrid()
     grid.update = lambda: None
