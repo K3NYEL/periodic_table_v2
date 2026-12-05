@@ -275,3 +275,20 @@ def test_laboratory_rejects_invalid_condition_input():
 
     with pytest.raises(ValueError, match="Temperature must be numeric"):
         laboratory._read_condition_observation()
+
+
+def test_laboratory_reuses_existing_species_and_element_cards():
+    laboratory = Laboratory()
+    laboratory.update = lambda: None
+
+    _add_element(laboratory, 8)
+    first_element_card = laboratory._selected_elements_row.controls[0]
+    laboratory._refresh_element_lab()
+    assert laboratory._selected_elements_row.controls[0] is first_element_card
+
+    laboratory._species_formula_field.value = "H2"
+    laboratory._add_species()
+    first_species_card = laboratory._species_row.controls[0]
+    laboratory._species_formula_field.value = "O2"
+    laboratory._add_species()
+    assert laboratory._species_row.controls[0] is first_species_card
