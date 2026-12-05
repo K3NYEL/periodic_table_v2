@@ -128,6 +128,12 @@ class Laboratory(ft.Container):
                 else max(200, available_width - balance_width - 56)
             )
             resize(self._species_details_column, left_width)
+        if self._species_balance_panel is not None:
+            self._species_balance_panel.border = (
+                None
+                if compact
+                else ft.Border(left=ft.BorderSide(1, _CARD_BORDER))
+            )
         section_width = self._report_section_width()
         for index, section in enumerate(self._report_sections):
             resize(section, section_width)
