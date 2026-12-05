@@ -35,8 +35,13 @@ _REACTION_API = ReactionAPI(
 
 
 class Laboratory(ft.Container):
-    def __init__(self):
+    def __init__(self, initial_element: int | None = None):
         self._selected_element_numbers: list[int] = []
+        if initial_element is not None:
+            if initial_element not in ELEMENTS_BY_NUMBER:
+                raise ValueError(f"Unknown element number: {initial_element}")
+            if initial_element not in self._selected_element_numbers:
+                self._selected_element_numbers.append(initial_element)
         self._pending_element_number: int | None = None
         self._amount_fields: dict[int, ft.TextField] = {}
         self._element_cards: dict[int, ft.Container] = {}
@@ -50,7 +55,12 @@ class Laboratory(ft.Container):
         self._selected_elements_row: ft.Row
         self._element_count = ft.Text("0 elements added")
         self._element_lab_status = ft.Text(
-            "Add two or more elements. Amounts are measured in moles of atoms.",
+            (
+                "Element loaded from the periodic table. Add another element "
+                "to build a mixture."
+                if initial_element is not None
+                else "Add two or more elements. Amounts are measured in moles of atoms."
+            ),
             color=ft.Colors.ON_SURFACE_VARIANT,
         )
         self._reaction_result = ft.Container(
