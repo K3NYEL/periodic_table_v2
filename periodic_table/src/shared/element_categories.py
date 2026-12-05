@@ -41,6 +41,10 @@ STATE_COLORS_LIGHT = {
 PHASE_COLORS = STATE_COLORS_DARK
 PHASES = ("Solid", "Liquid", "Gas", "Unknown")
 
+CELL_NUMBER_TEXT_DARK = "#CBD5E1"
+CELL_NAME_TEXT_DARK = "#D1D5DB"
+CELL_TEXT_LIGHT = "#1F2937"
+
 def category_color(category: str, is_dark: bool) -> str:
     palette = CATEGORY_COLORS if is_dark else CATEGORY_COLORS_LIGHT
     return palette[category]
