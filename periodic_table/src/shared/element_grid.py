@@ -178,55 +178,34 @@ class ElementGrid(ft.Container):
         )
 
     def _create_element_cell(self, element: ElementInfo) -> ft.Container:
-        number_text = ft.Text(
-            str(element.number),
-            size=9,
-            color="#CBD5E1",
-            text_align=ft.TextAlign.LEFT,
-        )
-        weight_text = ft.Text(
-            element.weight,
-            size=8,
-            color="#CBD5E1",
-            text_align=ft.TextAlign.RIGHT,
-        )
-        atomic_details = ft.Row(
-            controls=[number_text, weight_text],
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=0,
+        cell_text = ft.Text(
+            spans=[
+                ft.TextSpan(
+                    text=f"{element.number}\\n",
+                    style=ft.TextStyle(size=9, color="#CBD5E1"),
+                ),
+                ft.TextSpan(
+                    text=f"{element.symbol}\\n",
+                    style=ft.TextStyle(
+                        size=20,
+                        weight=ft.FontWeight.BOLD,
+                        color=PHASE_COLORS[element.phase],
+                    ),
+                ),
+                ft.TextSpan(
+                    text=element.name,
+                    style=ft.TextStyle(size=10, color="#D1D5DB"),
+                ),
+            ],
             width=_CELL_WIDTH - 8,
-        )
-        self._cell_header_rows.append(atomic_details)
-        symbol_text = ft.Text(
-            element.symbol,
-            size=20,
-            weight=ft.FontWeight.BOLD,
-            color=PHASE_COLORS[element.phase],
-            width=_CELL_WIDTH - 8,
+            max_lines=3,
             text_align=ft.TextAlign.CENTER,
-        )
-        name_text = ft.Text(
-            element.name,
-            size=10,
-            color="#D1D5DB",
-            width=_CELL_WIDTH - 8,
-            max_lines=1,
             overflow=ft.TextOverflow.ELLIPSIS,
-            text_align=ft.TextAlign.CENTER,
         )
         cell = ft.Container(
-            content=ft.Column(
-                controls=[atomic_details, symbol_text, name_text],
-                spacing=0,
-                alignment=ft.MainAxisAlignment.CENTER,
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            ),
+            content=cell_text,
             width=_CELL_WIDTH,
             height=_CELL_HEIGHT,
-            scale=1.025 if element.number == self._selected_number else 1,
-            animate_scale=_CELL_ANIMATION,
-            animate_opacity=_CELL_ANIMATION,
             padding=4,
             bgcolor=CATEGORY_COLORS[element.category],
             border=ft.Border.all(
@@ -243,12 +222,7 @@ class ElementGrid(ft.Container):
             data=element.number,
         )
         self._cells[element.number] = cell
-        self._cell_texts[element.number] = (
-            number_text,
-            symbol_text,
-            name_text,
-            weight_text,
-        )
+        self._cell_texts[element.number] = cell_text
         self._sized_cells.append(cell)
         return cell
 
