@@ -69,7 +69,7 @@ def test_selecting_an_element_updates_its_properties():
 
     grid._cells[6].on_hover(SimpleNamespace(data="true"))
     assert grid._cells[6].border.left.width == 2
-    assert grid._cells[6].border.left.color == ft.Colors.WHITE
+    assert grid._cells[6].border.left.color == ft.Colors.BLUE
 
     grid._cells[6].on_hover(SimpleNamespace(data="false"))
     assert grid._cells[6].border.left.width == 1
