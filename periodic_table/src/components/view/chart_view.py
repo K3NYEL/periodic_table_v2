@@ -6,7 +6,6 @@ import flet as ft
 
 from laboratory.reaction_catalog import KNOWN_REACTIONS
 from laboratory.reference_catalogs import (
-    ReferenceCatalog,
     delete_catalog,
     export_catalog_data,
     import_catalog_data,
