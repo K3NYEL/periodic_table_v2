@@ -297,6 +297,10 @@ class ElementGrid(ft.Container):
         self._properties_expanded = properties_expanded
         self._available_width = 0
         self._layout_state = (False, properties_expanded)
+        self._resize_signature = None
+        self._cell_filter_state: dict[int, tuple[float, bool, bool]] = {}
+        self._last_search_duration_ms = 0.0
+        self._last_selection_duration_ms = 0.0
         self._properties_panel = ft.Container(
             content=self._properties_content(
                 self._elements[initial_selection or 1]
