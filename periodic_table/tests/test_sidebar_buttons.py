@@ -34,18 +34,16 @@ def test_sidebar_buttons_navigate_to_their_routes():
     ]
 
 
-def test_navigation_buttons_scale_softly_when_the_active_route_changes():
+def test_navigation_buttons_mark_only_the_active_route():
     sidebar_buttons = SidebarButtons(lambda _: None)
-    home_button = sidebar_buttons._buttons["/"]
-    table_button = sidebar_buttons._buttons["/table"]
+    indicators = sidebar_buttons._indicators
 
-    assert home_button.animate_scale is not None
-    assert home_button.scale == 1.02
-    assert table_button.scale == 1
+    assert indicators["/"].bgcolor == ft.Colors.BLUE
+    assert indicators["/table"].bgcolor == ft.Colors.TRANSPARENT
 
     sidebar_buttons.set_active_route("/table")
-    assert home_button.scale == 1
-    assert table_button.scale == 1.02
+    assert indicators["/"].bgcolor == ft.Colors.TRANSPARENT
+    assert indicators["/table"].bgcolor == ft.Colors.BLUE
 
 
 def test_sidebar_width_changes_use_a_soft_size_transition():
@@ -54,9 +52,17 @@ def test_sidebar_width_changes_use_a_soft_size_transition():
 
     assert sidebar.animate_size is not None
     sidebar.toggle_sidebar()
-    assert sidebar.width == 60
+    assert sidebar.width == 72
+    assert sidebar._sidebar_buttons.visible
+    assert not sidebar._navigation_buttons._button_content["/"][1].visible
+    assert sidebar._navigation_buttons._buttons["/"].tooltip == "Home"
     sidebar.toggle_sidebar()
     assert sidebar.width == 250
+    # los textos esperan a que termine la animacion
+    assert not sidebar._navigation_buttons._button_content["/"][1].visible
+    sidebar._on_animation_end()
+    assert sidebar._navigation_buttons._button_content["/"][1].visible
+    assert sidebar._navigation_buttons._buttons["/"].tooltip is None
 
 
 def test_home_and_table_routes_show_separate_content_without_replacing_view():
@@ -90,10 +96,7 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     navigation_buttons = sidebar._navigation_buttons
 
     assert isinstance(main_content.content, Home)
-    assert (
-        navigation_buttons._buttons["/"].style.side[ft.ControlState.DEFAULT].color
-        == ft.Colors.BLUE
-    )
+    assert navigation_buttons._indicators["/"].bgcolor == ft.Colors.BLUE
 
     table_button = sidebar._sidebar_buttons.content.controls[1]
     table_button.on_click(None)
@@ -101,25 +104,8 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     assert page.views[0] is original_view
     assert page.views[0].route == "/table"
     assert isinstance(main_content.content, Table)
-    assert (
-        navigation_buttons._buttons["/table"]
-        .style.side[ft.ControlState.DEFAULT]
-        .color
-        == ft.Colors.BLUE
-    )
-    assert (
-        navigation_buttons._buttons["/"]
-        .style.side[ft.ControlState.DEFAULT]
-        .color
-        == ft.Colors.TRANSPARENT
-    )
-    assert (
-        navigation_buttons._buttons["/table"]
-        .style.bgcolor[ft.ControlState.DEFAULT]
-        == navigation_buttons._buttons["/"]
-        .style.bgcolor[ft.ControlState.DEFAULT]
-    )
-
+    assert navigation_buttons._indicators["/table"].bgcolor == ft.Colors.BLUE
+    assert navigation_buttons._indicators["/"].bgcolor == ft.Colors.TRANSPARENT
     page.navigate("/laboratory")
     assert isinstance(main_content.content, Laboratory)
     assert page.views[0].route == "/laboratory"

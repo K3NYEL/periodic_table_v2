@@ -21,6 +21,8 @@ class Sidebar(ft.Container):
 
         self.width = 250
         self.padding = 10
+        self.clip_behavior = ft.ClipBehavior.HARD_EDGE
+        self.on_animation_end = self._on_animation_end
         self.animate_size = ft.Animation(
             260,
             ft.AnimationCurve.EASE_IN_OUT,
@@ -105,26 +107,37 @@ class Sidebar(ft.Container):
 
     def toggle_sidebar(self) -> None:
         self._is_expanded = not self._is_expanded
-        self.width = 250 if self._is_expanded else 60
-        self.padding = 10 if self._is_expanded else 0
-        self._header_row.alignment = (
-            ft.MainAxisAlignment.START
-            if self._is_expanded
-            else ft.MainAxisAlignment.CENTER
-        )
-        self._menu_title.visible = self._is_expanded
-        self._menu_spacer.visible = self._is_expanded
-        self._divider.visible = self._is_expanded
-        self._section_spacer.visible = self._is_expanded
-        self._sidebar_buttons.visible = self._is_expanded
+        self.width = 250 if self._is_expanded else 72
         self._menu_button.content = ft.Icon(
             ft.Icons.MENU_OPEN if self._is_expanded else ft.Icons.MENU,
             height=40,
             size=30,
             color=ft.Colors.ON_SURFACE_VARIANT,
         )
+        if self._is_expanded:
+            # Los textos aparecen al terminar la animacion de ancho
+            # (_on_animation_end): si se muestran antes, se parten en varias
+            # lineas con el ancho intermedio y los botones "saltan".
+            self._section_spacer.height = 25
+        else:
+            self._apply_layout()
         self.update()
+
+    def _on_animation_end(self, _=None) -> None:
+        if self._is_expanded:
+            self._apply_layout()
+            self.update()
+
+    def _apply_layout(self) -> None:
+        expanded = self._is_expanded
+        self._header_row.alignment = (
+            ft.MainAxisAlignment.START
+            if expanded
+            else ft.MainAxisAlignment.CENTER
+        )
+        self._menu_title.visible = expanded
+        self._menu_spacer.visible = expanded
+        self._navigation_buttons.set_collapsed(not expanded)
 
     def set_active_route(self, route: str) -> None:
         self._navigation_buttons.set_active_route(route)
-
