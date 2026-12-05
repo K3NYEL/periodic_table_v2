@@ -636,6 +636,16 @@ class ElementGrid(ft.Container):
         matching_numbers = {
             number for number, value in scores.items() if value
         }
+        # A two-letter exact symbol query should resolve to that element only.
+        # Single-letter queries intentionally retain prefix matches.
+        if len(self._query) == 2:
+            exact_symbols = {
+                number
+                for number in matching_numbers
+                if self._search_index[number].symbol == self._query
+            }
+            if exact_symbols:
+                matching_numbers = exact_symbols
         self._matching_numbers = matching_numbers
 
         if not matching_numbers:
