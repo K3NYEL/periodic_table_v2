@@ -407,7 +407,7 @@ class ElementGrid(ft.Container):
             color=ft.Colors.ON_SURFACE,
         )
         controls: list[ft.Control] = [
-            identity,
+            properties_heading,
             ft.Divider(height=1),
         ]
 
@@ -481,7 +481,7 @@ class ElementGrid(ft.Container):
         )
         return ft.Column(
             controls=[
-                properties_heading,
+                identity,
                 self._properties_scroll_content,
             ],
             spacing=12,
