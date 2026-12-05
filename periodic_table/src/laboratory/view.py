@@ -44,7 +44,9 @@ class Laboratory(ft.Container):
         self._selected_element_numbers: list[int] = []
         self._pending_element_number: int | None = None
         self._amount_fields: dict[int, ft.TextField] = {}
+        self._element_cards: dict[int, ft.Container] = {}
         self._species_entries: dict[str, tuple[object, ft.TextField]] = {}
+        self._species_cards: dict[str, ft.Container] = {}
         self._element_picker: ElementGrid
         self._element_search: ft.TextField
         self._add_element_button: ft.OutlinedButton
@@ -424,6 +426,11 @@ class Laboratory(ft.Container):
         self._species_status.visible = True
         self._refresh_species_lab()
 
+    def _create_and_cache_species_card(self, identity: str) -> ft.Container:
+        card = self._species_card(identity)
+        self._species_cards[identity] = card
+        return card
+
     def _species_card(self, identity: str) -> ft.Container:
         species, amount_field = self._species_entries[identity]
         return ft.Container(
@@ -456,10 +463,12 @@ class Laboratory(ft.Container):
 
     def _remove_species(self, identity: str) -> None:
         self._species_entries.pop(identity, None)
+        self._species_cards.pop(identity, None)
         self._refresh_species_lab()
 
     def _clear_species(self) -> None:
         self._species_entries.clear()
+        self._species_cards.clear()
         self._species_status.value = "Enter chemical formulas to begin."
         self._species_status.color = ft.Colors.ON_SURFACE_VARIANT
         self._species_status.visible = True
@@ -470,7 +479,10 @@ class Laboratory(ft.Container):
             f"{len(self._species_entries)} chemical species added"
         )
         self._species_row.controls = [
-            self._species_card(identity) for identity in self._species_entries
+            self._species_cards[identity]
+            if identity in self._species_cards
+            else self._create_and_cache_species_card(identity)
+            for identity in self._species_entries
         ]
         self._run_species_button.disabled = len(self._species_entries) < 1
         self._run_species_button.opacity = (
@@ -603,6 +615,11 @@ class Laboratory(ft.Container):
         self._species_status.visible = False
         self.update()
 
+    def _create_and_cache_element_card(self, number: int) -> ft.Container:
+        card = self._selected_element_card(number)
+        self._element_cards[number] = card
+        return card
+
     def _selected_element_card(self, number: int) -> ft.Container:
         element = ELEMENTS_BY_NUMBER[number]
         amount_field = self._amount_fields.setdefault(
@@ -709,13 +726,13 @@ class Laboratory(ft.Container):
         self._add_element_button.disabled = True
         self._add_element_button.opacity = 0.5
         self._element_picker.set_query(query)
-        self.update()
 
     def _remove_selected_element(self, number: int) -> None:
         if number not in self._selected_element_numbers:
             raise ValueError(f"Element {number} is not in the laboratory.")
         self._selected_element_numbers.remove(number)
         self._amount_fields.pop(number, None)
+        self._element_cards.pop(number, None)
         self._element_lab_status.value = (
             "Add two or more elements. Amounts are measured in moles of atoms."
         )
@@ -727,6 +744,7 @@ class Laboratory(ft.Container):
         self._selected_element_numbers.clear()
         self._pending_element_number = None
         self._amount_fields.clear()
+        self._element_cards.clear()
         self._element_lab_status.value = (
             "Add two or more elements. Amounts are measured in moles of atoms."
         )
@@ -737,7 +755,9 @@ class Laboratory(ft.Container):
     def _refresh_element_lab(self) -> None:
         self._update_element_count()
         self._selected_elements_row.controls = [
-            self._selected_element_card(number)
+            self._element_cards[number]
+            if number in self._element_cards
+            else self._create_and_cache_element_card(number)
             for number in self._selected_element_numbers
         ]
         self._add_element_button.disabled = self._pending_element_number is None
