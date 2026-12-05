@@ -466,6 +466,7 @@ class Chart(ft.Container):
         )
 
     def _refresh_integrated_catalog(self, query: str) -> None:
+        self._hovered_reaction_ids.clear()
         needle = query.strip().casefold()
         reactions = [
             reaction
