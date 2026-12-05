@@ -50,10 +50,10 @@ def test_category_and_search_filters_combine():
 def test_selecting_an_element_updates_its_properties():
     grid = ElementGrid()
     grid.update = lambda: None
-    assert grid._properties_panel.bgcolor == ft.Colors.SURFACE_CONTAINER_LOW
+    assert grid._properties_panel.bgcolor == ft.Colors.SURFACE
 
     grid._cells[8].on_click(None)
-    assert grid._cells[8].border.left.color == ft.Colors.BLUE
+    assert grid._cells[8].border.left.color == ft.Colors.PRIMARY
     assert grid._cells[1].border.left.color == ft.Colors.BLACK_12
     assert grid._cells[8].scale is None
     assert grid._cells[8].animate_scale is None
@@ -61,27 +61,27 @@ def test_selecting_an_element_updates_its_properties():
 
     grid._cells[8].on_hover(SimpleNamespace(data="true"))
     assert grid._cells[8].border.left.width == 2
-    assert grid._cells[8].border.left.color == ft.Colors.BLUE
+    assert grid._cells[8].border.left.color == ft.Colors.PRIMARY
 
     grid._cells[8].on_hover(SimpleNamespace(data="false"))
     assert grid._cells[8].border.left.width == 2
-    assert grid._cells[8].border.left.color == ft.Colors.BLUE
+    assert grid._cells[8].border.left.color == ft.Colors.PRIMARY
 
     grid._cells[6].on_hover(SimpleNamespace(data="true"))
     assert grid._cells[6].border.left.width == 2
-    assert grid._cells[6].border.left.color == ft.Colors.BLUE
+    assert grid._cells[6].border.left.color == ft.Colors.PRIMARY
     assert grid._cells[8].border.left.width == 2
-    assert grid._cells[8].border.left.color == ft.Colors.BLUE
+    assert grid._cells[8].border.left.color == ft.Colors.PRIMARY
 
     grid._cells[6].on_hover(SimpleNamespace(data="false"))
     assert grid._cells[6].border.left.width == 1
     assert grid._cells[6].border.left.color == ft.Colors.BLACK_12
     assert grid._cells[8].border.left.width == 2
-    assert grid._cells[8].border.left.color == ft.Colors.BLUE
+    assert grid._cells[8].border.left.color == ft.Colors.PRIMARY
 
     grid._cells[8].on_hover(SimpleNamespace(data="false"))
     assert grid._cells[8].border.left.width == 2
-    assert grid._cells[8].border.left.color == ft.Colors.BLUE
+    assert grid._cells[8].border.left.color == ft.Colors.PRIMARY
 
     assert grid._property_value_texts["Atomic number"].value == "8"
     assert grid._property_value_texts["Atomic weight"].value == "15.999"
@@ -218,7 +218,7 @@ def test_subnavbar_category_and_search_controls_are_connected():
         subnavbar._buttons["Metalloid"]
         .style.side[ft.ControlState.DEFAULT]
         .color
-        == ft.Colors.BLUE
+        == ft.Colors.PRIMARY
     )
     marker = subnavbar._buttons["Metalloid"].content.controls[0]
     assert marker.bgcolor == CATEGORY_COLORS["Metalloid"]
