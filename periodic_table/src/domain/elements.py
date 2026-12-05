@@ -1,6 +1,8 @@
 """Pure periodic-table element data and metadata."""
 
 from dataclasses import dataclass
+import json
+from pathlib import Path
 
 _ELEMENTS = (
     ("H", "Hydrogen", "1.008"),
@@ -170,6 +172,23 @@ class ElementInfo:
     block: str
     category: str
     phase: str
+    properties: dict[str, object]
+
+
+def _load_element_properties() -> dict[int, dict[str, object]]:
+    path = Path(__file__).with_name("element_properties.json")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return {}
+    return {
+        int(element["number"]): element
+        for element in payload.get("elements", [])
+        if isinstance(element, dict) and element.get("number") is not None
+    }
+
+
+_ELEMENT_PROPERTIES = _load_element_properties()
 
 
 def _category_for(number: int, group: int) -> str:
@@ -233,6 +252,7 @@ def _build_element_info() -> dict[int, ElementInfo]:
                 block=block,
                 category=category,
                 phase=phase,
+                properties=_ELEMENT_PROPERTIES.get(number, {}),
             )
     return elements
 
