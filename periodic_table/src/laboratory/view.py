@@ -1037,7 +1037,7 @@ class Laboratory(ft.Container):
         section_width = (
             self._available_card_width
             if self._compact_layout
-            else max(150, (self._available_card_width - 48) / 3)
+            else max(150, (self._available_card_width - 50) / 3)
         )
         self._report_sections = [
             self._report_section(
@@ -1147,7 +1147,7 @@ class Laboratory(ft.Container):
             spacing=12,
             run_spacing=12,
             wrap=True,
-            vertical_alignment=ft.CrossAxisAlignment.START,
+            vertical_alignment=ft.CrossAxisAlignment.STRETCH,
         )
         conditions_section = ft.Column(
             controls=[
