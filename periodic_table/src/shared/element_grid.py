@@ -261,18 +261,24 @@ class ElementGrid(ft.Container):
         self._sized_cells.append(cell)
         return cell
 
-    def _on_cell_hover(self, event: ft.ControlEvent, number: int) -> None:
-        self._hovered_number = number if event.data == "true" else None
+    def _update_cell_border(self, number: int) -> None:
         is_selected = number == self._selected_number
-        is_hovered = self._hovered_number == number
+        is_hovered = number == self._hovered_number
         self._cells[number].border = ft.Border.all(
             2 if is_selected or is_hovered else 1,
-            ft.Colors.BLUE
-            if is_selected
-            else ft.Colors.BLUE
-            if is_hovered
-            else ft.Colors.BLACK_12,
+            ft.Colors.BLUE if is_selected or is_hovered else "#52525B",
         )
+
+    def _on_cell_hover(self, event: ft.ControlEvent, number: int) -> None:
+        previous_hovered = self._hovered_number
+        if event.data == "true":
+            self._hovered_number = number
+        elif self._hovered_number == number:
+            self._hovered_number = None
+
+        if previous_hovered is not None and previous_hovered != self._hovered_number:
+            self._update_cell_border(previous_hovered)
+        self._update_cell_border(number)
         self.update()
 
     @staticmethod
