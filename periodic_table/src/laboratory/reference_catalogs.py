@@ -39,6 +39,13 @@ def slugify(name: str) -> str:
 def _validate_payload(data: object) -> tuple[str, bool, list[dict[str, object]]]:
     if not isinstance(data, dict):
         raise ValueError("Catalog must be a JSON object.")
+    unknown_top_level = set(data) - {"schema_version", "name", "enabled", "entries"}
+    if unknown_top_level:
+        raise ValueError(
+            "Catalog has unsupported fields: "
+            + ", ".join(sorted(unknown_top_level))
+            + "."
+        )
     if data.get("schema_version", 1) != 1:
         raise ValueError("Only catalog schema version 1 is supported.")
     name = data.get("name")
@@ -148,6 +155,14 @@ def load_catalogs() -> list[ReferenceCatalog]:
 
 
 def import_catalog_data(data: object) -> ReferenceCatalog:
+    try:
+        encoded_size = len(
+            json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        )
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"Catalog is not valid JSON data: {error}") from error
+    if encoded_size > _MAX_CATALOG_BYTES:
+        raise ValueError("Catalog exceeds the 256,000-byte size limit.")
     name, enabled, entries = _validate_payload(data)
     directory = catalogs_dir()
     base = slugify(name)
