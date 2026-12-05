@@ -80,17 +80,9 @@ class Laboratory(
         self._selected_elements_row: ft.Row
         self._element_count = ft.Text("0 elements added")
         self._element_lab_status = ft.Text(
-            (
-                f"Loaded reactants from {self._initial_reaction.name}."
-                if self._initial_reaction is not None
-                else (
-                    "Element loaded from the periodic table. Add another element "
-                    "to build a mixture."
-                    if initial_element in ELEMENTS_BY_NUMBER
-                    else "Add two or more elements. Amounts are measured in moles of atoms."
-                )
-            ),
+            "",
             color=ft.Colors.ON_SURFACE_VARIANT,
+            visible=False,
         )
         self._reaction_result = ft.Container(
             content=ft.Container(),
