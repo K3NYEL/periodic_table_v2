@@ -406,10 +406,7 @@ class ElementGrid(ft.Container):
             weight=ft.FontWeight.BOLD,
             color=ft.Colors.ON_SURFACE,
         )
-        controls: list[ft.Control] = [
-            properties_heading,
-            ft.Divider(height=1),
-        ]
+        controls: list[ft.Control] = []
 
         def add_property(label: str, value: str) -> None:
             value_text = ft.Text(
@@ -481,6 +478,8 @@ class ElementGrid(ft.Container):
         )
         return ft.Column(
             controls=[
+                properties_heading,
+                ft.Divider(height=1),
                 identity,
                 self._properties_scroll_content,
             ],
