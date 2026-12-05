@@ -66,6 +66,10 @@ def test_selecting_an_element_updates_its_properties():
     assert properties["Atomic number"] == "8"
     assert properties["Atomic weight"] == "15.999"
     assert properties["Category"] == "Nonmetal"
+    assert grid._property_value_texts["Electronegativity (Pauling)"].value == "3.44"
+    assert grid._property_value_texts["Electron configuration"].value == "[He] 2s2 2p4"
+    assert "K" in grid._property_value_texts["Melting point"].value
+    assert grid._property_value_texts["Density"].value.endswith("g/L")
 
 
 
@@ -94,7 +98,7 @@ def test_laboratory_action_is_optional_and_uses_the_selected_atomic_number():
 
 def test_properties_keep_the_original_label_value_row_style():
     grid = ElementGrid()
-    rows = grid._properties_panel.content.controls[3:]
+    rows = grid._properties_panel.content.controls[3:10]
 
     assert len(rows) == 7
     assert all(isinstance(row, ft.Row) for row in rows)
@@ -102,7 +106,18 @@ def test_properties_keep_the_original_label_value_row_style():
         row.alignment == ft.MainAxisAlignment.SPACE_BETWEEN
         for row in rows
     )
+    assert grid._properties_panel.height == 560
+    assert grid._properties_panel.content.scroll == ft.ScrollMode.AUTO
+    assert len(grid._property_value_texts) >= 25
     assert grid._open_in_lab_button is None
+
+
+def test_element_property_dataset_covers_all_118_elements():
+    from domain.elements import ELEMENTS_BY_NUMBER
+
+    assert len(ELEMENTS_BY_NUMBER) == 118
+    assert all(element.properties for element in ELEMENTS_BY_NUMBER.values())
+    assert ELEMENTS_BY_NUMBER[118].properties["number"] == 118
 
 
 def test_element_card_uses_one_rich_text_and_keeps_weight_in_tooltip():
