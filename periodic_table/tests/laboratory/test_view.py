@@ -97,6 +97,32 @@ def test_laboratory_rejects_unknown_initial_element():
     with pytest.raises(ValueError, match="Unknown element number"):
         Laboratory(initial_element=999)
 
+
+def test_laboratory_loads_reactants_from_a_known_reaction_without_running_it():
+    laboratory = Laboratory(initial_reaction_id="water-synthesis")
+    laboratory.update = lambda: None
+
+    assert laboratory._selected_element_numbers == [1, 8]
+    assert laboratory._amount_fields[1].value == "4"
+    assert laboratory._amount_fields[8].value == "2"
+    assert laboratory._element_count.value == "2 elements added"
+    assert laboratory._run_reaction_button.disabled is False
+    assert laboratory._reaction_result.visible is False
+    assert laboratory._element_lab_status.value == (
+        "Loaded reactants from Water synthesis."
+    )
+
+
+def test_laboratory_ignores_an_unknown_initial_reaction_id():
+    laboratory = Laboratory(initial_reaction_id="not-a-known-reaction")
+    laboratory.update = lambda: None
+
+    assert laboratory._selected_element_numbers == []
+    assert laboratory._amount_fields == {}
+    assert laboratory._run_reaction_button.disabled is True
+    assert laboratory._reaction_result.visible is False
+
+
 def test_element_builder_starts_empty_and_runs_known_reaction():
     laboratory = Laboratory()
     laboratory.update = lambda: None
