@@ -175,13 +175,6 @@ class Laboratory(
     def _home_content(self) -> ft.Column:
         return ft.Column(
             controls=[
-                ft.Text(
-                    "Laboratory",
-                    size=30,
-                    weight=ft.FontWeight.BOLD,
-                    color=ft.Colors.ON_SURFACE,
-                    opacity=1,
-                ),
                 self._element_lab_card(),
             ],
             spacing=12,
@@ -191,7 +184,6 @@ class Laboratory(
 
     def _element_lab_card(self) -> ft.Container:
         self._element_search = ft.TextField(
-            label="Find an element",
             hint_text="Search by name, symbol, or atomic number",
             prefix_icon=ft.Icons.SEARCH,
             width=420,
