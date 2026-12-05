@@ -205,7 +205,7 @@ def test_integrated_reaction_card_opens_details_and_offers_optional_lab_action()
         if item.data == "water-synthesis"
     )
 
-    card.on_click(None)
+    card.on_tap(None)
 
     dialog = page.dialog
     assert isinstance(dialog, ft.AlertDialog)
@@ -227,7 +227,7 @@ def test_integrated_reaction_card_opens_details_and_offers_optional_lab_action()
     page_without_callback = FakePage()
     read_only_chart = Chart(page_without_callback)
     card = read_only_chart._integrated_list.controls[0]
-    card.on_click(None)
+    card.on_tap(None)
     assert len(page_without_callback.dialog.actions) == 1
     assert page_without_callback.dialog.actions[0].content == "Close"
 
