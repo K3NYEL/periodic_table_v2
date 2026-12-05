@@ -12,6 +12,7 @@ def _app(page: ft.Page):
     page.padding = 0
     page.theme_mode = ft.ThemeMode.DARK
     properties_expanded = True
+    chart_content: Chart | None = None
 
     def _set_theme_mode(theme_mode: ft.ThemeMode) -> None:
         page.theme_mode = theme_mode
@@ -22,6 +23,7 @@ def _app(page: ft.Page):
         properties_expanded = expanded
 
     def _content_for_route(route: str):
+        nonlocal chart_content
         if route == "/":
             return Home(page.navigate)
         if route == "/table":
@@ -29,7 +31,9 @@ def _app(page: ft.Page):
         if route == "/laboratory":
             return Laboratory()
         if route == "/chart":
-            return Chart(page)
+            if chart_content is None:
+                chart_content = Chart(page)
+            return chart_content
         if route == "/settings":
             return Settings(
                 page.theme_mode or ft.ThemeMode.DARK,
