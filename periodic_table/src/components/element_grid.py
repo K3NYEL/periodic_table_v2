@@ -783,7 +783,6 @@ class ElementGrid(ft.Container):
         self._update_responsive_layout()
         self._resize_signature = None
         self._resize_table()
-        self._resize_property_cards()
         self.update()
         return self._properties_expanded
 
