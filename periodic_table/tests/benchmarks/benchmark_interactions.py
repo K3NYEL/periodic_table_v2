@@ -69,6 +69,11 @@ def main() -> None:
         ),
         measure("element_selection", select_element),
         measure(
+            "cold_engine_initialization",
+            lambda index: ReactionAPI(element_data, KNOWN_REACTIONS).chemical_engine,
+            iterations=30,
+        ),
+        measure(
             "formula_parsing",
             lambda index: api.species_from_formula(("H2O", "CO2", "NaCl", "Ca(OH)2")[index % 4]),
         ),
