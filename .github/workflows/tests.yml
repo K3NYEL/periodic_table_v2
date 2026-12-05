@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "chemical-engine/**"
+      - optimization_plan
   pull_request:
     branches:
       - main
