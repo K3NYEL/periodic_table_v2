@@ -146,11 +146,6 @@ class Settings(ft.Container):
                 ],
                 spacing=10,
             ),
-            ft.Text(
-                "Theme",
-                weight=ft.FontWeight.W_600,
-                color=ft.Colors.ON_SURFACE,
-            ),
             ft.Row(
                 controls=theme_buttons,
                 spacing=8,
