@@ -1015,14 +1015,6 @@ class Laboratory(ft.Container):
 
         analysis_items: list[ft.Control] = [
             ft.Text(f"Limiting reactant: {limiting_names}", color=ft.Colors.ON_SURFACE),
-            ft.Text(
-                f"Classification: {reaction.reaction_type.value.replace('_', ' ').title()}",
-                color=ft.Colors.ON_SURFACE_VARIANT,
-            ),
-            ft.Text(
-                f"Model validation: {reaction.validation_status.title()}",
-                color=ft.Colors.ON_SURFACE_VARIANT,
-            ),
         ]
         if leftovers:
             analysis_items.append(
@@ -1042,15 +1034,9 @@ class Laboratory(ft.Container):
                         color=balance_color,
                     ),
                     ft.Text(
-                        f"Input: {result.input_mass_grams:.4g} g",
-                        color=ft.Colors.ON_SURFACE,
-                    ),
-                    ft.Text(
-                        f"Output: {result.output_mass_grams:.4g} g",
-                        color=ft.Colors.ON_SURFACE,
-                    ),
-                    ft.Text(
-                        f"Difference: {result.mass_balance_error_grams:.3g} g",
+                        f"In {result.input_mass_grams:.4g} g · "
+                        f"Out {result.output_mass_grams:.4g} g · "
+                        f"Δ {result.mass_balance_error_grams:.3g} g",
                         color=balance_color,
                     ),
                 ]
@@ -1105,9 +1091,17 @@ class Laboratory(ft.Container):
 
         condition_items: list[ft.Control] = [
             ft.Text(
+                f"Classification: {reaction.reaction_type.value.replace('_', ' ').title()}",
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            ),
+            ft.Text(
+                f"Model validation: {reaction.validation_status.title()}",
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            ),
+            ft.Text(
                 f"Condition status: {result.support.value.replace('_', ' ').title()}",
                 color=ft.Colors.ON_SURFACE,
-            )
+            ),
         ]
         if reaction.conditions.notes:
             condition_items.append(
