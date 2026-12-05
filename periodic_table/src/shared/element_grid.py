@@ -754,11 +754,11 @@ class ElementGrid(ft.Container):
         symbol_size = max(14, round(20 * font_scale))
         name_size = max(7, round(10 * font_scale))
         if self._number_style.size != number_size:
-            self._number_style = ft.TextStyle(size=number_size, color=("#CBD5E1" if self._is_dark else "#1F2937"))
+            self._number_style = ft.TextStyle(size=number_size, color=(CELL_NUMBER_TEXT_DARK if self._is_dark else CELL_TEXT_LIGHT))
             for text_control in self._cell_texts.values():
                 text_control.spans[0].style = self._number_style
         if self._name_style.size != name_size:
-            self._name_style = ft.TextStyle(size=name_size, color=("#D1D5DB" if self._is_dark else "#1F2937"))
+            self._name_style = ft.TextStyle(size=name_size, color=(CELL_NAME_TEXT_DARK if self._is_dark else CELL_TEXT_LIGHT))
             for text_control in self._cell_texts.values():
                 text_control.spans[2].style = self._name_style
         if next(iter(self._symbol_styles.values())).size != symbol_size:
