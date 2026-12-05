@@ -33,7 +33,7 @@ def test_element_grid_contains_all_elements_in_eighteen_groups():
 
 def test_ranked_search_matches_expected_element_sets():
     cases = {
-        "fe": {"Fe", "Fm"},
+        "fe": {"Fe"},
         "au": {"Au"},
         "6": {"C"},
         "79": {"Au"},
@@ -104,11 +104,11 @@ def test_ranked_search_selects_best_match_not_lowest_atomic_number():
 
     grid.set_query("fe")
 
-    assert grid._matching_numbers == {26, 100}
+    assert grid._matching_numbers == {26}
     assert grid._selected_number == 26
     assert grid._property_name.value == "Iron"
     assert grid._matches(grid._elements[26]) is True
-    assert grid._matches(grid._elements[100]) is True
+    assert grid._matches(grid._elements[100]) is False
     assert grid._matches(grid._elements[11]) is False
 
 
