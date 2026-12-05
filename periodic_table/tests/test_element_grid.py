@@ -77,7 +77,7 @@ def test_laboratory_action_is_optional_and_uses_the_selected_atomic_number():
             isinstance(control, ft.OutlinedButton)
             and control.content == "Open in Laboratory"
         )
-        for control in plain_grid._properties_panel.content.controls
+        for control in plain_grid._properties_scroll_content.controls
     )
 
     opened_elements = []
@@ -94,7 +94,7 @@ def test_laboratory_action_is_optional_and_uses_the_selected_atomic_number():
 
 def test_property_rows_right_align_values_and_keep_summary_as_a_block():
     grid = ElementGrid()
-    controls = grid._properties_panel.content.controls
+    controls = grid._properties_scroll_content.controls
 
     for label in ("Atomic number", "Melting point", "Electron configuration"):
         value_text = grid._property_value_texts[label]
@@ -121,7 +121,11 @@ def test_property_rows_right_align_values_and_keep_summary_as_a_block():
     assert controls[summary_index - 1].value == "Summary"
     assert not any(isinstance(control, ft.ResponsiveRow) for control in controls)
     assert grid._properties_panel.height == 560
-    assert grid._properties_panel.content.scroll == ft.ScrollMode.AUTO
+    assert grid._properties_panel.content.scroll is None
+    assert grid._properties_panel.content.controls[0].value == "Properties"
+    assert grid._properties_panel.content.controls[0].size == 20
+    assert grid._properties_panel.content.controls[1] is grid._properties_scroll_content
+    assert grid._properties_scroll_content.scroll == ft.ScrollMode.AUTO
     assert len(grid._property_value_texts) >= 25
     assert grid._open_in_lab_button is None
 
