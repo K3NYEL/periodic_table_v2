@@ -584,8 +584,8 @@ class ElementGrid(ft.Container):
         if layout_state == self._layout_state:
             return False
 
-        self._table_column.col = 9 if side_by_side else 12
-        self._properties_column.col = 3 if side_by_side else 12
+        self._table_column.col = 8 if side_by_side else 12
+        self._properties_column.col = 4 if side_by_side else 12
         self._properties_column.visible = self._properties_expanded
         self._layout_state = layout_state
         return True
