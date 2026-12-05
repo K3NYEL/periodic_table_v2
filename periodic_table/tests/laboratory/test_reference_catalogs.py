@@ -152,3 +152,18 @@ def test_chart_route_uses_catalog_page(monkeypatch, tmp_path):
 
     assert isinstance(main_content.content, Chart)
     assert main_content.content.content.controls[0].content.value == "Catalog"
+
+
+def test_file_picker_service_is_registered_for_chart_route(monkeypatch, tmp_path):
+    _use_temp_home(monkeypatch, tmp_path)
+
+    class FakePage:
+        services = []
+
+    page = FakePage()
+    chart = Chart(page)
+
+    assert len(page.services) == 1
+    assert page.services[0] is chart._file_picker
+    assert chart._file_import_controls()
+    assert chart._file_export_controls()
