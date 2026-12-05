@@ -1,7 +1,5 @@
 import logging
 
-_ENTRY_ANIMATION_MS = 140
-
 import flet as ft
 
 from pages.home.view import Home
@@ -11,6 +9,8 @@ from shell.sidebar import Sidebar
 from pages.catalog.view import Chart
 from pages.laboratory.view import Laboratory
 
+
+_ENTRY_ANIMATION_MS = 140
 
 _logger = logging.getLogger(__name__)
 
@@ -52,26 +52,12 @@ def _app(page: ft.Page):
             return Home(page.navigate)
         if route == "/table":
             initial_width = max(0, float(getattr(page, "width", 0) or 0) - float(getattr(sidebar, "width", 250) or 250) - 40)
-            table = Table(
+            return Table(
                 properties_expanded,
                 on_open_in_lab=_open_element_in_lab,
                 initial_width=initial_width,
+                entry_animation_ms=_ENTRY_ANIMATION_MS,
             )
-            if _ENTRY_ANIMATION_MS <= 0:
-                return table
-            table.opacity = 0
-            table.animate_opacity = ft.Animation(
-                _ENTRY_ANIMATION_MS,
-                ft.AnimationCurve.EASE_OUT,
-            )
-
-            def _reveal_table(_event=None):
-                if table.opacity == 0:
-                    table.opacity = 1
-                    table.update()
-
-            table.on_mount = _reveal_table
-            return table
         if route == "/laboratory":
             initial_element = pending_laboratory_element
             initial_reaction_id = pending_laboratory_reaction_id
