@@ -4,6 +4,7 @@ import flet as ft
 
 from shared.element_categories import CATEGORY_COLORS, PHASE_COLORS
 from shared.element_grid import ElementGrid
+from shared.element_search import build_entry
 from pages.table.navbar import Navbar
 from pages.table.sub_navbar import SubNavbar
 from pages.table.view import Table
@@ -30,6 +31,100 @@ def test_element_grid_contains_all_elements_in_eighteen_groups():
     assert period_rows[6].controls[2].content.value == "89-103"
 
 
+def test_ranked_search_matches_expected_element_sets():
+    cases = {
+        "fe": {"Fe", "Fm"},
+        "au": {"Au"},
+        "6": {"C"},
+        "79": {"Au"},
+        "na": {"Na"},
+        "sodium": {"Na"},
+        "group:8": {"Fe", "Ru", "Os", "Hs"},
+        "phase:liquid": {"Br", "Hg"},
+        "noble gas": {"He", "Ne", "Ar", "Kr", "Xe", "Rn", "Og"},
+        "alkali metal": {"Li", "Na", "K", "Rb", "Cs", "Fr"},
+        "davy": {"F", "Na", "Al", "K", "Ca"},
+    }
+    for query, expected in cases.items():
+        grid = ElementGrid(True)
+        grid.update = lambda: None
+        grid.set_query(query)
+        assert {
+            grid._elements[number].symbol
+            for number in grid._matching_numbers
+        } == expected, query
+
+
+def test_short_letter_searches_do_not_match_every_element():
+    for query in ("h", "o", "c"):
+        grid = ElementGrid(True)
+        grid.update = lambda: None
+        grid.set_query(query)
+        assert 0 < len(grid._matching_numbers) < 10
+
+    grid.set_query("h")
+    assert {
+        grid._elements[number].symbol for number in grid._matching_numbers
+    } == {"H", "He", "Ho", "Hf", "Hs", "Hg"}
+
+
+def test_period_and_block_queries_match_expected_counts():
+    grid = ElementGrid(True)
+    grid.update = lambda: None
+
+    grid.set_query("period:4")
+    assert len(grid._matching_numbers) == 18
+    assert 26 in grid._matching_numbers
+
+    grid.set_query("block:d")
+    assert len(grid._matching_numbers) == 38
+    assert 26 in grid._matching_numbers
+
+
+def test_search_does_not_match_summary_or_source_metadata():
+    grid = ElementGrid(True)
+    grid.update = lambda: None
+
+    for query in ("wikipedia", "https"):
+        grid.set_query(query)
+        assert grid._matching_numbers == set()
+
+
+def test_ranked_search_selects_best_match_not_lowest_atomic_number():
+    grid = ElementGrid(True)
+    grid.update = lambda: None
+    grid.select_element(11)
+
+    grid.set_query("fe")
+
+    assert grid._matching_numbers == {26, 100}
+    assert grid._selected_number == 26
+    assert grid._property_name.value == "Iron"
+
+
+def test_empty_search_restores_all_elements_and_no_match_hides_properties():
+    grid = ElementGrid(True)
+    grid.update = lambda: None
+
+    grid.set_query("xyz")
+    assert grid._matching_numbers == set()
+    assert grid._properties_panel.visible is False
+
+    grid.set_query("")
+    assert grid._matching_numbers == set(range(1, 119))
+    assert grid._properties_panel.visible is True
+
+
+def test_search_index_contains_only_explicit_extra_fields():
+    grid = ElementGrid(True)
+    entry = grid._search_index[11]
+
+    assert entry == build_entry(grid._elements[11])
+    assert not hasattr(entry, "summary")
+    assert not hasattr(entry, "source")
+    assert entry.extras
+
+
 def test_category_and_search_filters_combine():
     grid = ElementGrid()
     grid.update = lambda: None
@@ -47,7 +142,7 @@ def test_category_and_search_filters_combine():
     assert grid._properties_status.visible is True
 
 
-def test_search_selects_first_matching_element_when_current_selection_is_outside_results():
+def test_search_selects_matching_element_when_current_selection_is_outside_results():
     grid = ElementGrid()
     grid.update = lambda: None
 
