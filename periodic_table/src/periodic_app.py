@@ -1,6 +1,7 @@
 import flet as ft
 
 from components import Home, Settings, Sidebar, Table
+from components.view.chart_view import Chart
 from laboratory.view import Laboratory
 
 
@@ -27,6 +28,8 @@ def _app(page: ft.Page):
             return Table(properties_expanded)
         if route == "/laboratory":
             return Laboratory()
+        if route == "/chart":
+            return Chart()
         if route == "/settings":
             return Settings(
                 page.theme_mode or ft.ThemeMode.DARK,
@@ -36,7 +39,6 @@ def _app(page: ft.Page):
             )
 
         page_titles = {
-            "/chart": "Chart",
             "/analysis": "Analysis",
             "/calculator": "Calculator",
         }
