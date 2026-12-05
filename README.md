@@ -27,9 +27,10 @@ For more details on running the app, refer to the [Getting Started Guide](https:
 - `src/pages/` contains route-specific page views and page-local navigation.
 - `src/shared/` contains reusable Flet components and presentation constants.
 - `src/domain/elements.py` contains pure periodic-table element data.
-- `src/laboratory/` contains the Laboratory page, legacy reaction catalog,
-  compatibility API, and species-aware chemistry engine.
-- `src/domain/` contains domain models and repository contracts.
+- `src/pages/laboratory/view.py` contains the Laboratory page UI.
+- `src/laboratory/` contains the legacy reaction catalog, compatibility API,
+  and species-aware chemistry engine.
+- `src/domain/` contains pure element data, domain models, and repository contracts.
 - `src/services/` contains application services.
 - `tests/` contains app and component tests.
 
