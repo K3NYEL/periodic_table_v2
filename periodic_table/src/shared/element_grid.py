@@ -400,13 +400,13 @@ class ElementGrid(ft.Container):
         self._property_category = identity.controls[1].controls[1]
         self._property_value_texts: dict[str, ft.Text] = {}
         basic, groups = self._property_groups(element)
+        properties_heading = ft.Text(
+            "Properties",
+            size=20,
+            weight=ft.FontWeight.BOLD,
+            color=ft.Colors.ON_SURFACE,
+        )
         controls: list[ft.Control] = [
-            ft.Text(
-                "Properties",
-                size=20,
-                weight=ft.FontWeight.BOLD,
-                color=ft.Colors.ON_SURFACE,
-            ),
             identity,
             ft.Divider(height=1),
         ]
@@ -473,11 +473,19 @@ class ElementGrid(ft.Container):
             controls.append(self._open_in_lab_button)
         else:
             self._open_in_lab_button = None
-        return ft.Column(
+        self._properties_scroll_content = ft.Column(
             controls=controls,
             spacing=12,
             expand=True,
             scroll=ft.ScrollMode.AUTO,
+        )
+        return ft.Column(
+            controls=[
+                properties_heading,
+                self._properties_scroll_content,
+            ],
+            spacing=12,
+            expand=True,
         )
 
     def _update_properties_content(self, element: ElementInfo) -> None:
