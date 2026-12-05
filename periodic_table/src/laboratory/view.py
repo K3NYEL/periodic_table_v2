@@ -752,7 +752,7 @@ class Laboratory(ft.Container):
                         self._select_element_suggestion(number)
                     ),
                 ),
-                padding=ft.Padding.symmetric(horizontal=8, vertical=2),
+                padding=8,
                 bgcolor=_BUTTON_BACKGROUND,
                 border_radius=8,
             )
