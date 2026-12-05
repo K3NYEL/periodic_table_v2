@@ -119,14 +119,14 @@ def test_element_search_supports_symbols_and_atomic_numbers():
     laboratory = Laboratory()
     laboratory.update = lambda: None
 
-    laboratory._filter_element_picker("Fe")
+    laboratory._filter_element_suggestions("Fe")
     assert any(
         control.content.content.controls[0].value == "Fe"
         for control in laboratory._element_suggestions.controls
         if isinstance(control, ft.Container)
     )
 
-    laboratory._filter_element_picker("8")
+    laboratory._filter_element_suggestions("8")
     assert len(laboratory._element_suggestions.controls) >= 1
     assert any(
         control.content.content.controls[1].controls[0].value == "Oxygen"
@@ -137,7 +137,7 @@ def test_element_search_supports_symbols_and_atomic_numbers():
 
 def test_element_search_shows_empty_state_for_unknown_query():
     laboratory = Laboratory()
-    laboratory._filter_element_picker("not-an-element")
+    laboratory._filter_element_suggestions("not-an-element")
 
     assert laboratory._element_suggestions.visible is True
     assert len(laboratory._element_suggestions.controls) == 1
