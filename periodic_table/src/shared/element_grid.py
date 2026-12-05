@@ -269,7 +269,7 @@ class ElementGrid(ft.Container):
             2 if is_selected or is_hovered else 1,
             ft.Colors.BLUE
             if is_selected
-            else ft.Colors.WHITE
+            else ft.Colors.BLUE
             if is_hovered
             else ft.Colors.BLACK_12,
         )
