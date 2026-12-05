@@ -191,6 +191,7 @@ def test_chart_route_uses_the_catalog_page():
             self.title = ""
             self.padding = 0
             self.on_route_change = None
+            self.services = []
 
         def navigate(self, route):
             self.route = route
