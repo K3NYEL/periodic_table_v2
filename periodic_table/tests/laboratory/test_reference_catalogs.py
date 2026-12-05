@@ -135,6 +135,7 @@ def test_chart_route_uses_catalog_page(monkeypatch, tmp_path):
             self.title = ""
             self.padding = 0
             self.on_route_change = None
+            self.services = []
 
         def navigate(self, route):
             self.route = route
