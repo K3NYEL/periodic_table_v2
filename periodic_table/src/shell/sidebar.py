@@ -24,12 +24,6 @@ class Sidebar(ft.Container):
         self.padding = 10
         self.clip_behavior = ft.ClipBehavior.HARD_EDGE
 
-        self._menu_title = ft.Text(
-            "Menu",
-            size=22,
-            weight=ft.FontWeight.BOLD,
-            color=ft.Colors.ON_SURFACE,
-        )
         self._menu_button = ft.IconButton(
             icon=ft.Icons.MENU_OPEN,
             icon_size=26,
@@ -37,7 +31,6 @@ class Sidebar(ft.Container):
             tooltip="Collapse menu",
             on_click=lambda _: self.toggle_sidebar(),
         )
-        self._menu_spacer = ft.Container(expand=True)
         self._divider = ft.Divider(height=1, thickness=1)
         self._section_spacer = ft.Container(
             padding=0,
@@ -51,11 +44,7 @@ class Sidebar(ft.Container):
             alignment=ft.Alignment.CENTER,
         )
         self._header_row = ft.Row(
-            controls=[
-                self._menu_title,
-                self._menu_spacer,
-                self._menu_button,
-            ],
+            controls=[self._menu_button],
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
             alignment=ft.MainAxisAlignment.START,
         )
@@ -97,8 +86,6 @@ class Sidebar(ft.Container):
             if expanded
             else ft.MainAxisAlignment.CENTER
         )
-        self._menu_title.visible = expanded
-        self._menu_spacer.visible = expanded
         self._navigation_buttons.set_collapsed(not expanded)
 
     def set_active_route(self, route: str) -> None:
