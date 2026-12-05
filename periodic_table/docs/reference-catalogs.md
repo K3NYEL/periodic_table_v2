@@ -17,7 +17,7 @@ does not enable a model in the simulator. Imported entries are labeled
 
 ## JSON format
 
-Paste a JSON object into Catalog > My reference catalogs > Catalog JSON:
+Choose a `.json` file with **Choose JSON file**, or paste a JSON object into Catalog > My reference catalogs > Catalog JSON:
 
 ```json
 {
@@ -61,7 +61,7 @@ does not prevent the application from starting.
 
 ## Import and export
 
-- **Import JSON** validates the pasted JSON and assigns a unique local slug.
+- **Choose JSON file** reads a `.json` file; **Import JSON** validates pasted JSON. Both assign a unique local slug.
 - **Enable/disable** hides or shows the catalog's reference entries.
-- **Export JSON** prepares the serialized JSON in a read-only field for copying.
+- **Export JSON** prepares the serialized JSON in a read-only field; **Save export as .json** opens the native save dialog.
 - **Delete** asks for confirmation before removing the local file.
