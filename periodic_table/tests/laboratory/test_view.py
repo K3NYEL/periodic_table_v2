@@ -107,12 +107,15 @@ def test_element_builder_starts_empty_and_runs_known_reaction():
     assert result.scale == 1
     assert result.animate_opacity is not None
     assert result.animate_scale is not None
-    assert result.controls[0].value == "Reaction report"
-    assert result.controls[1].value == "Water synthesis"
-    assert result.controls[2].content.value == "2H₂ + O₂ → 2H₂O"
+    header = result.controls[0]
+    assert header.controls[0].controls[0].value == "Reaction report"
+    assert header.controls[0].controls[1].value == "Water synthesis"
+    assert header.controls[1].content.value == "2H₂ + O₂ → 2H₂O"
 
-    sections = result.controls[3].controls
-    input_summary, product_summary, analysis_summary = sections
+    sections = result.controls[2].controls
+    input_summary, product_summary, analysis_summary = (
+        sections[0], sections[2], sections[4]
+    )
     assert input_summary.content.controls[0].value == "Elemental quantities"
     input_labels = [
         control.value
@@ -131,7 +134,13 @@ def test_element_builder_starts_empty_and_runs_known_reaction():
     ]
     assert "Limiting reactant: H₂" in analysis_labels
     assert "Unreacted: O₂: 0.5 mol" in analysis_labels
-    assert result.controls[4].content.controls[0].value == "Conditions and limitations"
+    assert result.controls[4].controls[0].value == "Conditions and limitations"
+    assert laboratory._reaction_result.bgcolor == ft.Colors.SURFACE_CONTAINER_HIGH
+    assert input_summary.bgcolor is None
+    assert product_summary.bgcolor is None
+    assert analysis_summary.bgcolor is None
+    assert sections[1].width == 1
+    assert sections[3].width == 1
 
 
 def test_element_search_shows_matching_suggestions_without_a_table():
@@ -198,7 +207,8 @@ def test_legacy_ionic_element_input_does_not_claim_electron_transfer():
 
     result = laboratory._reaction_result.content
     assert isinstance(result, ft.Column)
-    input_summary = result.controls[3].controls[0]
+    sections = result.controls[2].controls
+    input_summary = sections[0]
     labels = [
         control.value
         for control in input_summary.content.controls
@@ -206,10 +216,10 @@ def test_legacy_ionic_element_input_does_not_claim_electron_transfer():
     ]
     assert "Cl  1 mol atoms" in labels
     assert "Na  1 mol atoms" in labels
-    assert result.controls[2].content.value == "2Na + Cl₂ → 2NaCl"
+    assert result.controls[0].controls[1].content.value == "2Na + Cl₂ → 2NaCl"
     assert all(
         "electron" not in control.value.casefold()
-        for control in result.controls[3].controls[2].content.controls
+        for control in sections[4].content.controls
         if isinstance(control, ft.Text)
     )
 
@@ -231,10 +241,10 @@ def test_legacy_aluminium_oxide_result_does_not_invent_ion_or_electron_details()
     ]
     assert "Al  1 mol atoms" in labels
     assert "O  1 mol atoms" in labels
-    assert result.controls[2].content.value == "4Al + 3O₂ → 2Al₂O₃"
+    assert result.controls[0].controls[1].content.value == "4Al + 3O₂ → 2Al₂O₃"
     assert all(
         "electron" not in control.value.casefold()
-        for control in result.controls[3].controls[2].content.controls
+        for control in sections[4].content.controls
         if isinstance(control, ft.Text)
     )
 
