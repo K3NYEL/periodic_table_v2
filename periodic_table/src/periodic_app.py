@@ -51,7 +51,7 @@ def _app(page: ft.Page):
         if route == "/":
             return Home(page.navigate)
         if route == "/table":
-            initial_width = max(0, float(page.width or 0) - float(sidebar.width or 250) - 40)
+            initial_width = max(0, float(getattr(page, "width", 0) or 0) - float(getattr(sidebar, "width", 250) or 250) - 40)
             table = Table(
                 properties_expanded,
                 on_open_in_lab=_open_element_in_lab,

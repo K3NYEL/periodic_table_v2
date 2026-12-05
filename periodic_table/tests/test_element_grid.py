@@ -43,7 +43,8 @@ def test_category_and_search_filters_combine():
 
     grid.set_query("no such element")
     assert grid._matching_numbers == set()
-    assert grid._properties_panel.content.controls[0].value == "No matching elements"
+    assert grid._properties_panel.visible is False
+    assert grid._properties_status.visible is True
 
 
 def test_selecting_an_element_updates_its_properties():
