@@ -171,6 +171,7 @@ def test_opening_selected_element_in_laboratory_is_a_one_time_handoff():
     table = main_content.content
     assert isinstance(table, Table)
 
+    table.element.update = lambda: None
     table.element._cells[8].on_click(None)
     assert table.element._properties_panel.content.controls[1].controls[1].controls[0].value == "Oxygen"
     table.element._open_in_lab_button.on_click(None)
