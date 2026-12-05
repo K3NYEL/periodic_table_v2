@@ -12,7 +12,13 @@ def _app(page: ft.Page):
     page.padding = 0
     page.theme_mode = ft.ThemeMode.DARK
     properties_expanded = True
+    pending_laboratory_element: int | None = None
     chart_content: Chart | None = None
+
+    def _open_element_in_lab(number: int) -> None:
+        nonlocal pending_laboratory_element
+        pending_laboratory_element = number
+        page.navigate("/laboratory")
 
     def _set_theme_mode(theme_mode: ft.ThemeMode) -> None:
         page.theme_mode = theme_mode
@@ -27,9 +33,12 @@ def _app(page: ft.Page):
         if route == "/":
             return Home(page.navigate)
         if route == "/table":
-            return Table(properties_expanded)
+            return Table(properties_expanded, on_open_in_lab=_open_element_in_lab)
         if route == "/laboratory":
-            return Laboratory()
+            nonlocal pending_laboratory_element
+            initial_element = pending_laboratory_element
+            pending_laboratory_element = None
+            return Laboratory(initial_element=initial_element)
         if route == "/chart":
             if chart_content is None:
                 chart_content = Chart(page)
