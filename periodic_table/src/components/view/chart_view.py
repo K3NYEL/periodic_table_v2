@@ -1,9 +1,11 @@
 """Reference catalog page (the existing /chart route)."""
 
 import json
+from collections.abc import Callable
 
 import flet as ft
 
+from components.element_grid import ELEMENTS_BY_NUMBER
 from laboratory.reaction_catalog import KNOWN_REACTIONS
 from laboratory.reference_catalogs import (
     delete_catalog,
@@ -20,8 +22,16 @@ _CARD_BORDER = ft.Colors.OUTLINE_VARIANT
 class Chart(ft.Container):
     """Browse integrated educational models and manage reference-only catalogs."""
 
-    def __init__(self, page: ft.Page | None = None):
+    def __init__(
+        self,
+        page: ft.Page | None = None,
+        on_open_in_lab: Callable[[str], None] | None = None,
+    ):
         self._page = page
+        self._on_open_in_lab = on_open_in_lab
+        self._available_width = 0
+        self._reaction_cards: list[ft.Container] = []
+        self._catalog_entry_rows: list[ft.Row] = []
         self._file_picker: ft.FilePicker | None = None
         self._export_slug: str | None = None
         if page is not None:
@@ -60,7 +70,7 @@ class Chart(ft.Container):
                 event.control.value or ""
             ),
         )
-        self._integrated_list = ft.Column(spacing=8)
+        self._integrated_list = ft.Row(wrap=True, spacing=12, run_spacing=12)
         self._refresh_catalog_list()
         self._refresh_integrated_catalog("")
         super().__init__(
@@ -68,6 +78,7 @@ class Chart(ft.Container):
             expand=True,
             padding=0,
             margin=0,
+            on_size_change=self._on_chart_size_change,
         )
 
     def _build_content(self) -> ft.Column:
@@ -232,6 +243,130 @@ class Chart(ft.Container):
             self._status.color = ft.Colors.ERROR
         self.update()
 
+    def _on_chart_size_change(self, event: ft.LayoutSizeChangeEvent) -> None:
+        width = max(180, round(event.width - 40))
+        if width == self._available_width:
+            return
+        self._available_width = width
+        card_width = self._reaction_card_width()
+        for card in self._reaction_cards:
+            card.width = card_width
+        for row in self._catalog_entry_rows:
+            for card in row.controls:
+                if isinstance(card, ft.Container):
+                    card.width = card_width
+        self.update()
+
+    def _reaction_card_width(self) -> float:
+        width = self._available_width or 680
+        columns = max(1, int((width + 12) // 332))
+        return max(180, (width - 12 * (columns - 1)) / columns)
+
+    def _reaction_card(self, reaction) -> ft.Container:
+        return ft.Container(
+            content=ft.Column(
+                controls=[
+                    ft.Text(
+                        reaction.name,
+                        weight=ft.FontWeight.W_600,
+                        color=ft.Colors.ON_SURFACE,
+                    ),
+                    ft.Text(
+                        reaction.equation,
+                        size=16,
+                        color=ft.Colors.PRIMARY,
+                    ),
+                    ft.Text(
+                        "Integrated · internally modeled · external verification not implied",
+                        size=12,
+                        color=ft.Colors.ON_SURFACE_VARIANT,
+                    ),
+                ],
+                spacing=4,
+                tight=True,
+            ),
+            width=self._reaction_card_width(),
+            padding=12,
+            bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
+            border=ft.Border.all(1, _CARD_BORDER),
+            border_radius=10,
+            on_click=lambda _, item=reaction: self._show_reaction_details(item),
+            on_hover=self._on_reaction_card_hover,
+            mouse_cursor=ft.MouseCursor.CLICK,
+            data=reaction.id,
+        )
+
+    def _on_reaction_card_hover(self, event: ft.ControlEvent) -> None:
+        card = event.control
+        hovered = event.data == "true"
+        card.bgcolor = (
+            ft.Colors.SURFACE_CONTAINER_HIGHEST
+            if hovered
+            else ft.Colors.SURFACE_CONTAINER_HIGH
+        )
+        card.border = ft.Border.all(
+            1,
+            ft.Colors.PRIMARY if hovered else _CARD_BORDER,
+        )
+        card.update()
+
+    def _show_reaction_details(self, reaction) -> None:
+        if self._page is None:
+            return
+        reactants = [
+            f"{ELEMENTS_BY_NUMBER[number].symbol} × {count}"
+            for number, count in sorted(reaction.reactant_atom_counts.items())
+            if number in ELEMENTS_BY_NUMBER
+        ]
+        products = [
+            f"{product.coefficient} × {product.formula}"
+            for product in reaction.products
+        ]
+        details = ft.Column(
+            controls=[
+                ft.Text(
+                    reaction.equation,
+                    size=18,
+                    weight=ft.FontWeight.BOLD,
+                    color=ft.Colors.PRIMARY,
+                ),
+                ft.Text("Reactants", weight=ft.FontWeight.W_600),
+                ft.Text(", ".join(reactants)),
+                ft.Text("Products", weight=ft.FontWeight.W_600),
+                ft.Text(", ".join(products)),
+                ft.Text("Conditions", weight=ft.FontWeight.W_600),
+                ft.Text(reaction.conditions or "No conditions documented."),
+            ],
+            spacing=8,
+            tight=True,
+            scroll=ft.ScrollMode.AUTO,
+        )
+        actions: list[ft.Control] = [
+            ft.TextButton(
+                content="Close",
+                on_click=lambda _: self._page.pop_dialog(),
+            )
+        ]
+        if self._on_open_in_lab is not None:
+            actions.append(
+                ft.OutlinedButton(
+                    content="Open in Laboratory",
+                    icon=ft.Icons.SCIENCE_ROUNDED,
+                    on_click=lambda _, reaction_id=reaction.id: self._on_open_in_lab(
+                        reaction_id
+                    ),
+                )
+            )
+        self._page.show_dialog(
+            ft.AlertDialog(
+                modal=True,
+                title=ft.Text(reaction.name),
+                content=details,
+                actions=actions,
+                actions_alignment=ft.MainAxisAlignment.END,
+            )
+        )
+
     def _refresh_integrated_catalog(self, query: str) -> None:
         needle = query.strip().casefold()
         reactions = [
@@ -241,42 +376,17 @@ class Chart(ft.Container):
             or needle in reaction.name.casefold()
             or needle in reaction.equation.casefold()
         ]
-        self._integrated_list.controls = [
-            ft.Container(
-                content=ft.Column(
-                    controls=[
-                        ft.Text(
-                            reaction.name,
-                            weight=ft.FontWeight.W_600,
-                            color=ft.Colors.ON_SURFACE,
-                        ),
-                        ft.Text(
-                            reaction.equation,
-                            size=16,
-                            color=ft.Colors.PRIMARY,
-                        ),
-                        ft.Text(
-                            "Integrated · internally modeled · external verification not implied",
-                            size=12,
-                            color=ft.Colors.ON_SURFACE_VARIANT,
-                        ),
-                    ],
-                    spacing=4,
-                    tight=True,
-                ),
-                padding=12,
-                bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
-                border_radius=10,
-            )
-            for reaction in reactions
+        self._reaction_cards = [self._reaction_card(reaction) for reaction in reactions]
+        self._integrated_list.controls = self._reaction_cards or [
+            ft.Text("No integrated models match this search.")
         ]
-        if not reactions:
-            self._integrated_list.controls = [
-                ft.Text("No integrated models match this search.")
-            ]
+        self._integrated_list.wrap = True
+        self._integrated_list.spacing = 12
+        self._integrated_list.run_spacing = 12
 
     def _refresh_catalog_list(self) -> None:
         controls: list[ft.Control] = []
+        self._catalog_entry_rows = []
         for catalog in self._catalogs:
             count = len(catalog.entries)
             if self._pending_delete == catalog.slug:
@@ -341,6 +451,7 @@ class Chart(ft.Container):
                                 ],
                                 spacing=4,
                             ),
+                            width=self._reaction_card_width(),
                             padding=10,
                             bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
                             border_radius=8,
@@ -354,6 +465,13 @@ class Chart(ft.Container):
                     )
                 )
 
+            entry_row = ft.Row(
+                controls=entry_controls,
+                spacing=12,
+                run_spacing=12,
+                wrap=True,
+            )
+            self._catalog_entry_rows.append(entry_row)
             controls.append(
                 ft.Container(
                     content=ft.Column(
@@ -399,7 +517,7 @@ class Chart(ft.Container):
                                 ],
                                 wrap=True,
                             ),
-                            *entry_controls,
+                            entry_row,
                         ],
                         spacing=8,
                     ),
