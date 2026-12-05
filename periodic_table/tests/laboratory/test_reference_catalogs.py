@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import flet as ft
 import pytest
@@ -167,7 +168,8 @@ def test_integrated_reactions_render_in_responsive_row_and_search_by_name_or_equ
 
     first_card = first_column.content.content
     assert first_card.height == 88
-    assert first_card.width is None
+    assert first_card.width == float("inf")
+    assert first_card.expand is None
     assert first_card.tooltip == (
         "Integrated · internally modeled · external verification not implied"
     )
@@ -296,3 +298,178 @@ def test_file_picker_service_is_registered_for_chart_route(monkeypatch, tmp_path
     assert page.services[0] is chart._file_picker
     assert chart._file_import_controls()
     assert chart._file_export_controls()
+
+
+
+def test_reaction_dialog_and_hover_do_not_refresh_chart_or_page():
+    class FakePage:
+        width = 440
+
+        def __init__(self):
+            self.services = []
+            self.dialog = None
+            self.show_dialog_calls = 0
+            self.pop_dialog_calls = 0
+            self.update_calls = 0
+
+        def show_dialog(self, dialog):
+            self.show_dialog_calls += 1
+            self.dialog = dialog
+
+        def pop_dialog(self):
+            self.pop_dialog_calls += 1
+            dialog = self.dialog
+            self.dialog = None
+            if dialog is not None and dialog.on_dismiss is not None:
+                dialog.on_dismiss(None)
+
+        def dismiss_dialog(self):
+            dialog = self.dialog
+            self.dialog = None
+            if dialog is not None and dialog.on_dismiss is not None:
+                dialog.on_dismiss(None)
+
+        def update(self):
+            self.update_calls += 1
+
+    page = FakePage()
+    chart = Chart(page)
+    chart_update_calls = 0
+    card_update_calls = 0
+
+    def count_chart_update():
+        nonlocal chart_update_calls
+        chart_update_calls += 1
+
+    def count_card_update():
+        nonlocal card_update_calls
+        card_update_calls += 1
+
+    chart.update = count_chart_update
+    wrapper = next(
+        item
+        for item in chart._integrated_list.controls
+        if item.content.content.data == "water-synthesis"
+    )
+    gesture = wrapper.content
+    card = gesture.content
+    card.update = count_card_update
+    original_card_ids = [id(item) for item in chart._integrated_list.controls]
+
+    chart._on_reaction_card_hover(SimpleNamespace(control=card, data="true"))
+    assert card_update_calls == 1
+    assert card.height == 88
+
+    gesture.on_tap(None)
+    assert page.show_dialog_calls == 1
+    assert chart_update_calls == 0
+    assert page.update_calls == 0
+    assert card.height == 88
+
+    chart._on_reaction_card_hover(SimpleNamespace(control=card, data="false"))
+    assert card_update_calls == 1
+
+    page.dialog.actions[0].on_click(None)
+    assert page.pop_dialog_calls == 1
+    assert chart._dialog_open is False
+    assert chart_update_calls == 0
+    assert page.update_calls == 0
+
+    chart._on_reaction_card_hover(SimpleNamespace(control=card, data="false"))
+    assert card_update_calls == 2
+    chart._on_reaction_card_hover(SimpleNamespace(control=card, data="false"))
+    assert card_update_calls == 2
+    chart._on_reaction_card_hover(SimpleNamespace(control=card, data="true"))
+    assert card_update_calls == 3
+    chart._on_reaction_card_hover(SimpleNamespace(control=card, data="true"))
+    assert card_update_calls == 3
+
+    assert card.height == 88
+    assert [id(item) for item in chart._integrated_list.controls] == original_card_ids
+    assert chart_update_calls == 0
+    assert page.update_calls == 0
+
+
+def test_dismissing_reaction_dialog_outside_clears_dialog_guard_without_updates():
+    class FakePage:
+        width = 440
+
+        def __init__(self):
+            self.services = []
+            self.dialog = None
+            self.update_calls = 0
+
+        def show_dialog(self, dialog):
+            self.dialog = dialog
+
+        def dismiss_dialog(self):
+            dialog = self.dialog
+            self.dialog = None
+            if dialog is not None and dialog.on_dismiss is not None:
+                dialog.on_dismiss(None)
+
+        def update(self):
+            self.update_calls += 1
+
+    page = FakePage()
+    chart = Chart(page)
+    chart.update = lambda: pytest.fail("Chart.update must not run on dialog dismiss")
+    reaction = next(item for item in KNOWN_REACTIONS if item.id == "water-synthesis")
+
+    chart._show_reaction_details(reaction)
+    assert chart._dialog_open is True
+    page.dismiss_dialog()
+
+    assert chart._dialog_open is False
+    assert page.dialog is None
+    assert page.update_calls == 0
+
+
+def test_chart_size_change_skips_redundant_and_empty_catalog_refreshes():
+    chart = Chart()
+    update_calls = 0
+
+    def count_update():
+        nonlocal update_calls
+        update_calls += 1
+
+    chart.update = count_update
+    chart._available_width = 600
+
+    chart._on_chart_size_change(SimpleNamespace(width=640, height=500))
+    chart._on_chart_size_change(SimpleNamespace(width=641, height=520))
+    chart._on_chart_size_change(SimpleNamespace(width=642, height=520))
+
+    assert chart._available_width == 600
+    assert update_calls == 0
+
+
+def test_chart_size_change_updates_only_catalog_rows_after_two_pixel_change(
+    monkeypatch, tmp_path
+):
+    _use_temp_home(monkeypatch, tmp_path)
+    import_catalog_data(_sample_payload())
+    chart = Chart()
+    chart._available_width = 600
+    chart_update_calls = 0
+    row_update_calls = 0
+
+    def count_chart_update():
+        nonlocal chart_update_calls
+        chart_update_calls += 1
+
+    def count_row_update():
+        nonlocal row_update_calls
+        row_update_calls += 1
+
+    chart.update = count_chart_update
+    for row in chart._catalog_entry_rows:
+        row.update = count_row_update
+
+    chart._on_chart_size_change(SimpleNamespace(width=641, height=500))
+    assert chart_update_calls == 0
+    assert row_update_calls == 0
+
+    chart._on_chart_size_change(SimpleNamespace(width=642, height=500))
+    assert chart_update_calls == 0
+    assert row_update_calls == 1
