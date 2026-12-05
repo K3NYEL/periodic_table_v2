@@ -120,20 +120,7 @@ class Laboratory(ft.Container):
             resize(card, available_width if compact else 320)
 
         resize(self._reaction_result, available_width)
-        if self._species_details_column is not None:
-            balance_width = 240
-            left_width = (
-                available_width
-                if self._species_balance_panel is None or compact
-                else max(200, available_width - balance_width - 56)
-            )
-            resize(self._species_details_column, left_width)
-        if self._species_balance_panel is not None:
-            self._species_balance_panel.border = (
-                None
-                if compact
-                else ft.Border(left=ft.BorderSide(1, _CARD_BORDER))
-            )
+        self._layout_species_result()
         section_width = self._report_section_width()
         for index, section in enumerate(self._report_sections):
             resize(section, section_width)
@@ -687,14 +674,8 @@ class Laboratory(ft.Container):
                     spacing=6,
                     tight=True,
                 ),
-                width=240,
                 padding=ft.Padding.symmetric(vertical=8, horizontal=12),
                 alignment=ft.Alignment.TOP_LEFT,
-                border=(
-                    None
-                    if self._compact_layout
-                    else ft.Border(left=ft.BorderSide(1, _CARD_BORDER))
-                ),
             )
         excess = [
             f"{formula_by_identity.get(identity, identity)}: {moles:.4g} mol"
@@ -715,33 +696,48 @@ class Laboratory(ft.Container):
                     color=ft.Colors.ON_SURFACE_VARIANT,
                 )
             )
-        balance_width = 240
-        left_width = (
-            self._available_card_width
-            if self._compact_layout or balance_panel is None
-            else max(200, self._available_card_width - balance_width - 56)
-        )
-        self._species_details_column = ft.Column(
+        self._species_details = ft.Column(
             controls=details,
             spacing=6,
             tight=True,
-            width=left_width,
         )
-        self._species_balance_panel = balance_panel
-        result_controls: list[ft.Control] = [self._species_details_column]
-        if balance_panel is not None:
-            result_controls.append(balance_panel)
-        self._species_result.content = ft.Row(
-            controls=result_controls,
-            wrap=True,
-            spacing=16,
-            run_spacing=12,
-            vertical_alignment=ft.CrossAxisAlignment.START,
-        )
+        self._species_balance = balance_panel
+        self._layout_species_result()
         self._species_result.visible = True
         self._species_status.value = ""
         self._species_status.visible = False
         self.update()
+
+    def _layout_species_result(self) -> None:
+        details = getattr(self, "_species_details", None)
+        if details is None:
+            return
+        balance = getattr(self, "_species_balance", None)
+        self._species_result.width = self._available_card_width
+        if balance is None:
+            details.expand = False
+            details.width = self._available_card_width
+            self._species_result.content = details
+            return
+        if self._compact_layout:
+            details.expand = False
+            details.width = None
+            balance.border = None
+            balance.width = None
+            self._species_result.content = ft.Column(
+                controls=[details, balance], spacing=12, tight=True,
+            )
+        else:
+            details.width = None
+            details.expand = True
+            balance.border = ft.Border(left=ft.BorderSide(1, _CARD_BORDER))
+            balance.width = 240
+            self._species_result.content = ft.Row(
+                controls=[details, balance],
+                spacing=16,
+                vertical_alignment=ft.CrossAxisAlignment.START,
+                wrap=False,
+            )
 
     def _create_and_cache_element_card(self, number: int) -> ft.Container:
         card = self._selected_element_card(number)
