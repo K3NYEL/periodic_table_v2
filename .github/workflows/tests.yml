@@ -47,3 +47,6 @@ jobs:
 
       - name: Run performance smoke benchmark
         run: uv run python tests/benchmarks/benchmark_interactions.py
+
+      - name: Run table entry benchmark
+        run: uv run python tests/benchmarks/benchmark_table_entry.py

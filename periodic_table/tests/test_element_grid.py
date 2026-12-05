@@ -109,7 +109,7 @@ def test_element_card_uses_one_rich_text_and_keeps_weight_in_tooltip():
     grid = ElementGrid()
     text = grid._cells[1].content
 
-    assert [span.text for span in text.spans] == ["1\\n", "H\\n", "Hydrogen"]
+    assert [span.text for span in text.spans] == ["1\n", "H\n", "Hydrogen"]
     assert text.text_align == ft.TextAlign.CENTER
     assert "1.008" in grid._cells[1].tooltip
 
