@@ -13,11 +13,18 @@ def _app(page: ft.Page):
     page.theme_mode = ft.ThemeMode.DARK
     properties_expanded = True
     pending_laboratory_element: int | None = None
+    pending_laboratory_reaction_id: str | None = None
     chart_content: Chart | None = None
 
     def _open_element_in_lab(number: int) -> None:
         nonlocal pending_laboratory_element
         pending_laboratory_element = number
+        page.navigate("/laboratory")
+
+    def _open_reaction_in_lab(reaction_id: str) -> None:
+        nonlocal pending_laboratory_reaction_id
+        pending_laboratory_reaction_id = reaction_id
+        page.pop_dialog()
         page.navigate("/laboratory")
 
     def _set_theme_mode(theme_mode: ft.ThemeMode) -> None:
@@ -29,19 +36,27 @@ def _app(page: ft.Page):
         properties_expanded = expanded
 
     def _content_for_route(route: str):
-        nonlocal chart_content
+        nonlocal chart_content, pending_laboratory_element
+        nonlocal pending_laboratory_reaction_id
         if route == "/":
             return Home(page.navigate)
         if route == "/table":
             return Table(properties_expanded, on_open_in_lab=_open_element_in_lab)
         if route == "/laboratory":
-            nonlocal pending_laboratory_element
             initial_element = pending_laboratory_element
+            initial_reaction_id = pending_laboratory_reaction_id
             pending_laboratory_element = None
-            return Laboratory(initial_element=initial_element)
+            pending_laboratory_reaction_id = None
+            return Laboratory(
+                initial_element=initial_element,
+                initial_reaction_id=initial_reaction_id,
+            )
         if route == "/chart":
             if chart_content is None:
-                chart_content = Chart(page)
+                chart_content = Chart(
+                    page,
+                    on_open_in_lab=_open_reaction_in_lab,
+                )
             return chart_content
         if route == "/settings":
             return Settings(
