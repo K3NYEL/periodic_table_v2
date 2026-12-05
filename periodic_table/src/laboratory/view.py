@@ -180,7 +180,7 @@ class Laboratory(ft.Container):
         )
         self._selected_elements_row = ft.Row(
             controls=[
-                self._selected_element_card(number)
+                self._create_and_cache_element_card(number)
                 for number in self._selected_element_numbers
             ],
             spacing=12,
