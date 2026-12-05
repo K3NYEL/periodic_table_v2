@@ -80,6 +80,13 @@ def test_period_and_block_queries_match_expected_counts():
     assert len(grid._matching_numbers) == 38
     assert 26 in grid._matching_numbers
 
+def test_gas_search_includes_phase_and_appearance_matches():
+    grid = ElementGrid(True)
+    grid.update = lambda: None
+
+    grid.set_query("gas")
+    assert len(grid._matching_numbers) == 13
+
 
 def test_search_does_not_match_summary_or_source_metadata():
     grid = ElementGrid(True)
@@ -100,6 +107,9 @@ def test_ranked_search_selects_best_match_not_lowest_atomic_number():
     assert grid._matching_numbers == {26, 100}
     assert grid._selected_number == 26
     assert grid._property_name.value == "Iron"
+    assert grid._matches(grid._elements[26]) is True
+    assert grid._matches(grid._elements[100]) is True
+    assert grid._matches(grid._elements[11]) is False
 
 
 def test_empty_search_restores_all_elements_and_no_match_hides_properties():
@@ -347,6 +357,7 @@ def test_subnavbar_category_and_search_controls_are_connected():
         SimpleNamespace(control=SimpleNamespace(value="Argon"))
     )
     assert searches == ["Argon"]
+    assert navbar.search_field.hint_text == "Name, symbol, #, group:8, period:4, block:d"
     assert navbar.content.wrap is True
     assert navbar.content.alignment == ft.MainAxisAlignment.SPACE_BETWEEN
     assert (
