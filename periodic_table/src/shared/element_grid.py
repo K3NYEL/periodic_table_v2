@@ -382,8 +382,11 @@ class ElementGrid(ft.Container):
         self._available_width = width
         layout_changed = self._update_responsive_layout()
         resized = self._resize_table(force=layout_changed)
-        if resized or layout_changed:
-            self._table_scroller.scroll = ft.ScrollMode.AUTO if width < _TABLE_MIN_WIDTH else None
+        next_scroll = ft.ScrollMode.AUTO if width < _TABLE_MIN_WIDTH else None
+        scroll_changed = self._table_scroller.scroll != next_scroll
+        if scroll_changed:
+            self._table_scroller.scroll = next_scroll
+        if resized or layout_changed or scroll_changed:
             self.update()
 
     def _update_responsive_layout(self) -> bool:
@@ -453,9 +456,15 @@ class ElementGrid(ft.Container):
 
         for text_control in self._cell_texts.values():
             number_span, symbol_span, name_span = text_control.spans
-            number_span.style = ft.TextStyle(size=max(6, round(9 * font_scale)), color="#CBD5E1")
-            symbol_span.style = ft.TextStyle(size=max(14, round(20 * font_scale)), weight=ft.FontWeight.BOLD, color=symbol_span.style.color)
-            name_span.style = ft.TextStyle(size=max(7, round(10 * font_scale)), color="#D1D5DB")
+            number_size = max(6, round(9 * font_scale))
+            symbol_size = max(14, round(20 * font_scale))
+            name_size = max(7, round(10 * font_scale))
+            if number_span.style.size != number_size:
+                number_span.style = ft.TextStyle(size=number_size, color="#CBD5E1")
+            if symbol_span.style.size != symbol_size:
+                symbol_span.style = ft.TextStyle(size=symbol_size, weight=ft.FontWeight.BOLD, color=symbol_span.style.color)
+            if name_span.style.size != name_size:
+                name_span.style = ft.TextStyle(size=name_size, color="#D1D5DB")
             if text_control.width != cell_width - 8:
                 text_control.width = cell_width - 8
 
