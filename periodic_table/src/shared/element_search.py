@@ -62,6 +62,6 @@ def score(query: str, entry: SearchEntry) -> int:
         return 50
     if query == entry.phase or f" {query}" in f" {entry.category}":
         return 40
-    if any(query in extra for extra in entry.extras):
+    if query != "metal" and any(query in extra for extra in entry.extras):
         return 20
     return 0
