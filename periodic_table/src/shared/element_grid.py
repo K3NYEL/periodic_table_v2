@@ -10,10 +10,9 @@ from shared.element_categories import CATEGORY_COLORS, PHASE_COLORS
 _CELL_WIDTH = 58
 _CELL_HEIGHT = 68
 _CELL_SPACING = 0
-_CELL_ANIMATION = ft.Animation(180, ft.AnimationCurve.EASE_IN_CUBIC)
 _TABLE_WIDTH = 18 * _CELL_WIDTH + 17 * _CELL_SPACING
-_TABLE_HEIGHT = 620
 _SIDE_BY_SIDE_MIN_WIDTH = 900
+_TABLE_MIN_WIDTH = 612
 
 
 
@@ -44,6 +43,7 @@ class ElementGrid(ft.Container):
         on_element_selected: Callable[[int], None] | None = None,
         initial_selection: int | None = 1,
         on_open_in_lab: Callable[[int], None] | None = None,
+        initial_width: float = 0,
     ):
         self._category_filter: str | None = None
         self._query = ""
@@ -53,8 +53,7 @@ class ElementGrid(ft.Container):
         self._on_open_in_lab = on_open_in_lab
         self._elements = ELEMENTS_BY_NUMBER
         self._cells: dict[int, ft.Container] = {}
-        self._cell_texts: dict[int, tuple[ft.Text, ft.Text, ft.Text, ft.Text]] = {}
-        self._cell_header_rows: list[ft.Row] = []
+        self._cell_texts: dict[int, ft.Text] = {}
         self._sized_cells: list[ft.Container] = []
         self._group_header_cells: list[ft.Container] = []
         self._group_header_texts: list[ft.Text] = []
@@ -62,8 +61,9 @@ class ElementGrid(ft.Container):
         self._table_rows: list[ft.Row] = []
         self._matching_numbers = set(self._elements)
         self._properties_expanded = properties_expanded
-        self._available_width = 0
+        self._available_width = max(0, round(initial_width, 1))
         self._layout_state = (False, properties_expanded)
+        self._cell_width = 0.0
         self._resize_signature = None
         self._cell_filter_state: dict[int, tuple[float, bool, bool]] = {}
         self._last_search_duration_ms = 0.0
@@ -82,8 +82,17 @@ class ElementGrid(ft.Container):
             col=12,
             expand=True,
         )
+        self._properties_status = ft.Text(
+            "No matching elements",
+            color=ft.Colors.ON_SURFACE_VARIANT,
+            visible=False,
+        )
         self._properties_column = ft.Container(
-            content=self._properties_panel,
+            content=ft.Column(
+                controls=[self._properties_panel, self._properties_status],
+                expand=True,
+                spacing=0,
+            ),
             col=12,
             visible=properties_expanded,
         )
@@ -95,12 +104,19 @@ class ElementGrid(ft.Container):
             spacing=12,
             run_spacing=12,
             expand=True,
-            scroll=ft.ScrollMode.AUTO,
             on_size_change=self._on_layout_size_change,
         )
 
+        self._vertical_scroll = ft.Column(
+            controls=[self._layout],
+            expand=True,
+            scroll=ft.ScrollMode.AUTO,
+            spacing=0,
+        )
+        self._update_responsive_layout()
+        self._resize_table(force=True)
         super().__init__(
-            content=self._layout,
+            content=self._vertical_scroll,
             padding=20,
             expand=True,
         )
@@ -167,25 +183,24 @@ class ElementGrid(ft.Container):
             controls=table_controls,
             spacing=_CELL_SPACING,
             width=_TABLE_WIDTH,
-            height=_TABLE_HEIGHT,
-            scroll=ft.ScrollMode.AUTO,
         )
         self._table_content = table_content
-        return ft.Row(
+        self._table_scroller = ft.Row(
             controls=[table_content],
             expand=True,
-            scroll=ft.ScrollMode.AUTO,
+            scroll=ft.ScrollMode.AUTO if self._available_width < _TABLE_MIN_WIDTH else None,
         )
+        return self._table_scroller
 
     def _create_element_cell(self, element: ElementInfo) -> ft.Container:
         cell_text = ft.Text(
             spans=[
                 ft.TextSpan(
-                    text=f"{element.number}\\n",
+                    text=f"{element.number}\n",
                     style=ft.TextStyle(size=9, color="#CBD5E1"),
                 ),
                 ft.TextSpan(
-                    text=f"{element.symbol}\\n",
+                    text=f"{element.symbol}\n",
                     style=ft.TextStyle(
                         size=20,
                         weight=ft.FontWeight.BOLD,
@@ -227,112 +242,68 @@ class ElementGrid(ft.Container):
         return cell
 
     def _properties_content(self, element: ElementInfo) -> ft.Column:
+        self._property_symbol = ft.Text(element.symbol, size=30, weight=ft.FontWeight.BOLD, color=PHASE_COLORS[element.phase])
         identity = ft.Row(
             controls=[
-                ft.Container(
-                    content=ft.Text(
-                        element.symbol,
-                        size=30,
-                        weight=ft.FontWeight.BOLD,
-                        color=PHASE_COLORS[element.phase],
-                    ),
-                    width=68,
-                    height=68,
-                    alignment=ft.Alignment.CENTER,
-                    bgcolor=CATEGORY_COLORS[element.category],
-                    border_radius=10,
-                ),
+                ft.Container(content=self._property_symbol, width=68, height=68, alignment=ft.Alignment.CENTER, bgcolor=CATEGORY_COLORS[element.category], border_radius=10),
                 ft.Column(
                     controls=[
-                        ft.Text(
-                            element.name,
-                            size=20,
-                            weight=ft.FontWeight.BOLD,
-                            color=ft.Colors.ON_SURFACE,
-                        ),
-                        ft.Text(
-                            element.category,
-                            size=13,
-                            color=ft.Colors.ON_SURFACE_VARIANT,
-                        ),
-                    ],
-                    spacing=4,
-                    expand=True,
+                        ft.Text(element.name, size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
+                        ft.Text(element.category, size=13, color=ft.Colors.ON_SURFACE_VARIANT),
+                    ], spacing=4, expand=True,
                 ),
-            ],
-            spacing=12,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ], spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
-        group = str(element.group) if element.group is not None else "f-block"
+        self._property_name = identity.controls[1].controls[0]
+        self._property_category = identity.controls[1].controls[1]
         properties = (
             ("Atomic number", str(element.number)),
             ("Atomic weight", element.weight),
             ("Category", element.category),
             ("Phase", element.phase),
-            ("Group", group),
+            ("Group", str(element.group) if element.group is not None else "f-block"),
             ("Period", str(element.period)),
             ("Block", element.block),
         )
+        self._property_value_texts = {}
+        rows = []
+        for label, value in properties:
+            value_text = ft.Text(value, weight=ft.FontWeight.W_500, color=ft.Colors.ON_SURFACE)
+            self._property_value_texts[label] = value_text
+            rows.append(ft.Row(controls=[ft.Text(label, color=ft.Colors.ON_SURFACE_VARIANT), value_text], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, spacing=12))
         controls: list[ft.Control] = [
-                ft.Text(
-                    "Properties",
-                    size=20,
-                    weight=ft.FontWeight.BOLD,
-                    color=ft.Colors.ON_SURFACE,
-                ),
-                identity,
-                ft.Divider(height=1),
-                *[
-                    ft.Row(
-                        controls=[
-                            ft.Text(
-                                label,
-                                color=ft.Colors.ON_SURFACE_VARIANT,
-                            ),
-                            ft.Text(
-                                value,
-                                weight=ft.FontWeight.W_500,
-                                color=ft.Colors.ON_SURFACE,
-                            ),
-                        ],
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                        spacing=12,
-                    )
-                    for label, value in properties
-                ],
-            ]
+            ft.Text("Properties", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE),
+            identity,
+            ft.Divider(height=1),
+            *rows,
+        ]
         if self._on_open_in_lab is not None:
             self._open_in_lab_button = ft.OutlinedButton(
                 content="Open in Laboratory",
                 icon=ft.Icons.SCIENCE_ROUNDED,
-                on_click=lambda _, number=element.number: self._on_open_in_lab(number),
+                on_click=lambda _: self._on_open_in_lab(self._selected_number) if self._selected_number is not None else None,
             )
             controls.append(self._open_in_lab_button)
         else:
             self._open_in_lab_button = None
-        return ft.Column(
-            controls=controls,
-            spacing=12,
-            expand=True,
-        )
+        return ft.Column(controls=controls, spacing=12, expand=True)
 
-
-    def _empty_properties_content(self) -> ft.Column:
-        return ft.Column(
-            controls=[
-                ft.Text(
-                    "No matching elements",
-                    size=18,
-                    weight=ft.FontWeight.BOLD,
-                    color=ft.Colors.ON_SURFACE,
-                ),
-                ft.Text(
-                    "Change the search or category filter to see results.",
-                    color=ft.Colors.ON_SURFACE_VARIANT,
-                ),
-            ],
-            spacing=8,
-        )
+    def _update_properties_content(self, element: ElementInfo) -> None:
+        self._property_symbol.value = element.symbol
+        self._property_symbol.color = PHASE_COLORS[element.phase]
+        self._property_name.value = element.name
+        self._property_category.value = element.category
+        values = {
+            "Atomic number": str(element.number),
+            "Atomic weight": element.weight,
+            "Category": element.category,
+            "Phase": element.phase,
+            "Group": str(element.group) if element.group is not None else "f-block",
+            "Period": str(element.period),
+            "Block": element.block,
+        }
+        for label, value in values.items():
+            self._property_value_texts[label].value = value
 
     def _matches(self, element: ElementInfo) -> bool:
         if (
@@ -372,15 +343,17 @@ class ElementGrid(ft.Container):
 
         if not matching_numbers:
             self._selected_number = None
-            self._properties_panel.content = self._empty_properties_content()
+            self._properties_panel.visible = False
+            self._properties_status.visible = True
         elif self._selected_number is None and not self._allow_empty_selection:
             self._selected_number = min(matching_numbers)
-            self._properties_panel.content = self._properties_content(
-                self._elements[self._selected_number]
-            )
+            self._properties_panel.visible = True
+            self._properties_status.visible = False
+            self._update_properties_content(self._elements[self._selected_number])
         elif self._selected_number not in matching_numbers:
             self._selected_number = None
-            self._properties_panel.content = self._empty_properties_content()
+            self._properties_panel.visible = False
+            self._properties_status.visible = True
 
         for number, cell in self._cells.items():
             is_match = number in matching_numbers
@@ -389,7 +362,6 @@ class ElementGrid(ft.Container):
             if self._cell_filter_state.get(number) == state:
                 continue
             cell.opacity = state[0]
-            cell.scale = 1.025 if is_selected else 1
             cell.disabled = state[2]
             cell.border = ft.Border.all(
                 2 if is_selected else 1,
@@ -405,12 +377,13 @@ class ElementGrid(ft.Container):
         event: ft.LayoutSizeChangeEvent[ft.LayoutControl],
     ) -> None:
         width = max(0, round(event.width, 1))
-        if width == self._available_width:
+        if abs(width - self._available_width) < 1:
             return
         self._available_width = width
         layout_changed = self._update_responsive_layout()
-        resized = self._resize_table()
-        if layout_changed or resized:
+        resized = self._resize_table(force=layout_changed)
+        if resized or layout_changed:
+            self._table_scroller.scroll = ft.ScrollMode.AUTO if width < _TABLE_MIN_WIDTH else None
             self.update()
 
     def _update_responsive_layout(self) -> bool:
@@ -428,7 +401,7 @@ class ElementGrid(ft.Container):
         self._layout_state = layout_state
         return True
 
-    def _resize_table(self) -> bool:
+    def _resize_table(self, force: bool = False) -> bool:
         if self._available_width <= 0:
             return False
 
@@ -448,17 +421,13 @@ class ElementGrid(ft.Container):
         cell_width = round(cell_width, 1)
         cell_height = round(_CELL_HEIGHT * cell_width / _CELL_WIDTH)
         font_scale = cell_width / _CELL_WIDTH
-        signature = (
-            self._available_width,
-            side_by_side,
-            cell_width,
-            cell_height,
-            spacing,
-            round(font_scale, 4),
-        )
+        if self._cell_width and abs(cell_width - self._cell_width) < 2 and not force:
+            return False
+        signature = (side_by_side, cell_width, cell_height, spacing, round(font_scale, 4))
         if signature == self._resize_signature:
             return False
         self._resize_signature = signature
+        self._cell_width = cell_width
 
         for cell in self._sized_cells:
             if cell.width != cell_width:
@@ -482,37 +451,20 @@ class ElementGrid(ft.Container):
             if label.size != size:
                 label.size = size
 
-        for labels in self._cell_texts.values():
-            number_text, symbol_text, name_text, weight_text = labels
-            number_size = max(6, round(9 * font_scale))
-            symbol_size = max(14, round(20 * font_scale))
-            name_size = max(7, round(10 * font_scale))
-            weight_size = max(6, round(8 * font_scale))
-            if number_text.size != number_size:
-                number_text.size = number_size
-            if symbol_text.size != symbol_size:
-                symbol_text.size = symbol_size
-            if symbol_text.width != cell_width - 8:
-                symbol_text.width = cell_width - 8
-            if name_text.size != name_size:
-                name_text.size = name_size
-            if name_text.width != cell_width - 8:
-                name_text.width = cell_width - 8
-            if weight_text.size != weight_size:
-                weight_text.size = weight_size
-        for header_row in self._cell_header_rows:
-            if header_row.width != cell_width - 8:
-                header_row.width = cell_width - 8
+        for text_control in self._cell_texts.values():
+            number_span, symbol_span, name_span = text_control.spans
+            number_span.style = ft.TextStyle(size=max(6, round(9 * font_scale)), color="#CBD5E1")
+            symbol_span.style = ft.TextStyle(size=max(14, round(20 * font_scale)), weight=ft.FontWeight.BOLD, color=symbol_span.style.color)
+            name_span.style = ft.TextStyle(size=max(7, round(10 * font_scale)), color="#D1D5DB")
+            if text_control.width != cell_width - 8:
+                text_control.width = cell_width - 8
 
         for row in self._table_rows:
             if row.spacing != spacing:
                 row.spacing = spacing
         table_width = cell_width * 18 + spacing * 17
-        table_height = 20 + cell_height * 9 + spacing * 9
         if self._table_content.width != table_width:
             self._table_content.width = table_width
-        if self._table_content.height != table_height:
-            self._table_content.height = table_height
         if self._table_content.spacing != spacing:
             self._table_content.spacing = spacing
         return True
@@ -543,9 +495,9 @@ class ElementGrid(ft.Container):
             raise ValueError(f"Element {number} is not available in the current view")
         previous_number = self._selected_number
         self._selected_number = number
-        self._properties_panel.content = self._properties_content(
-            self._elements[number]
-        )
+        self._properties_panel.visible = True
+        self._properties_status.visible = False
+        self._update_properties_content(self._elements[number])
         for cell_number in {previous_number, number} - {None}:
             cell = self._cells[cell_number]
             is_selected = cell_number == number
