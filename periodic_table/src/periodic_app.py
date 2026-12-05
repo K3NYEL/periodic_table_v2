@@ -59,20 +59,19 @@ def _app(page: ft.Page):
             )
             if _ENTRY_ANIMATION_MS <= 0:
                 return table
-            entry = ft.Container(
-                content=table,
-                expand=True,
-                opacity=0,
-                animate_opacity=ft.Animation(_ENTRY_ANIMATION_MS, ft.AnimationCurve.EASE_OUT),
+            table.opacity = 0
+            table.animate_opacity = ft.Animation(
+                _ENTRY_ANIMATION_MS,
+                ft.AnimationCurve.EASE_OUT,
             )
 
             def _reveal_table(_event=None):
-                if entry.opacity == 0:
-                    entry.opacity = 1
-                    entry.update()
+                if table.opacity == 0:
+                    table.opacity = 1
+                    table.update()
 
-            entry.on_mount = _reveal_table
-            return entry
+            table.on_mount = _reveal_table
+            return table
         if route == "/laboratory":
             initial_element = pending_laboratory_element
             initial_reaction_id = pending_laboratory_reaction_id

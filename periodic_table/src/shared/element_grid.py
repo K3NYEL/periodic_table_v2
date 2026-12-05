@@ -471,9 +471,12 @@ class ElementGrid(ft.Container):
 
     def toggle_properties(self) -> bool:
         self._properties_expanded = not self._properties_expanded
-        self._update_responsive_layout()
+        layout_changed = self._update_responsive_layout()
         self._resize_signature = None
-        self._resize_table()
+        self._resize_table(force=layout_changed)
+        self._table_scroller.scroll = (
+            ft.ScrollMode.AUTO if self._available_width < _TABLE_MIN_WIDTH else None
+        )
         self.update()
         return self._properties_expanded
 
