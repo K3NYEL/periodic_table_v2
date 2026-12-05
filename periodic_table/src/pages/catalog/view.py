@@ -87,16 +87,6 @@ class Chart(ft.Container):
         return ft.Column(
             controls=[
                 ft.Container(
-                    content=ft.Text(
-                        "Catalog",
-                        size=30,
-                        weight=ft.FontWeight.BOLD,
-                        color=ft.Colors.ON_SURFACE,
-                    ),
-                    padding=ft.Padding.symmetric(horizontal=20, vertical=15),
-                ),
-                ft.Divider(height=1, thickness=1),
-                ft.Container(
                     content=ft.Column(
                         controls=[
                             self._integrated_card(),
