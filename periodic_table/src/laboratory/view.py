@@ -963,42 +963,47 @@ class Laboratory(ft.Container):
             return
 
         reaction = result.reaction
-        input_summary = ft.Container(
-            content=ft.Column(
-                controls=[
-                    ft.Text(
-                        "Elemental input",
-                        weight=ft.FontWeight.BOLD,
-                        color=ft.Colors.ON_SURFACE,
-                    ),
-                    *[
-                        ft.Text(
-                            f"{ELEMENTS_BY_NUMBER[number].symbol}: "
-                            f"{float(self._amount_fields[number].value):.4g} mol atoms",
-                            color=ft.Colors.ON_SURFACE_VARIANT,
-                        )
-                        for number in self._selected_element_numbers
-                    ],
-                ],
-                spacing=6,
-            ),
-            width=220,
-            padding=12,
-            bgcolor=_BUTTON_BACKGROUND,
-            border=ft.Border.all(1, _BUTTON_BORDER),
-            border_radius=10,
+        input_items = [
+            ft.Text(
+                f"{ELEMENTS_BY_NUMBER[number].symbol}  "
+                f"{float(self._amount_fields[number].value):.4g} mol atoms",
+                color=ft.Colors.ON_SURFACE,
+            )
+            for number in self._selected_element_numbers
+        ]
+        input_summary = self._report_section(
+            "Elemental quantities",
+            [
+                ft.Text(
+                    "These are amounts of atoms, not molecular reactant amounts.",
+                    size=12,
+                    color=ft.Colors.ON_SURFACE_VARIANT,
+                ),
+                *input_items,
+            ],
+            width=250,
         )
+
         products = [
             ft.Text(
-                f"{product.species.formula}: {product.moles:.4g} mol "
-                f"({product.mass_grams:.4g} g)"
-                if product.mass_grams is not None
-                else f"{product.species.formula}: {product.moles:.4g} mol",
+                f"{product.species.formula}  ·  {product.moles:.4g} mol"
+                + (
+                    f"  ·  {product.mass_grams:.4g} g"
+                    if product.mass_grams is not None else ""
+                ),
                 weight=ft.FontWeight.W_600,
                 color=ft.Colors.ON_SURFACE,
             )
             for product in result.products
         ]
+        product_summary = self._report_section(
+            "Theoretical products",
+            products or [
+                ft.Text("No products reported.", color=ft.Colors.ON_SURFACE_VARIANT)
+            ],
+            width=250,
+        )
+
         reactant_names = {
             item.species.identity: item.species.formula
             for item in reaction.reactants
@@ -1006,25 +1011,14 @@ class Laboratory(ft.Container):
         limiting_names = ", ".join(
             reactant_names.get(identity, identity)
             for identity in result.limiting_reactants
-        )
+        ) or "Not reported"
         leftovers = [
             f"{reactant_names.get(identity, identity)}: {moles:.4g} mol"
             for identity, moles in result.excess_reactants.items()
             if moles > 1e-10
         ]
-        reaction_details: list[ft.Control] = [
-            ft.Text(
-                reaction.name,
-                weight=ft.FontWeight.W_600,
-                color=ft.Colors.ON_SURFACE,
-            ),
-            ft.Text(
-                reaction.equation,
-                size=18,
-                weight=ft.FontWeight.BOLD,
-                color=ft.Colors.PRIMARY,
-            ),
-            *products,
+        analysis_items: list[ft.Control] = [
+            ft.Text(f"Limiting reactant: {limiting_names}", color=ft.Colors.ON_SURFACE),
             ft.Text(
                 f"Classification: {reaction.reaction_type.value.replace('_', ' ').title()}",
                 color=ft.Colors.ON_SURFACE_VARIANT,
@@ -1033,22 +1027,15 @@ class Laboratory(ft.Container):
                 f"Model validation: {reaction.validation_status.title()}",
                 color=ft.Colors.ON_SURFACE_VARIANT,
             ),
-            ft.Text(
-                f"Limiting reactant: {limiting_names}",
-                color=ft.Colors.ON_SURFACE_VARIANT,
-            ),
         ]
         if leftovers:
-            reaction_details.append(
-                ft.Text(
-                    "Unreacted: " + "; ".join(leftovers),
-                    color=ft.Colors.ON_SURFACE_VARIANT,
-                )
+            analysis_items.append(
+                ft.Text("Unreacted: " + "; ".join(leftovers), color=ft.Colors.ON_SURFACE)
             )
         if result.mass_balance_valid is not None:
-            reaction_details.append(
+            analysis_items.append(
                 ft.Text(
-                    f"Material balance: {result.input_mass_grams:.4g} g in / "
+                    f"Mass balance: {result.input_mass_grams:.4g} g in / "
                     f"{result.output_mass_grams:.4g} g out "
                     f"(Δ {result.mass_balance_error_grams:.3g} g)",
                     color=(
@@ -1058,51 +1045,83 @@ class Laboratory(ft.Container):
                     ),
                 )
             )
-        if reaction.conditions.notes:
-            reaction_details.append(
-                ft.Text(
-                    f"Conditions: {reaction.conditions.notes}",
-                    color=ft.Colors.ON_SURFACE_VARIANT,
-                )
-            )
-        reaction_details.append(
+        analysis_summary = self._report_section(
+            "Reaction analysis",
+            analysis_items,
+            width=250,
+        )
+
+        condition_items: list[ft.Control] = [
             ft.Text(
                 f"Condition status: {result.support.value.replace('_', ' ').title()}",
-                color=ft.Colors.ON_SURFACE_VARIANT,
+                color=ft.Colors.ON_SURFACE,
             )
-        )
-        for warning in result.warnings:
-            reaction_details.append(
+        ]
+        if reaction.conditions.notes:
+            condition_items.append(
                 ft.Text(
-                    f"Warning: {warning}",
+                    reaction.conditions.notes,
                     color=ft.Colors.ON_SURFACE_VARIANT,
                 )
             )
+        if result.warnings:
+            condition_items.extend(
+                ft.Text(
+                    f"• {warning}",
+                    color=ft.Colors.ON_SURFACE_VARIANT,
+                )
+                for warning in result.warnings
+            )
+        conditions_summary = self._report_section(
+            "Conditions and limitations",
+            condition_items,
+            width=self._available_card_width,
+        )
 
-        self._reaction_result.content = ft.Row(
+        self._reaction_result.content = ft.Column(
             controls=[
-                input_summary,
-                ft.Column(
-                    controls=reaction_details,
-                    spacing=6,
-                    alignment=ft.MainAxisAlignment.CENTER,
+                ft.Text(
+                    "Reaction report",
+                    size=20,
+                    weight=ft.FontWeight.BOLD,
+                    color=ft.Colors.ON_SURFACE,
                 ),
+                ft.Text(
+                    reaction.name,
+                    size=16,
+                    weight=ft.FontWeight.W_600,
+                    color=ft.Colors.ON_SURFACE,
+                ),
+                ft.Container(
+                    content=ft.Text(
+                        reaction.equation,
+                        size=22,
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.PRIMARY,
+                    ),
+                    padding=ft.Padding.symmetric(vertical=12, horizontal=14),
+                    bgcolor=_BUTTON_BACKGROUND,
+                    border_radius=10,
+                    width=self._available_card_width,
+                ),
+                ft.Row(
+                    controls=[input_summary, product_summary, analysis_summary],
+                    spacing=12,
+                    run_spacing=12,
+                    wrap=True,
+                ),
+                conditions_summary,
             ],
-            spacing=16,
-            run_spacing=12,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            wrap=True,
+            spacing=12,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             opacity=0,
             scale=0.98,
-            animate_opacity=ft.Animation(
-                320,
-                ft.AnimationCurve.EASE_IN_OUT,
-            ),
-            animate_scale=ft.Animation(
-                320,
-                ft.AnimationCurve.EASE_IN_OUT,
-            ),
+            animate_opacity=ft.Animation(320, ft.AnimationCurve.EASE_IN_OUT),
+            animate_scale=ft.Animation(320, ft.AnimationCurve.EASE_IN_OUT),
         )
+        self._reaction_result.width = self._available_card_width
+        self._reaction_result.alignment = ft.Alignment.TOP_LEFT
+        self._reaction_result.padding = 8
         self._reaction_result.visible = True
         self._reaction_result.padding = 8
         self._element_lab_status.value = ""
@@ -1113,6 +1132,32 @@ class Laboratory(ft.Container):
             result_view.opacity = 1
             result_view.scale = 1
         self.update()
+
+    def _report_section(
+        self,
+        title: str,
+        controls: list[ft.Control],
+        width: float,
+    ) -> ft.Container:
+        return ft.Container(
+            content=ft.Column(
+                controls=[
+                    ft.Text(
+                        title,
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.ON_SURFACE,
+                    ),
+                    *controls,
+                ],
+                spacing=8,
+                tight=True,
+            ),
+            width=width,
+            padding=14,
+            bgcolor=_BUTTON_BACKGROUND,
+            border=ft.Border.all(1, _BUTTON_BORDER),
+            border_radius=10,
+        )
 
     def _action_button_style(self) -> ft.ButtonStyle:
         return ft.ButtonStyle(
