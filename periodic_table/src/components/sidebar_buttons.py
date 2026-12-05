@@ -31,21 +31,14 @@ class SidebarButtons(ft.Column):
                 "/laboratory",
                 on_navigate,
             ),
-<<<<<<< HEAD
-            self._create_button("Chart", ft.Icons.CATEGORY_ROUNDED, "/chart", on_navigate),
-            self._create_button("Analysis", ft.Icons.ANALYTICS_ROUNDED, "/analysis", on_navigate),
-            self._create_button(
-                "Calculator",
-                ft.Icons.CALCULATE_ROUNDED,
-                "/calculator",
-                on_navigate,
-            ),
-=======
             self._create_button("Catalog", ft.Icons.CATEGORY, "/chart", on_navigate),
             self._create_button("Analysis", ft.Icons.ANALYTICS, "/analysis", on_navigate),
-            self._create_button("Calculator", ft.Icons.CALCULATE, "/calculator", on_navigate),
->>>>>>> refs/remotes/optimization_plan/optimization_plan
-            ft.Container(expand=True),
+            self._create_button(
+                "Calculator",
+                ft.Icons.CALCULATE,
+                "/calculator",
+                on_navigate,
+            ),            ft.Container(expand=True),
             ft.Divider(height=1, thickness=1),
             ft.Container(height=4),
             self._create_button("Settings", ft.Icons.SETTINGS_ROUNDED, "/settings", on_navigate),
