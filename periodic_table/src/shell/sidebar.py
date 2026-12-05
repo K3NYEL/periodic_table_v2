@@ -25,39 +25,16 @@ class Sidebar(ft.Container):
 
         self._menu_title = ft.Text(
             "Menu",
-            size=30,
+            size=22,
             weight=ft.FontWeight.BOLD,
             color=ft.Colors.ON_SURFACE,
         )
-        self._menu_button = ft.OutlinedButton(
-            content=ft.Icon(
-                ft.Icons.MENU_OPEN,
-                height=40,
-                size=30,
-                color=ft.Colors.ON_SURFACE_VARIANT,
-            ),
-            width=48,
+        self._menu_button = ft.IconButton(
+            icon=ft.Icons.MENU_OPEN,
+            icon_size=26,
+            icon_color=ft.Colors.ON_SURFACE_VARIANT,
+            tooltip="Collapse menu",
             on_click=lambda _: self.toggle_sidebar(),
-            style=ft.ButtonStyle(
-                side={
-                    ft.ControlState.DEFAULT: ft.BorderSide(
-                        width=0,
-                        color=ft.Colors.TRANSPARENT,
-                    ),
-                    ft.ControlState.HOVERED: ft.BorderSide(
-                        width=0,
-                        color=ft.Colors.BLUE,
-                    ),
-                    ft.ControlState.PRESSED: ft.BorderSide(
-                        width=0,
-                        color=ft.Colors.BLUE_700,
-                    ),
-                },
-                shape=ft.RoundedRectangleBorder(
-                    radius=10,
-                ),
-                padding=0,
-            ),
         )
         self._menu_spacer = ft.Container(expand=True)
         self._divider = ft.Divider(height=1, thickness=1)
@@ -103,13 +80,12 @@ class Sidebar(ft.Container):
     def toggle_sidebar(self) -> None:
         self._is_expanded = not self._is_expanded
         self.width = 250 if self._is_expanded else 72
-        self._menu_button.content = ft.Icon(
-            ft.Icons.MENU_OPEN if self._is_expanded else ft.Icons.MENU,
-            height=40,
-            size=30,
-            color=ft.Colors.ON_SURFACE_VARIANT,
+        self._menu_button.icon = (
+            ft.Icons.MENU_OPEN if self._is_expanded else ft.Icons.MENU
         )
-        self._section_spacer.height = 25
+        self._menu_button.tooltip = (
+            "Collapse menu" if self._is_expanded else "Expand menu"
+        )
         self._apply_layout()
         self.update()
 
