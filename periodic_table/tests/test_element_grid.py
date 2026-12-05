@@ -96,6 +96,12 @@ def test_property_rows_right_align_values_and_keep_summary_as_a_block():
     grid = ElementGrid()
     controls = grid._properties_scroll_content.controls
 
+    sticky_identity = grid._properties_panel.content.controls[0]
+    assert isinstance(sticky_identity, ft.Row)
+    assert sticky_identity.controls[1].controls[0] is grid._property_name
+    assert sticky_identity.controls[1].controls[1] is grid._property_category
+    assert controls[0].value == "Properties"
+
     for label in ("Atomic number", "Melting point", "Electron configuration"):
         value_text = grid._property_value_texts[label]
         row = next(
@@ -122,9 +128,9 @@ def test_property_rows_right_align_values_and_keep_summary_as_a_block():
     assert not any(isinstance(control, ft.ResponsiveRow) for control in controls)
     assert grid._properties_panel.height == 560
     assert grid._properties_panel.content.scroll is None
-    assert grid._properties_panel.content.controls[0].value == "Properties"
-    assert grid._properties_panel.content.controls[0].size == 20
+    assert isinstance(grid._properties_panel.content.controls[0], ft.Row)
     assert grid._properties_panel.content.controls[1] is grid._properties_scroll_content
+    assert grid._properties_scroll_content.controls[0].value == "Properties"
     assert grid._properties_scroll_content.scroll == ft.ScrollMode.AUTO
     assert len(grid._property_value_texts) >= 25
     assert grid._open_in_lab_button is None
