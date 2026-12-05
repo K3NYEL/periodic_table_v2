@@ -60,13 +60,58 @@ def test_selecting_an_element_updates_its_properties():
     assert grid._cells[8].animate_opacity is not None
 
     properties = {
-        row.controls[0].value: row.controls[1].value
-        for row in grid._properties_panel.content.controls[3:]
+        card.content.controls[0].value: card.content.controls[1].value
+        for card in grid._property_cards
     }
     assert properties["Atomic number"] == "8"
     assert properties["Atomic weight"] == "15.999"
     assert properties["Category"] == "Nonmetal"
 
+
+
+def test_laboratory_action_is_optional_and_uses_the_selected_atomic_number():
+    plain_grid = ElementGrid()
+    assert plain_grid._open_in_lab_button is None
+    assert all(
+        not (
+            isinstance(control, ft.OutlinedButton)
+            and control.content == "Open in Laboratory"
+        )
+        for control in plain_grid._properties_panel.content.controls
+    )
+
+    opened_elements = []
+    grid = ElementGrid(on_open_in_lab=opened_elements.append)
+    grid.update = lambda: None
+    assert grid._open_in_lab_button.content == "Open in Laboratory"
+    assert grid._open_in_lab_button.icon == ft.Icons.SCIENCE_ROUNDED
+
+    grid._cells[26].on_click(None)
+    grid._open_in_lab_button.on_click(None)
+
+    assert opened_elements == [26]
+
+
+def test_properties_render_as_responsive_cards_instead_of_vertical_rows():
+    grid = ElementGrid()
+    grid.update = lambda: None
+
+    grid._on_layout_size_change(SimpleNamespace(width=1200, height=700))
+    side_by_side_widths = {card.width for card in grid._property_cards}
+    assert len(grid._property_cards) == 7
+    assert grid._properties_grid.wrap is True
+    assert len(side_by_side_widths) == 1
+
+    grid._on_layout_size_change(SimpleNamespace(width=850, height=700))
+    stacked_widths = {card.width for card in grid._property_cards}
+    assert len(stacked_widths) == 1
+    assert next(iter(stacked_widths)) > next(iter(side_by_side_widths))
+    assert all(
+        card.content.controls[0].color == ft.Colors.ON_SURFACE_VARIANT
+        and card.content.controls[1].weight == ft.FontWeight.W_600
+        and card.content.controls[1].color == ft.Colors.ON_SURFACE
+        for card in grid._property_cards
+    )
 
 def test_element_card_places_atomic_weight_at_top_right_and_centers_name():
     grid = ElementGrid()
