@@ -163,10 +163,10 @@ def test_integrated_reactions_render_in_a_wrapping_grid_and_search_by_name_or_eq
     assert chart._integrated_list.wrap is True
     assert len(chart._integrated_list.controls) == len(KNOWN_REACTIONS)
     assert all(
-        isinstance(card, ft.Container)
+        isinstance(card, ft.GestureDetector)
         for card in chart._integrated_list.controls
     )
-    assert chart._integrated_list.controls[0].width == 320
+    assert chart._integrated_list.controls[0].content.width == 320
 
     chart._refresh_integrated_catalog("water")
     assert len(chart._integrated_list.controls) == 1
@@ -248,7 +248,7 @@ def test_user_reference_catalog_entries_wrap_and_never_offer_laboratory_action(
     assert isinstance(entry_card, ft.Container)
     assert not hasattr(entry_card, "on_open_in_lab")
     assert not any(
-        isinstance(control, (ft.Button, ft.OutlinedButton))
+        isinstance(control, (ft.TextButton, ft.OutlinedButton))
         and control.content == "Open in Laboratory"
         for control in entry_card.content.controls
     )
