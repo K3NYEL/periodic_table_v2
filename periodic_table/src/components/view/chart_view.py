@@ -259,7 +259,7 @@ class Chart(ft.Container):
 
     def _reaction_card_width(self) -> float:
         width = self._available_width or 680
-        columns = max(1, int((width + 12) // 332))
+        columns = max(1, (width + 12 + 351) // 352)
         return max(180, (width - 12 * (columns - 1)) / columns)
 
     def _reaction_card(self, reaction) -> ft.Container:
