@@ -39,12 +39,12 @@ def test_navigation_buttons_mark_only_the_active_route():
     sidebar_buttons = SidebarButtons(lambda _: None)
     indicators = sidebar_buttons._indicators
 
-    assert indicators["/"].bgcolor == ft.Colors.BLUE
+    assert indicators["/"].bgcolor == ft.Colors.PRIMARY
     assert indicators["/table"].bgcolor == ft.Colors.TRANSPARENT
 
     sidebar_buttons.set_active_route("/table")
     assert indicators["/"].bgcolor == ft.Colors.TRANSPARENT
-    assert indicators["/table"].bgcolor == ft.Colors.BLUE
+    assert indicators["/table"].bgcolor == ft.Colors.PRIMARY
 
 
 def test_sidebar_collapses_and_expands_without_animations():
@@ -60,12 +60,17 @@ def test_sidebar_collapses_and_expands_without_animations():
 
     sidebar.toggle_sidebar()
     assert sidebar.width == 72
+    assert isinstance(sidebar._menu_button, ft.IconButton)
+    assert sidebar._menu_button.icon == ft.Icons.MENU
+    assert sidebar._menu_button.tooltip == "Expand menu"
     assert sidebar._sidebar_buttons.visible
     assert not sidebar._navigation_buttons._button_content["/"][1].visible
     assert sidebar._navigation_buttons._buttons["/"].tooltip == "Home"
 
     sidebar.toggle_sidebar()
     assert sidebar.width == 250
+    assert sidebar._menu_button.icon == ft.Icons.MENU_OPEN
+    assert sidebar._menu_button.tooltip == "Collapse menu"
     assert sidebar._navigation_buttons._button_content["/"][1].visible
     assert sidebar._navigation_buttons._buttons["/"].tooltip is None
 
@@ -97,7 +102,7 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     navigation_buttons = sidebar._navigation_buttons
 
     assert isinstance(main_content.content, Home)
-    assert navigation_buttons._indicators["/"].bgcolor == ft.Colors.BLUE
+    assert navigation_buttons._indicators["/"].bgcolor == ft.Colors.PRIMARY
 
     table_button = sidebar._sidebar_buttons.content.controls[1]
     table_button.on_click(None)
@@ -105,7 +110,7 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     assert page.views[0] is original_view
     assert page.views[0].route == "/table"
     assert isinstance(main_content.content, Table)
-    assert navigation_buttons._indicators["/table"].bgcolor == ft.Colors.BLUE
+    assert navigation_buttons._indicators["/table"].bgcolor == ft.Colors.PRIMARY
     assert navigation_buttons._indicators["/"].bgcolor == ft.Colors.TRANSPARENT
     page.navigate("/laboratory")
     assert isinstance(main_content.content, Laboratory)
@@ -173,14 +178,14 @@ def test_opening_selected_element_in_laboratory_is_a_one_time_handoff():
 
     table.element.update = lambda: None
     table.element._cells[8].on_click(None)
-    assert table.element._properties_panel.content.controls[1].controls[1].controls[0].value == "Oxygen"
+    assert table.element._properties_panel.content.controls[1].controls[0].controls[1].controls[0].controls[0].value == "Oxygen"
     table.element._open_in_lab_button.on_click(None)
 
     laboratory = main_content.content
     assert isinstance(laboratory, Laboratory)
     assert laboratory._selected_element_numbers == [8]
     assert page.route == "/laboratory"
-    assert sidebar._navigation_buttons._indicators["/laboratory"].bgcolor == ft.Colors.BLUE
+    assert sidebar._navigation_buttons._indicators["/laboratory"].bgcolor == ft.Colors.PRIMARY
 
     page.navigate("/laboratory")
     reopened_laboratory = main_content.content
