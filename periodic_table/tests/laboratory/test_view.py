@@ -17,7 +17,7 @@ def test_laboratory_uses_full_space_for_the_element_lab():
     assert title.value == "Laboratory"
     assert (
         lab_card.bgcolor
-        == ft.Colors.SURFACE_CONTAINER_LOW
+        == ft.Colors.SURFACE
     )
     assert lab_card.expand is True
     assert lab_card.content.expand is True
