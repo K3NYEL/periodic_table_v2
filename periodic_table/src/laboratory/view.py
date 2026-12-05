@@ -58,7 +58,9 @@ class Laboratory(
         self._selected_element_numbers: list[int] = list(
             self._initial_reactant_amounts
         )
-        if initial_element is not None and initial_element in ELEMENTS_BY_NUMBER:
+        if initial_element is not None:
+            if initial_element not in ELEMENTS_BY_NUMBER:
+                raise ValueError(f"Unknown element number: {initial_element}")
             if initial_element not in self._selected_element_numbers:
                 self._selected_element_numbers.append(initial_element)
         self._pending_element_number: int | None = None
