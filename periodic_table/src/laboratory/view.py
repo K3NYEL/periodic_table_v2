@@ -1048,7 +1048,6 @@ class Laboratory(ft.Container):
                     ft.Text(
                         f"Output: {result.output_mass_grams:.4g} g",
                         color=ft.Colors.ON_SURFACE,
-                        width=section_width - 8,
                     ),
                     ft.Text(
                         f"Difference: {result.mass_balance_error_grams:.3g} g",
