@@ -30,7 +30,7 @@ class Chart(ft.Container):
         self._page = page
         self._on_open_in_lab = on_open_in_lab
         self._available_width = 0
-        self._reaction_cards: list[ft.Container] = []
+        self._reaction_cards: list[ft.GestureDetector] = []
         self._catalog_entry_rows: list[ft.Row] = []
         self._file_picker: ft.FilePicker | None = None
         self._export_slug: str | None = None
@@ -250,7 +250,7 @@ class Chart(ft.Container):
         self._available_width = width
         card_width = self._reaction_card_width()
         for card in self._reaction_cards:
-            card.width = card_width
+            card.content.width = card_width
         for row in self._catalog_entry_rows:
             for card in row.controls:
                 if isinstance(card, ft.Container):
@@ -262,8 +262,8 @@ class Chart(ft.Container):
         columns = max(1, (width + 12 + 351) // 352)
         return max(180, (width - 12 * (columns - 1)) / columns)
 
-    def _reaction_card(self, reaction) -> ft.Container:
-        return ft.Container(
+    def _reaction_card(self, reaction) -> ft.GestureDetector:
+        card = ft.Container(
             content=ft.Column(
                 controls=[
                     ft.Text(
@@ -290,9 +290,13 @@ class Chart(ft.Container):
             bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
             border=ft.Border.all(1, _CARD_BORDER),
             border_radius=10,
-            on_click=lambda _, item=reaction: self._show_reaction_details(item),
             on_hover=self._on_reaction_card_hover,
+            data=reaction.id,
+        )
+        return ft.GestureDetector(
+            content=card,
             mouse_cursor=ft.MouseCursor.CLICK,
+            on_tap=lambda _, item=reaction: self._show_reaction_details(item),
             data=reaction.id,
         )
 
