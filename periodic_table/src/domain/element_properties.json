@@ -5,7 +5,20 @@
     "license": "CC BY-SA 4.0",
     "temperature_unit": "K",
     "density_units": "g/L for gases; g/cm3 for solids and liquids",
-    "note": "Missing source values are null. Values for superheavy elements may be theoretical."
+    "note": "Missing source values remain null. Superheavy-element radii may be theoretical; do not interpret missing bond-order-specific radii as zero.",
+    "covalent_radii_sources": {
+      "covalent_single": {
+        "source": "P. Pyykkö and M. Atsumi, Molecular Single-Bond Covalent Radii for Elements 1–118 (2009)",
+        "doi": "10.1002/chem.200800987",
+        "values_unit": "pm",
+        "note": "Published self-consistent single-bond radii; values for transactinide/superheavy elements include theoretical data."
+      },
+      "covalent_triple": {
+        "source": "P. Pyykkö, S. Riedel and M. Patzschke, Chem. Eur. J. 11 (2005), 3511",
+        "values_unit": "pm",
+        "note": "Only values reported in the source dataset are retained; missing values remain null."
+      }
+    }
   },
   "elements": [
     {
@@ -5143,7 +5156,9 @@
         "van_der_waals": [
           348
         ],
-        "covalent_single": null,
+        "covalent_single": [
+          223
+        ],
         "covalent_triple": null,
         "metallic": null
       },
@@ -5655,7 +5670,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          168
+        ],
         "covalent_triple": null,
         "metallic": [
           170
@@ -5701,7 +5718,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          168
+        ],
         "covalent_triple": null,
         "metallic": [
           186
@@ -5747,7 +5766,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          165
+        ],
         "covalent_triple": null,
         "metallic": [
           186
@@ -5793,7 +5814,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          167
+        ],
         "covalent_triple": null,
         "metallic": null
       },
@@ -5837,7 +5860,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          173
+        ],
         "covalent_triple": null,
         "metallic": null
       },
@@ -5881,7 +5906,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          176
+        ],
         "covalent_triple": null,
         "metallic": null
       },
@@ -5925,7 +5952,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          161
+        ],
         "covalent_triple": null,
         "metallic": null
       },
@@ -5969,7 +5998,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          157
+        ],
         "covalent_triple": [
           131
         ],
@@ -6015,7 +6046,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          149
+        ],
         "covalent_triple": [
           126
         ],
@@ -6059,7 +6092,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          143
+        ],
         "covalent_triple": [
           121
         ],
@@ -6103,7 +6138,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          141
+        ],
         "covalent_triple": [
           119
         ],
@@ -6147,7 +6184,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          134
+        ],
         "covalent_triple": [
           118
         ],
@@ -6191,7 +6230,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          129
+        ],
         "covalent_triple": [
           113
         ],
@@ -6235,7 +6276,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          128
+        ],
         "covalent_triple": [
           112
         ],
@@ -6279,7 +6322,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          121
+        ],
         "covalent_triple": [
           118
         ],
@@ -6323,7 +6368,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          122
+        ],
         "covalent_triple": [
           130
         ],
@@ -6367,7 +6414,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          136
+        ],
         "covalent_triple": null,
         "metallic": null
       },
@@ -6409,7 +6458,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          143
+        ],
         "covalent_triple": null,
         "metallic": null
       },
@@ -6451,7 +6502,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          162
+        ],
         "covalent_triple": null,
         "metallic": null
       },
@@ -6493,7 +6546,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          175
+        ],
         "covalent_triple": null,
         "metallic": null
       },
@@ -6535,7 +6590,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          165
+        ],
         "covalent_triple": null,
         "metallic": null
       },
@@ -6577,7 +6634,9 @@
         "empirical": null,
         "calculated": null,
         "van_der_waals": null,
-        "covalent_single": null,
+        "covalent_single": [
+          157
+        ],
         "covalent_triple": null,
         "metallic": null
       },
