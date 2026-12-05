@@ -356,11 +356,17 @@ def test_reaction_dialog_and_hover_do_not_refresh_chart_or_page():
     card.update = count_card_update
     original_card_ids = [id(item) for item in chart._integrated_list.controls]
 
+    chart._available_width = 600
+    chart._on_chart_size_change(SimpleNamespace(width=640, height=500))
+    assert chart_update_calls == 0
+
     chart._on_reaction_card_hover(SimpleNamespace(control=card, data="true"))
     assert card_update_calls == 1
     assert card.height == 88
 
     gesture.on_tap(None)
+    chart._on_chart_size_change(SimpleNamespace(width=641, height=360))
+    assert chart_update_calls == 0
     assert page.show_dialog_calls == 1
     assert chart_update_calls == 0
     assert page.update_calls == 0
@@ -372,6 +378,7 @@ def test_reaction_dialog_and_hover_do_not_refresh_chart_or_page():
     page.dialog.actions[0].on_click(None)
     assert page.pop_dialog_calls == 1
     assert chart._dialog_open is False
+    chart._on_chart_size_change(SimpleNamespace(width=639, height=500))
     assert chart_update_calls == 0
     assert page.update_calls == 0
 
@@ -440,7 +447,7 @@ def test_chart_size_change_skips_redundant_and_empty_catalog_refreshes():
     chart._on_chart_size_change(SimpleNamespace(width=641, height=520))
     chart._on_chart_size_change(SimpleNamespace(width=642, height=520))
 
-    assert chart._available_width == 600
+    assert chart._available_width == 602
     assert update_calls == 0
 
 
