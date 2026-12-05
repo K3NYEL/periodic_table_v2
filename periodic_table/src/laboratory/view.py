@@ -702,14 +702,15 @@ class Laboratory(ft.Container):
         )
         self._element_lab_status.color = ft.Colors.ON_SURFACE_VARIANT
         self._element_lab_status.visible = True
-        self.update()
+        self._add_element_button.update()
+        self._element_lab_status.update()
 
-    def _filter_element_picker(self, query: str) -> None:
+    def _filter_element_picker(self, query):
         self._pending_element_number = None
         self._add_element_button.disabled = True
         self._add_element_button.opacity = 0.5
         self._element_picker.set_query(query)
-        self.update()
+        self._add_element_button.update()
 
     def _remove_selected_element(self, number: int) -> None:
         if number not in self._selected_element_numbers:

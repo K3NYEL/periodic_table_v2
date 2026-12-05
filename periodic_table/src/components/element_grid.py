@@ -642,8 +642,7 @@ class ElementGrid(ft.Container):
         self._available_width = event.width
         layout_changed = self._update_responsive_layout()
         self._resize_table()
-        if layout_changed:
-            self.update()
+        self.update()
 
     def _update_responsive_layout(self) -> bool:
         side_by_side = (
