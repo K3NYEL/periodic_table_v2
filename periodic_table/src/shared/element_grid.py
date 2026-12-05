@@ -103,7 +103,7 @@ class ElementGrid(ft.Container):
         )
         self._table_column = ft.Container(
             content=self._create_table(),
-            col=9 if side_by_side else 12,
+            col=8 if side_by_side else 12,
             expand=True,
         )
         self._properties_status = ft.Text(
@@ -117,7 +117,7 @@ class ElementGrid(ft.Container):
                 expand=True,
                 spacing=0,
             ),
-            col=3 if side_by_side else 12,
+            col=4 if side_by_side else 12,
             visible=properties_expanded,
         )
         self._layout = ft.ResponsiveRow(
@@ -426,14 +426,22 @@ class ElementGrid(ft.Container):
                 ])
             else:
                 controls.append(
-                    ft.Row(
+                    ft.ResponsiveRow(
                         controls=[
-                            ft.Text(label, color=ft.Colors.ON_SURFACE_VARIANT),
-                            value_text,
+                            ft.Container(
+                                content=ft.Text(
+                                    label,
+                                    color=ft.Colors.ON_SURFACE_VARIANT,
+                                ),
+                                col={"xs": 12, "md": 5},
+                            ),
+                            ft.Container(
+                                content=value_text,
+                                col={"xs": 12, "md": 7},
+                            ),
                         ],
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                        spacing=12,
-                        vertical_alignment=ft.CrossAxisAlignment.START,
+                        spacing=4,
+                        run_spacing=2,
                     )
                 )
 
@@ -587,7 +595,7 @@ class ElementGrid(ft.Container):
     ) -> tuple[float, float, int, float]:
         if width <= 0:
             return _CELL_WIDTH, _CELL_HEIGHT, _CELL_SPACING, 1.0
-        available_table_width = width * (0.75 if side_by_side else 1)
+        available_table_width = width * ((8 / 12) if side_by_side else 1)
         if side_by_side:
             available_table_width -= 12
         cell_width = max(34, (available_table_width - 17 * 2) / 18)
