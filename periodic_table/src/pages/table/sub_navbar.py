@@ -2,7 +2,7 @@ from collections.abc import Callable
 
 import flet as ft
 
-from components.element_categories import CATEGORY_COLORS, PHASE_COLORS, PHASES
+from shared.element_categories import CATEGORY_COLORS, PHASE_COLORS, PHASES
 
 
 class SubNavbar(ft.Container):

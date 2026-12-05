@@ -2,9 +2,12 @@ import logging
 
 import flet as ft
 
-from components import Home, Settings, Sidebar, Table
-from components.view.chart_view import Chart
-from laboratory.view import Laboratory
+from pages.home.view import Home
+from pages.settings.view import Settings
+from pages.table.view import Table
+from shell.sidebar import Sidebar
+from pages.catalog.view import Chart
+from pages.laboratory.view import Laboratory
 
 
 _logger = logging.getLogger(__name__)

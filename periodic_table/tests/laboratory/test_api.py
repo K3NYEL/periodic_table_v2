@@ -1,6 +1,6 @@
 import pytest
 
-from components.element_grid import ELEMENTS_BY_NUMBER
+from domain.elements import ELEMENTS_BY_NUMBER
 from laboratory.api import (
     ElementData,
     ReactantAmount,

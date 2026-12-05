@@ -2,13 +2,13 @@ from types import SimpleNamespace
 
 import flet as ft
 
-from components.sidebar import Sidebar
-from components.sidebar_buttons import SidebarButtons
+from shell.sidebar import Sidebar
+from shell.sidebar_buttons import SidebarButtons
 from components.view.chart_view import Chart
-from components.view.home_view import Home
-from components.view.settings_view import Settings
-from components.view.table_view import Table
-from laboratory.view import Laboratory
+from pages.home.view import Home
+from pages.settings.view import Settings
+from pages.table.view import Table
+from pages.laboratory.view import Laboratory
 from periodic_app import _app
 
 

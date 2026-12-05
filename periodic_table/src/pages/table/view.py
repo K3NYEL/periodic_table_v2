@@ -2,9 +2,9 @@ from collections.abc import Callable
 
 import flet as ft
 
-from components.element_grid import ElementGrid
-from components.navbar import Navbar
-from components.sub_navbar import SubNavbar
+from shared.element_grid import ElementGrid
+from pages.table.navbar import Navbar
+from pages.table.sub_navbar import SubNavbar
 
 
 class Table(ft.Container):

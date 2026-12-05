@@ -2,7 +2,8 @@ from math import isfinite
 
 import flet as ft
 
-from components.element_grid import ELEMENTS_BY_NUMBER, PHASE_COLORS
+from domain.elements import ELEMENTS_BY_NUMBER
+from shared.element_categories import PHASE_COLORS
 from laboratory.api import (
     ElementData,
     ReactantAmount,

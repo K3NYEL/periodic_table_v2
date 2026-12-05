@@ -1,0 +1,1 @@
+"""Pages Table package."""

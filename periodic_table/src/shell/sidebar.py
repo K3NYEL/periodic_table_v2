@@ -2,7 +2,7 @@ from collections.abc import Callable
 
 import flet as ft
 
-from components.sidebar_buttons import SidebarButtons
+from shell.sidebar_buttons import SidebarButtons
 # from view.settings_view import Settings
 
 

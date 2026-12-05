@@ -2,11 +2,11 @@ from types import SimpleNamespace
 
 import flet as ft
 
-from components.element_categories import CATEGORY_COLORS, PHASE_COLORS
-from components.element_grid import ElementGrid
-from components.navbar import Navbar
-from components.sub_navbar import SubNavbar
-from components.view.table_view import Table
+from shared.element_categories import CATEGORY_COLORS, PHASE_COLORS
+from shared.element_grid import ElementGrid
+from pages.table.navbar import Navbar
+from pages.table.sub_navbar import SubNavbar
+from pages.table.view import Table
 
 
 def test_element_grid_contains_all_elements_in_eighteen_groups():

@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 import flet as ft
 
-from components.element_grid import ELEMENTS_BY_NUMBER
+from domain.elements import ELEMENTS_BY_NUMBER
 from laboratory.reaction_catalog import KNOWN_REACTIONS
 from laboratory.reference_catalogs import (
     delete_catalog,

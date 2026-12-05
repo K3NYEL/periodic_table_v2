@@ -23,7 +23,10 @@ For more details on running the app, refer to the [Getting Started Guide](https:
 
 - `src/main.py` starts the Flet application.
 - `src/periodic_app.py` coordinates routes and the application shell.
-- `src/components/` contains reusable UI components and page views.
+- `src/shell/` contains the shared application shell and sidebar.
+- `src/pages/` contains route-specific page views and page-local navigation.
+- `src/shared/` contains reusable Flet components and presentation constants.
+- `src/domain/elements.py` contains pure periodic-table element data.
 - `src/laboratory/` contains the Laboratory page, legacy reaction catalog,
   compatibility API, and species-aware chemistry engine.
 - `src/domain/` contains domain models and repository contracts.
