@@ -42,7 +42,7 @@ def _app(page: ft.Page):
         page.navigate("/laboratory")
 
     def _apply_active_theme() -> None:
-        content = main_content.content if "main_content" in locals() else None
+        content = main_content.content
         if content is not None and hasattr(content, "apply_theme"):
             content.apply_theme(is_dark(page))
 
