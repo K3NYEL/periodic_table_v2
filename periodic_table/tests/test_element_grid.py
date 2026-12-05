@@ -72,19 +72,21 @@ def test_selecting_an_element_updates_its_properties():
 def test_laboratory_action_is_optional_and_uses_the_selected_atomic_number():
     plain_grid = ElementGrid()
     assert plain_grid._open_in_lab_button is None
-    assert all(
-        not (
-            isinstance(control, ft.OutlinedButton)
-            and control.content == "Open in Laboratory"
-        )
-        for control in plain_grid._properties_scroll_content.controls
-    )
+    assert plain_grid._open_in_lab_button is None
 
     opened_elements = []
     grid = ElementGrid(on_open_in_lab=opened_elements.append)
     grid.update = lambda: None
-    assert grid._open_in_lab_button.content == "Open in Laboratory"
+    assert isinstance(grid._open_in_lab_button, ft.IconButton)
     assert grid._open_in_lab_button.icon == ft.Icons.SCIENCE_ROUNDED
+    assert grid._open_in_lab_button.tooltip == "Open in Laboratory"
+    assert grid._open_in_lab_button not in grid._properties_scroll_content.controls
+    name_row = grid._properties_identity_header.controls[0].controls[1].controls[0]
+    assert grid._open_in_lab_button in name_row.controls
+    assert all(
+        not isinstance(control, ft.OutlinedButton)
+        for control in grid._properties_scroll_content.controls
+    )
 
     grid._cells[26].on_click(None)
     grid._open_in_lab_button.on_click(None)
@@ -101,8 +103,11 @@ def test_property_rows_right_align_values_and_keep_summary_as_a_block():
     identity_header = panel_controls[1]
     assert identity_header is grid._properties_identity_header
     assert isinstance(identity_header.controls[0], ft.Row)
-    assert identity_header.controls[0].controls[1].controls[0] is grid._property_name
-    assert identity_header.controls[0].controls[1].controls[1] is grid._property_category
+    name_column = identity_header.controls[0].controls[1]
+    name_row = name_column.controls[0]
+    assert grid._property_name in name_row.controls
+    assert name_column.controls[1] is grid._property_category
+    assert grid._open_in_lab_button is None
     assert isinstance(identity_header.controls[1], ft.Divider)
     assert panel_controls[2] is grid._properties_scroll_content
 
