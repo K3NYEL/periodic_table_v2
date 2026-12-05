@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 import flet as ft
 
 from components.element_grid import ElementGrid
@@ -9,7 +11,7 @@ class Table(ft.Container):
     def __init__(
         self,
         properties_expanded: bool = True,
-        on_open_in_lab=None,
+        on_open_in_lab: Callable[[int], None] | None = None,
     ):
         self.element = ElementGrid(
             properties_expanded,
