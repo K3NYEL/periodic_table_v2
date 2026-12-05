@@ -278,12 +278,15 @@ class ElementGrid(ft.Container):
         properties_expanded: bool = True,
         on_element_selected: Callable[[int], None] | None = None,
         initial_selection: int | None = 1,
+        on_open_in_lab: Callable[[int], None] | None = None,
     ):
         self._category_filter: str | None = None
         self._query = ""
         self._allow_empty_selection = initial_selection is None
         self._selected_number = initial_selection
         self._on_element_selected = on_element_selected
+        self._on_open_in_lab = on_open_in_lab
+        self._property_cards: list[ft.Container] = []
         self._elements = ELEMENTS_BY_NUMBER
         self._cells: dict[int, ft.Container] = {}
         self._cell_texts: dict[int, tuple[ft.Text, ft.Text, ft.Text, ft.Text]] = {}
@@ -532,38 +535,83 @@ class ElementGrid(ft.Container):
             ("Period", str(element.period)),
             ("Block", element.block),
         )
-        return ft.Column(
-            controls=[
-                ft.Text(
-                    "Properties",
-                    size=20,
-                    weight=ft.FontWeight.BOLD,
-                    color=ft.Colors.ON_SURFACE,
+        self._property_cards = [
+            ft.Container(
+                content=ft.Column(
+                    controls=[
+                        ft.Text(
+                            label,
+                            size=11,
+                            color=ft.Colors.ON_SURFACE_VARIANT,
+                        ),
+                        ft.Text(
+                            value,
+                            size=14,
+                            weight=ft.FontWeight.W_600,
+                            color=ft.Colors.ON_SURFACE,
+                            max_lines=2,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                        ),
+                    ],
+                    spacing=4,
+                    tight=True,
                 ),
-                identity,
-                ft.Divider(height=1),
-                *[
-                    ft.Row(
-                        controls=[
-                            ft.Text(
-                                label,
-                                color=ft.Colors.ON_SURFACE_VARIANT,
-                            ),
-                            ft.Text(
-                                value,
-                                weight=ft.FontWeight.W_500,
-                                color=ft.Colors.ON_SURFACE,
-                            ),
-                        ],
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                        spacing=12,
-                    )
-                    for label, value in properties
-                ],
-            ],
+                width=self._property_card_width(),
+                padding=10,
+                bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
+                border_radius=8,
+            )
+            for label, value in properties
+        ]
+        self._properties_grid = ft.Row(
+            controls=self._property_cards,
+            spacing=8,
+            run_spacing=8,
+            wrap=True,
+            vertical_alignment=ft.CrossAxisAlignment.START,
+        )
+        controls: list[ft.Control] = [
+            ft.Text(
+                "Properties",
+                size=20,
+                weight=ft.FontWeight.BOLD,
+                color=ft.Colors.ON_SURFACE,
+            ),
+            identity,
+            ft.Divider(height=1),
+            self._properties_grid,
+        ]
+        self._open_in_lab_button: ft.OutlinedButton | None = None
+        if self._on_open_in_lab is not None:
+            self._open_in_lab_button = ft.OutlinedButton(
+                content="Open in Laboratory",
+                icon=ft.Icons.SCIENCE_ROUNDED,
+                on_click=lambda _, number=element.number: self._on_open_in_lab(number),
+            )
+            controls.append(self._open_in_lab_button)
+        return ft.Column(
+            controls=controls,
             spacing=12,
             expand=True,
         )
+
+    def _property_card_width(self) -> float:
+        if self._layout_state[0]:
+            panel_width = self._available_width * 0.25 - 12
+            return max(92, (panel_width - 32 - 8) / 2)
+
+        content_width = max(0, self._available_width - 40 - 32)
+        columns = 4 if content_width >= 760 else 3 if content_width >= 540 else 2
+        return max(112, (content_width - 8 * (columns - 1)) / columns)
+
+    def _resize_property_cards(self) -> bool:
+        width = self._property_card_width()
+        changed = False
+        for card in self._property_cards:
+            if card.width != width:
+                card.width = width
+                changed = True
+        return changed
 
     def _empty_properties_content(self) -> ft.Column:
         return ft.Column(
@@ -658,7 +706,8 @@ class ElementGrid(ft.Container):
         self._available_width = width
         layout_changed = self._update_responsive_layout()
         resized = self._resize_table()
-        if layout_changed or resized:
+        properties_resized = self._resize_property_cards()
+        if layout_changed or resized or properties_resized:
             self.update()
 
     def _update_responsive_layout(self) -> bool:
@@ -674,6 +723,7 @@ class ElementGrid(ft.Container):
         self._properties_column.col = 3 if side_by_side else 12
         self._properties_column.visible = self._properties_expanded
         self._layout_state = layout_state
+        self._resize_property_cards()
         return True
 
     def _resize_table(self) -> bool:
@@ -770,6 +820,7 @@ class ElementGrid(ft.Container):
         self._update_responsive_layout()
         self._resize_signature = None
         self._resize_table()
+        self._resize_property_cards()
         self.update()
         return self._properties_expanded
 
