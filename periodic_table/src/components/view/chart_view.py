@@ -131,12 +131,12 @@ class Chart(ft.Container):
                 ft.Row(
                     controls=[
                         ft.OutlinedButton(
-                            "Import JSON",
+                            content="Import JSON",
                             icon=ft.Icons.UPLOAD_FILE,
                             on_click=lambda _: self._import_catalog(),
                         ),
                         ft.OutlinedButton(
-                            "Clear input",
+                            content="Clear input",
                             icon=ft.Icons.CLEAR,
                             on_click=lambda _: self._clear_import(),
                         ),
@@ -209,11 +209,11 @@ class Chart(ft.Container):
                                 ft.Row(
                                     controls=[
                                         ft.OutlinedButton(
-                                            "Confirm delete",
+                                            content="Confirm delete",
                                             on_click=lambda _, slug=catalog.slug: self._delete_catalog(slug),
                                         ),
                                         ft.TextButton(
-                                            "Cancel",
+                                            content="Cancel",
                                             on_click=lambda _: self._cancel_delete(),
                                         ),
                                     ],
@@ -304,12 +304,12 @@ class Chart(ft.Container):
                             ft.Row(
                                 controls=[
                                     ft.TextButton(
-                                        "Export JSON",
+                                        content="Export JSON",
                                         icon=ft.Icons.DOWNLOAD,
                                         on_click=lambda _, slug=catalog.slug: self._export_catalog(slug),
                                     ),
                                     ft.TextButton(
-                                        "Delete",
+                                        content="Delete",
                                         icon=ft.Icons.DELETE_OUTLINE,
                                         on_click=lambda _, slug=catalog.slug: self._ask_delete(slug),
                                     ),
