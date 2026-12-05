@@ -75,6 +75,12 @@ class ElementGrid(ft.Container):
             self._cell_spacing,
             self._font_scale,
         ) = self._calculate_geometry(self._available_width, side_by_side)
+        self._number_style = ft.TextStyle(size=max(6, round(9 * self._font_scale)), color="#CBD5E1")
+        self._name_style = ft.TextStyle(size=max(7, round(10 * self._font_scale)), color="#D1D5DB")
+        self._symbol_styles = {
+            phase: ft.TextStyle(size=max(14, round(20 * self._font_scale)), weight=ft.FontWeight.BOLD, color=color)
+            for phase, color in PHASE_COLORS.items()
+        }
         self._resize_signature = (
             side_by_side,
             self._cell_width,
@@ -157,7 +163,7 @@ class ElementGrid(ft.Container):
 
         group_header = ft.Row(
             controls=group_header_cells,
-            spacing=_CELL_SPACING,
+            spacing=self._cell_spacing,
             tight=True,
         )
 
@@ -212,19 +218,15 @@ class ElementGrid(ft.Container):
             spans=[
                 ft.TextSpan(
                     text=f"{element.number}\n",
-                    style=ft.TextStyle(size=9, color="#CBD5E1"),
+                    style=self._number_style,
                 ),
                 ft.TextSpan(
                     text=f"{element.symbol}\n",
-                    style=ft.TextStyle(
-                        size=20,
-                        weight=ft.FontWeight.BOLD,
-                        color=PHASE_COLORS[element.phase],
-                    ),
+                    style=self._symbol_styles[element.phase],
                 ),
                 ft.TextSpan(
                     text=element.name,
-                    style=ft.TextStyle(size=10, color="#D1D5DB"),
+                    style=self._name_style,
                 ),
             ],
             width=self._cell_width - 8,
@@ -472,17 +474,25 @@ class ElementGrid(ft.Container):
             size = max(6, round(9 * font_scale))
             if label.size != size:
                 label.size = size
+        number_size = max(6, round(9 * font_scale))
+        symbol_size = max(14, round(20 * font_scale))
+        name_size = max(7, round(10 * font_scale))
+        if self._number_style.size != number_size:
+            self._number_style = ft.TextStyle(size=number_size, color="#CBD5E1")
+            for text_control in self._cell_texts.values():
+                text_control.spans[0].style = self._number_style
+        if self._name_style.size != name_size:
+            self._name_style = ft.TextStyle(size=name_size, color="#D1D5DB")
+            for text_control in self._cell_texts.values():
+                text_control.spans[2].style = self._name_style
+        if next(iter(self._symbol_styles.values())).size != symbol_size:
+            self._symbol_styles = {
+                phase: ft.TextStyle(size=symbol_size, weight=ft.FontWeight.BOLD, color=color)
+                for phase, color in PHASE_COLORS.items()
+            }
+            for number, text_control in self._cell_texts.items():
+                text_control.spans[1].style = self._symbol_styles[self._elements[number].phase]
         for text_control in self._cell_texts.values():
-            number_span, symbol_span, name_span = text_control.spans
-            number_size = max(6, round(9 * font_scale))
-            symbol_size = max(14, round(20 * font_scale))
-            name_size = max(7, round(10 * font_scale))
-            if number_span.style.size != number_size:
-                number_span.style = ft.TextStyle(size=number_size, color="#CBD5E1")
-            if symbol_span.style.size != symbol_size:
-                symbol_span.style = ft.TextStyle(size=symbol_size, weight=ft.FontWeight.BOLD, color=symbol_span.style.color)
-            if name_span.style.size != name_size:
-                name_span.style = ft.TextStyle(size=name_size, color="#D1D5DB")
             if text_control.width != cell_width - 8:
                 text_control.width = cell_width - 8
         for row in self._table_rows:
