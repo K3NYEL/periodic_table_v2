@@ -89,6 +89,7 @@ def test_selection_and_filters_keep_the_same_cell_and_properties_controls():
     grid = ElementGrid()
     cell_ids = {number: id(cell) for number, cell in grid._cells.items()}
     properties_content_id = id(grid._properties_panel.content)
+    grid.update = lambda: None
     grid.select_element(8)
     grid.set_category("Nonmetal")
     grid.set_query("oxygen")
