@@ -61,6 +61,8 @@ class Laboratory(ft.Container):
         )
         self._available_card_width = 390
         self._compact_layout = False
+        self._report_sections: list[ft.Container] = []
+        self._report_dividers: list[ft.Container] = []
         super().__init__(
             content=self._home_content(),
             padding=24,
@@ -118,14 +120,15 @@ class Laboratory(ft.Container):
             resize(card, available_width if compact else 320)
 
         resize(self._reaction_result, available_width)
-        if isinstance(self._reaction_result.content, ft.Column):
-            report = self._reaction_result.content.controls
-            if len(report) >= 5:
-                resize(report[2], available_width)
-                sections = report[3].controls if isinstance(report[3], ft.Row) else []
-                for section in sections:
-                    resize(section, available_width if compact else 250)
-                resize(report[4], available_width)
+        section_width = (
+            available_width
+            if compact
+            else max(150, (available_width - 48) / 3)
+        )
+        for section in self._report_sections:
+            resize(section, section_width)
+        for divider in self._report_dividers:
+            divider.visible = not compact
         self.update()
 
     def _home_content(self) -> ft.Column:
@@ -976,19 +979,6 @@ class Laboratory(ft.Container):
             )
             for number in self._selected_element_numbers
         ]
-        input_summary = self._report_section(
-            "Elemental quantities",
-            [
-                ft.Text(
-                    "These are amounts of atoms, not molecular reactant amounts.",
-                    size=12,
-                    color=ft.Colors.ON_SURFACE_VARIANT,
-                ),
-                *input_items,
-            ],
-            width=self._available_card_width if self._compact_layout else 250,
-        )
-
         products = [
             ft.Text(
                 f"{product.species.formula}  ·  {product.moles:.4g} mol"
@@ -1001,13 +991,6 @@ class Laboratory(ft.Container):
             )
             for product in result.products
         ]
-        product_summary = self._report_section(
-            "Theoretical products",
-            products or [
-                ft.Text("No products reported.", color=ft.Colors.ON_SURFACE_VARIANT)
-            ],
-            width=self._available_card_width if self._compact_layout else 250,
-        )
 
         reactant_names = {
             item.species.identity: item.species.formula
@@ -1050,11 +1033,50 @@ class Laboratory(ft.Container):
                     ),
                 )
             )
-        analysis_summary = self._report_section(
-            "Reaction analysis",
-            analysis_items,
-            width=self._available_card_width if self._compact_layout else 250,
+
+        section_width = (
+            self._available_card_width
+            if self._compact_layout
+            else max(150, (self._available_card_width - 48) / 3)
         )
+        self._report_sections = [
+            self._report_section(
+                "Elemental quantities",
+                [
+                    ft.Text(
+                        "Amounts of atoms, not molecular reactant amounts.",
+                        size=12,
+                        color=ft.Colors.ON_SURFACE_VARIANT,
+                    ),
+                    *input_items,
+                ],
+                width=section_width,
+            ),
+            self._report_section(
+                "Theoretical products",
+                products or [
+                    ft.Text(
+                        "No products reported.",
+                        color=ft.Colors.ON_SURFACE_VARIANT,
+                    )
+                ],
+                width=section_width,
+            ),
+            self._report_section(
+                "Reaction analysis",
+                analysis_items,
+                width=section_width,
+            ),
+        ]
+        self._report_dividers = [
+            ft.Container(
+                width=1,
+                height=120,
+                bgcolor=_CARD_BORDER,
+                visible=not self._compact_layout,
+            )
+            for _ in range(2)
+        ]
 
         condition_items: list[ft.Control] = [
             ft.Text(
@@ -1077,47 +1099,77 @@ class Laboratory(ft.Container):
                 )
                 for warning in result.warnings
             )
-        conditions_summary = self._report_section(
-            "Conditions and limitations",
-            condition_items,
-            width=self._available_card_width,
-        )
 
-        self._reaction_result.content = ft.Column(
+        report_header = ft.Row(
             controls=[
-                ft.Text(
-                    "Reaction report",
-                    size=20,
-                    weight=ft.FontWeight.BOLD,
-                    color=ft.Colors.ON_SURFACE,
-                ),
-                ft.Text(
-                    reaction.name,
-                    size=16,
-                    weight=ft.FontWeight.W_600,
-                    color=ft.Colors.ON_SURFACE,
+                ft.Column(
+                    controls=[
+                        ft.Text(
+                            "Reaction report",
+                            size=12,
+                            color=ft.Colors.ON_SURFACE_VARIANT,
+                        ),
+                        ft.Text(
+                            reaction.name,
+                            size=18,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.ON_SURFACE,
+                        ),
+                    ],
+                    spacing=2,
+                    tight=True,
                 ),
                 ft.Container(
                     content=ft.Text(
                         reaction.equation,
-                        size=22,
+                        size=20,
                         weight=ft.FontWeight.BOLD,
                         color=ft.Colors.PRIMARY,
+                        text_align=ft.TextAlign.RIGHT,
                     ),
-                    padding=ft.Padding.symmetric(vertical=12, horizontal=14),
-                    bgcolor=_BUTTON_BACKGROUND,
-                    border_radius=10,
-                    width=self._available_card_width,
+                    expand=True,
+                    alignment=ft.Alignment.CENTER_RIGHT,
                 ),
-                ft.Row(
-                    controls=[input_summary, product_summary, analysis_summary],
-                    spacing=12,
-                    run_spacing=12,
-                    wrap=True,
-                ),
-                conditions_summary,
+            ],
+            spacing=16,
+            run_spacing=8,
+            wrap=True,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        )
+        report_sections_row = ft.Row(
+            controls=[
+                self._report_sections[0],
+                self._report_dividers[0],
+                self._report_sections[1],
+                self._report_dividers[1],
+                self._report_sections[2],
             ],
             spacing=12,
+            run_spacing=12,
+            wrap=True,
+            vertical_alignment=ft.CrossAxisAlignment.START,
+        )
+        conditions_section = ft.Column(
+            controls=[
+                ft.Text(
+                    "Conditions and limitations",
+                    weight=ft.FontWeight.BOLD,
+                    color=ft.Colors.ON_SURFACE,
+                ),
+                *condition_items,
+            ],
+            spacing=8,
+            tight=True,
+        )
+        self._reaction_result.content = ft.Column(
+            controls=[
+                report_header,
+                ft.Container(height=1, bgcolor=_CARD_BORDER),
+                report_sections_row,
+                ft.Container(height=1, bgcolor=_CARD_BORDER),
+                conditions_section,
+            ],
+            spacing=14,
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             opacity=0,
             scale=0.98,
@@ -1126,9 +1178,11 @@ class Laboratory(ft.Container):
         )
         self._reaction_result.width = self._available_card_width
         self._reaction_result.alignment = ft.Alignment.TOP_LEFT
-        self._reaction_result.padding = 8
+        self._reaction_result.padding = 16
+        self._reaction_result.bgcolor = _BUTTON_BACKGROUND
+        self._reaction_result.border = ft.Border.all(1, _BUTTON_BORDER)
+        self._reaction_result.border_radius = 12
         self._reaction_result.visible = True
-        self._reaction_result.padding = 8
         self._element_lab_status.value = ""
         self._element_lab_status.visible = False
         self.update()
@@ -1158,10 +1212,7 @@ class Laboratory(ft.Container):
                 tight=True,
             ),
             width=width,
-            padding=14,
-            bgcolor=_BUTTON_BACKGROUND,
-            border=ft.Border.all(1, _BUTTON_BORDER),
-            border_radius=10,
+            padding=ft.Padding.symmetric(vertical=8, horizontal=4),
         )
 
     def _action_button_style(self) -> ft.ButtonStyle:
