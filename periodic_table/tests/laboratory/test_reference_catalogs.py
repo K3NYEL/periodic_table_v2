@@ -122,5 +122,32 @@ def test_chart_page_imports_and_displays_reference_only_entries(monkeypatch, tmp
         isinstance(control, ft.Container)
         for control in chart._catalog_list.controls
     )
-    rendered_text = str(chart._catalog_list.controls[0])
-    assert "Reference only" not in rendered_text or chart._catalogs[0].enabled
+    assert len(chart._catalog_list.controls) == 1
+
+
+def test_chart_route_uses_catalog_page(monkeypatch, tmp_path):
+    _use_temp_home(monkeypatch, tmp_path)
+
+    class FakePage:
+        def __init__(self):
+            self.route = "/chart"
+            self.views = []
+            self.title = ""
+            self.padding = 0
+            self.on_route_change = None
+
+        def navigate(self, route):
+            self.route = route
+            self.on_route_change()
+
+        def update(self):
+            pass
+
+    from periodic_app import _app
+
+    page = FakePage()
+    _app(page)
+    main_content = page.views[0].controls[0].controls[1]
+
+    assert isinstance(main_content.content, Chart)
+    assert main_content.content.content.controls[0].content.value == "Catalog"
