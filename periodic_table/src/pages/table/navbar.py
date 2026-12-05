@@ -13,7 +13,7 @@ class Navbar(ft.Container):
         self._on_toggle_properties = on_toggle_properties
         self._properties_expanded = properties_expanded
         self.search_field = ft.TextField(
-            hint_text="Name, symbol, #, group:8, period:4, block:d",
+            hint_text="Name, symbol, number, group:8, period:4, block:d",
             prefix_icon=ft.Icons.SEARCH,
             expand=1,
             dense=True,
