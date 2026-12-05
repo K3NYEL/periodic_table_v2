@@ -53,15 +53,16 @@ def main() -> None:
     }
     api = ReactionAPI(element_data, KNOWN_REACTIONS)
 
+    def select_element(index: int) -> None:
+        grid.set_query("")
+        grid.select_element((index % 118) + 1)
+
     results = [
         measure(
             "element_search",
             lambda index: grid.set_query(("oxygen", "carbon", "iron", "")[index % 4]),
         ),
-        measure(
-            "element_selection",
-            lambda index: grid.select_element((index % 118) + 1),
-        ),
+        measure("element_selection", select_element),
         measure(
             "formula_parsing",
             lambda index: api.species_from_formula(("H2O", "CO2", "NaCl", "Ca(OH)2")[index % 4]),
