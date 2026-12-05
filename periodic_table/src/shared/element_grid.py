@@ -365,6 +365,32 @@ class ElementGrid(ft.Container):
             weight=ft.FontWeight.BOLD,
             color=PHASE_COLORS[element.phase],
         )
+        self._property_name = ft.Text(
+            element.name,
+            size=20,
+            weight=ft.FontWeight.BOLD,
+            color=ft.Colors.ON_SURFACE,
+            expand=True,
+        )
+        self._property_category = ft.Text(
+            element.category,
+            size=13,
+            color=ft.Colors.ON_SURFACE_VARIANT,
+        )
+        self._open_in_lab_button = (
+            ft.IconButton(
+                icon=ft.Icons.SCIENCE_ROUNDED,
+                tooltip="Open in Laboratory",
+                on_click=lambda _: self._on_open_in_lab(self._selected_number)
+                if self._selected_number is not None
+                else None,
+            )
+            if self._on_open_in_lab is not None
+            else None
+        )
+        name_row_controls: list[ft.Control] = [self._property_name]
+        if self._open_in_lab_button is not None:
+            name_row_controls.append(self._open_in_lab_button)
         identity = ft.Row(
             controls=[
                 ft.Container(
@@ -377,17 +403,12 @@ class ElementGrid(ft.Container):
                 ),
                 ft.Column(
                     controls=[
-                        ft.Text(
-                            element.name,
-                            size=20,
-                            weight=ft.FontWeight.BOLD,
-                            color=ft.Colors.ON_SURFACE,
+                        ft.Row(
+                            controls=name_row_controls,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            spacing=4,
                         ),
-                        ft.Text(
-                            element.category,
-                            size=13,
-                            color=ft.Colors.ON_SURFACE_VARIANT,
-                        ),
+                        self._property_category,
                     ],
                     spacing=4,
                     expand=True,
@@ -396,8 +417,6 @@ class ElementGrid(ft.Container):
             spacing=12,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
-        self._property_name = identity.controls[1].controls[0]
-        self._property_category = identity.controls[1].controls[1]
         self._property_value_texts: dict[str, ft.Text] = {}
         basic, groups = self._property_groups(element)
         properties_heading = ft.Text(
@@ -459,17 +478,6 @@ class ElementGrid(ft.Container):
             for label, value in properties:
                 add_property(label, value)
 
-        if self._on_open_in_lab is not None:
-            self._open_in_lab_button = ft.OutlinedButton(
-                content="Open in Laboratory",
-                icon=ft.Icons.SCIENCE_ROUNDED,
-                on_click=lambda _: self._on_open_in_lab(self._selected_number)
-                if self._selected_number is not None
-                else None,
-            )
-            controls.append(self._open_in_lab_button)
-        else:
-            self._open_in_lab_button = None
         self._properties_scroll_content = ft.Column(
             controls=controls,
             spacing=12,
