@@ -1,8 +1,13 @@
+import logging
+
 import flet as ft
 
 from components import Home, Settings, Sidebar, Table
 from components.view.chart_view import Chart
 from laboratory.view import Laboratory
+
+
+_logger = logging.getLogger(__name__)
 
 
 def _app(page: ft.Page):
@@ -91,7 +96,8 @@ def _app(page: ft.Page):
 
     main_content = ft.AnimatedSwitcher(
         content=ft.Container(),
-        duration=280,
+        # Temporary A/B diagnostic: disable route transitions to isolate flicker.
+        duration=0,
         switch_in_curve=ft.AnimationCurve.EASE_IN_OUT,
         switch_out_curve=ft.AnimationCurve.EASE_IN_OUT,
         transition=ft.AnimatedSwitcherTransition.FADE,
@@ -117,8 +123,17 @@ def _app(page: ft.Page):
 
     def _route_change(_event=None):
         route = page.route or "/"
+        previous_content = main_content.content
+        next_content = _content_for_route(route)
+        _logger.debug(
+            "Route change: route=%s previous_content_id=%s next_content_id=%s same_instance=%s",
+            route,
+            id(previous_content),
+            id(next_content),
+            previous_content is next_content,
+        )
         view.route = route
-        main_content.content = _content_for_route(route)
+        main_content.content = next_content
         sidebar.set_active_route(route)
         page.update()
 
