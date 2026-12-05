@@ -795,7 +795,11 @@ class ElementGrid(ft.Container):
                 2 if is_selected else 1,
                 ft.Colors.BLUE if is_selected else ft.Colors.BLACK_12,
             )
-        self._cell_filter_state.clear()
+            self._cell_filter_state[cell_number] = (
+                1 if cell_number in self._matching_numbers else 0.18,
+                is_selected,
+                cell_number not in self._matching_numbers,
+            )
         self._last_selection_duration_ms = (perf_counter() - started) * 1000
         self.update()
         if self._on_element_selected is not None:
