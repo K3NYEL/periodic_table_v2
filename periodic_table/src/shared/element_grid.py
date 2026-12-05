@@ -84,12 +84,21 @@ class ElementGrid(ft.Container):
             self._cell_spacing,
             self._font_scale,
         ) = self._calculate_geometry(self._available_width, side_by_side)
-        self._number_style = ft.TextStyle(size=max(6, round(9 * self._font_scale)), color=(CELL_NUMBER_TEXT_DARK if self._is_dark else CELL_TEXT_LIGHT))
-        self._name_style = ft.TextStyle(size=max(7, round(10 * self._font_scale)), color=(CELL_NAME_TEXT_DARK if self._is_dark else CELL_TEXT_LIGHT))
+        self._number_style = ft.TextStyle(
+            size=max(6, round(9 * self._font_scale)),
+            color=CELL_NUMBER_TEXT_DARK if self._is_dark else CELL_TEXT_LIGHT,
+        )
+        self._name_style = ft.TextStyle(
+            size=max(7, round(10 * self._font_scale)),
+            color=CELL_NAME_TEXT_DARK if self._is_dark else CELL_TEXT_LIGHT,
+        )
         self._symbol_styles = {
-            phase: ft.TextStyle(size=max(14, round(20 * self._font_scale)), weight=ft.FontWeight.BOLD, color=color)
+            phase: ft.TextStyle(
+                size=max(14, round(20 * self._font_scale)),
+                weight=ft.FontWeight.BOLD,
+                color=state_color(phase, self._is_dark),
+            )
             for phase in ("Solid", "Liquid", "Gas", "Unknown")
-            for color in [state_color(phase, self._is_dark)]
         }
         self._resize_signature = (
             side_by_side,
@@ -763,9 +772,12 @@ class ElementGrid(ft.Container):
                 text_control.spans[2].style = self._name_style
         if next(iter(self._symbol_styles.values())).size != symbol_size:
             self._symbol_styles = {
-                phase: ft.TextStyle(size=symbol_size, weight=ft.FontWeight.BOLD, color=color)
+                phase: ft.TextStyle(
+                    size=symbol_size,
+                    weight=ft.FontWeight.BOLD,
+                    color=state_color(phase, self._is_dark),
+                )
                 for phase in ("Solid", "Liquid", "Gas", "Unknown")
-                for color in [state_color(phase, self._is_dark)]
             }
             for number, text_control in self._cell_texts.items():
                 text_control.spans[1].style = self._symbol_styles[self._elements[number].phase]
