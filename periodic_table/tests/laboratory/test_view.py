@@ -337,7 +337,7 @@ def test_element_builder_accepts_multiple_reactants_and_rejects_bad_amounts():
     assert laboratory._element_lab_status.value == (
         "Each amount must be a positive finite number."
     )
-    assert laboratory._element_lab_status.color == "#F87171"
+    assert laboratory._element_lab_status.color == ft.Colors.ERROR
 
 
 def test_species_lab_distinguishes_atoms_molecules_and_runs_registered_models():
