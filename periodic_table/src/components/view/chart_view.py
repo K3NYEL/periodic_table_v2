@@ -407,7 +407,7 @@ class Chart(ft.Container):
             tight=True,
         )
         page_width = getattr(self._page, "width", None) or 440
-        dialog_width = min(400, max(220, page_width - 48))
+        dialog_width = min(400, max(160, page_width - 48))
         actions: list[ft.Control] = [
             ft.TextButton(
                 content="Close",
