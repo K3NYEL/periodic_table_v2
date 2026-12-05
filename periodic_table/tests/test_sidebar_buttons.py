@@ -47,21 +47,25 @@ def test_navigation_buttons_mark_only_the_active_route():
     assert indicators["/table"].bgcolor == ft.Colors.BLUE
 
 
-def test_sidebar_width_changes_use_a_soft_size_transition():
+def test_sidebar_collapses_and_expands_without_animations():
     sidebar = Sidebar(lambda _: None)
     sidebar.update = lambda: None
 
-    assert sidebar.animate_size is not None
+    assert sidebar.animate_size is None
+    assert sidebar.on_animation_end is None
+    assert all(
+        indicator.animate is None
+        for indicator in sidebar._navigation_buttons._indicators.values()
+    )
+
     sidebar.toggle_sidebar()
     assert sidebar.width == 72
     assert sidebar._sidebar_buttons.visible
     assert not sidebar._navigation_buttons._button_content["/"][1].visible
     assert sidebar._navigation_buttons._buttons["/"].tooltip == "Home"
+
     sidebar.toggle_sidebar()
     assert sidebar.width == 250
-    # los textos esperan a que termine la animacion
-    assert not sidebar._navigation_buttons._button_content["/"][1].visible
-    sidebar._on_animation_end()
     assert sidebar._navigation_buttons._button_content["/"][1].visible
     assert sidebar._navigation_buttons._buttons["/"].tooltip is None
 
