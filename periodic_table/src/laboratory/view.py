@@ -16,7 +16,6 @@ from laboratory.chemistry import (
     UnsupportedReactionError,
 )
 
-
 _CARD_BACKGROUND = ft.Colors.SURFACE_CONTAINER_LOW
 _CARD_BORDER = ft.Colors.OUTLINE_VARIANT
 _BUTTON_BACKGROUND = ft.Colors.SURFACE_CONTAINER_HIGH
@@ -121,9 +120,7 @@ class Laboratory(ft.Container):
 
         resize(self._reaction_result, available_width)
         section_width = (
-            available_width
-            if compact
-            else max(150, (available_width - 48) / 3)
+            available_width if compact else max(150, (available_width - 48) / 3)
         )
         for section in self._report_sections:
             resize(section, section_width)
@@ -437,9 +434,7 @@ class Laboratory(ft.Container):
             temperature_kelvin=optional_number(
                 self._condition_temperature_input, "Temperature"
             ),
-            pressure_pascal=optional_number(
-                self._condition_pressure_input, "Pressure"
-            ),
+            pressure_pascal=optional_number(self._condition_pressure_input, "Pressure"),
             catalyst=(self._condition_catalyst_input.value or "").strip() or None,
             solvent=(self._condition_solvent_input.value or "").strip() or None,
             environment=(self._condition_environment_input.value or "").strip() or None,
@@ -500,7 +495,8 @@ class Laboratory(ft.Container):
                     ft.Text(
                         (
                             f"{species.formula} ({species.phase})"
-                            if species.phase else species.formula
+                            if species.phase
+                            else species.formula
                         ),
                         size=22,
                         weight=ft.FontWeight.BOLD,
@@ -541,9 +537,11 @@ class Laboratory(ft.Container):
             f"{len(self._species_entries)} chemical species added"
         )
         self._species_row.controls = [
-            self._species_cards[identity]
-            if identity in self._species_cards
-            else self._create_and_cache_species_card(identity)
+            (
+                self._species_cards[identity]
+                if identity in self._species_cards
+                else self._create_and_cache_species_card(identity)
+            )
             for identity in self._species_entries
         ]
         self._run_species_button.disabled = len(self._species_entries) < 1
@@ -593,10 +591,13 @@ class Laboratory(ft.Container):
             species.identity: species.formula
             for species, amount_field in self._species_entries.values()
         }
-        limiting = ", ".join(
-            formula_by_identity.get(identity, identity)
-            for identity in result.limiting_reactants
-        ) or "None — conditions not satisfied"
+        limiting = (
+            ", ".join(
+                formula_by_identity.get(identity, identity)
+                for identity in result.limiting_reactants
+            )
+            or "None — conditions not satisfied"
+        )
         details: list[ft.Control] = [
             ft.Text(
                 result.reaction.name,
@@ -640,8 +641,66 @@ class Laboratory(ft.Container):
                 )
             )
         if result.mass_balance_valid is not None:
+<<<<<<< HEAD
             analysis_items.extend(
                 [
+=======
+            details.append(
+                ft.Text(
+                    f"Material balance: {result.input_mass_grams:.4g} g in / "
+                    f"{result.output_mass_grams:.4g} g out "
+                    f"(Δ {result.mass_balance_error_grams:.3g} g)",
+                    color=(
+                        ft.Colors.PRIMARY if result.mass_balance_valid else "#F87171"
+                    ),
+                )
+            )
+        excess = [
+            f"{formula_by_identity.get(identity, identity)}: {moles:.4g} mol"
+            for identity, moles in result.excess_reactants.items()
+            if moles > 1e-10
+        ]
+        if excess:
+            details.append(
+                ft.Text(
+                    "Excess / remaining: " + "; ".join(excess),
+                    color=ft.Colors.ON_SURFACE_VARIANT,
+                )
+            )
+        for warning in result.warnings:
+            details.append(
+                ft.Text(
+                    f"Warning: {warning}",
+                    color=ft.Colors.ON_SURFACE_VARIANT,
+                )
+            )
+        self._species_result.content = ft.Column(controls=details, spacing=6)
+        self._species_result.visible = True
+        self._species_status.value = ""
+        self._species_status.visible = False
+        self.update()
+
+    def _create_and_cache_element_card(self, number: int) -> ft.Container:
+        card = self._selected_element_card(number)
+        self._element_cards[number] = card
+        return card
+
+    def _selected_element_card(self, number: int) -> ft.Container:
+        element = ELEMENTS_BY_NUMBER[number]
+        amount_field = self._amount_fields.setdefault(
+            number,
+            ft.TextField(
+                label="Amount (mol atoms)",
+                value="1",
+                width=112 if self._compact_layout else 170,
+                dense=True,
+                keyboard_type=ft.KeyboardType.NUMBER,
+            ),
+        )
+        return ft.Container(
+            content=ft.Row(
+                controls=[
+>>>>>>> 78a074c (feat: fix improved result expand)
                     ft.Text(
                         "Mass balance",
                         weight=ft.FontWeight.W_600,
@@ -659,6 +718,7 @@ class Laboratory(ft.Container):
                         f"Output: {result.output_mass_grams:.4g} g",
                         color=ft.Colors.ON_SURFACE,
                     ),
+<<<<<<< HEAD
                     ft.Text(
                         f"Difference: {result.mass_balance_error_grams:.3g} g",
                         color=(
@@ -668,6 +728,225 @@ class Laboratory(ft.Container):
                         ),
                     ),
                 ]
+=======
+                ),
+                padding=8,
+                bgcolor=_BUTTON_BACKGROUND,
+                border_radius=8,
+            )
+            for element in matches
+        ]
+        if normalized and not matches:
+            self._element_suggestions.controls = [
+                ft.Text(
+                    "No matching elements found.",
+                    color=ft.Colors.ON_SURFACE_VARIANT,
+                )
+            ]
+        self._element_suggestions.visible = bool(normalized)
+        try:
+            self._element_suggestions.update()
+            self._add_element_button.update()
+        except RuntimeError:
+            pass
+
+    def _select_first_element_suggestion(self) -> None:
+        if self._element_suggestions.controls:
+            first = self._element_suggestions.controls[0]
+            if isinstance(first, ft.Container) and isinstance(
+                first.content, ft.TextButton
+            ):
+                first.content.on_click(None)
+
+    def _select_element_suggestion(self, number: int) -> None:
+        if number not in ELEMENTS_BY_NUMBER:
+            raise ValueError(f"Unknown element number: {number}")
+        self._pending_element_number = number
+        element = ELEMENTS_BY_NUMBER[number]
+        self._element_search.value = f"{element.name} ({element.symbol})"
+        self._element_suggestions.visible = False
+        self._element_suggestions.controls.clear()
+        self._add_element_button.disabled = False
+        self._add_element_button.opacity = 1
+        self._element_lab_status.value = (
+            f"Selected {element.name} ({element.symbol}). Add it to the mixture."
+        )
+        self._element_lab_status.color = ft.Colors.ON_SURFACE_VARIANT
+        self._element_lab_status.visible = True
+        try:
+            self._element_search.update()
+            self._element_suggestions.update()
+            self._add_element_button.update()
+            self._element_lab_status.update()
+        except RuntimeError:
+            pass
+
+    def _remove_selected_element(self, number: int) -> None:
+        if number not in self._selected_element_numbers:
+            raise ValueError(f"Element {number} is not in the laboratory.")
+        self._selected_element_numbers.remove(number)
+        self._amount_fields.pop(number, None)
+        self._element_cards.pop(number, None)
+        self._element_lab_status.value = (
+            "Add two or more elements. Amounts are measured in moles of atoms."
+        )
+        self._element_lab_status.color = ft.Colors.ON_SURFACE_VARIANT
+        self._element_lab_status.visible = True
+        self._refresh_element_lab()
+
+    def _clear_selected_elements(self) -> None:
+        self._selected_element_numbers.clear()
+        self._pending_element_number = None
+        self._amount_fields.clear()
+        self._element_cards.clear()
+        self._element_lab_status.value = (
+            "Add two or more elements. Amounts are measured in moles of atoms."
+        )
+        self._element_lab_status.color = ft.Colors.ON_SURFACE_VARIANT
+        self._element_lab_status.visible = True
+        self._refresh_element_lab()
+
+    def _refresh_element_lab(self) -> None:
+        self._update_element_count()
+        self._selected_elements_row.controls = [
+            (
+                self._element_cards[number]
+                if number in self._element_cards
+                else self._create_and_cache_element_card(number)
+            )
+            for number in self._selected_element_numbers
+        ]
+        self._add_element_button.disabled = self._pending_element_number is None
+        self._add_element_button.opacity = (
+            0.5 if self._add_element_button.disabled else 1
+        )
+        self._run_reaction_button.disabled = len(self._selected_element_numbers) < 2
+        self._run_reaction_button.opacity = (
+            0.5 if self._run_reaction_button.disabled else 1
+        )
+        self._clear_elements_button.disabled = not self._selected_element_numbers
+        self._clear_elements_button.opacity = (
+            0.5 if self._clear_elements_button.disabled else 1
+        )
+        self._reaction_result.visible = False
+        self._reaction_result.content = ft.Container()
+        self._element_lab_status.visible = True
+        self.update()
+
+    def _update_element_count(self) -> None:
+        count = len(self._selected_element_numbers)
+        label = "element" if count == 1 else "elements"
+        self._element_count.value = f"{count} {label} added"
+
+    def _run_reaction(self) -> None:
+        self._reaction_result.visible = False
+        if len(self._selected_element_numbers) < 2:
+            self._element_lab_status.value = (
+                "Add at least two different elements before running a simulation."
+            )
+            self._element_lab_status.color = "#F87171"
+            self._element_lab_status.visible = True
+            self.update()
+            return
+
+        try:
+            mixture = [
+                ReactantAmount(
+                    element_number=number,
+                    moles=float(self._amount_fields[number].value or ""),
+                )
+                for number in self._selected_element_numbers
+            ]
+            result = _REACTION_API.simulate_elements(
+                mixture,
+                condition_observation=self._read_condition_observation(),
+            )
+        except UnsupportedMixtureError as error:
+            self._reaction_result.content = ft.Text(
+                f"{error} The simulation does not predict an unregistered " "reaction.",
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            )
+            self._reaction_result.visible = True
+            self._element_lab_status.value = (
+                "This mixture has no reaction model in the catalog."
+            )
+            self._element_lab_status.color = ft.Colors.ON_SURFACE_VARIANT
+            self._element_lab_status.visible = True
+            self.update()
+            return
+        except ValueError as error:
+            self._element_lab_status.value = str(error)
+            self._element_lab_status.color = "#F87171"
+            self._element_lab_status.visible = True
+            self.update()
+            return
+
+        reaction = result.reaction
+        input_items = [
+            ft.Text(
+                f"{ELEMENTS_BY_NUMBER[number].symbol}  "
+                f"{float(self._amount_fields[number].value):.4g} mol atoms",
+                color=ft.Colors.ON_SURFACE,
+            )
+            for number in self._selected_element_numbers
+        ]
+        products = [
+            ft.Text(
+                f"{product.species.formula}  ·  {product.moles:.4g} mol"
+                + (
+                    f"  ·  {product.mass_grams:.4g} g"
+                    if product.mass_grams is not None
+                    else ""
+                ),
+                weight=ft.FontWeight.W_600,
+                color=ft.Colors.ON_SURFACE,
+            )
+            for product in result.products
+        ]
+
+        reactant_names = {
+            item.species.identity: item.species.formula for item in reaction.reactants
+        }
+        limiting_names = (
+            ", ".join(
+                reactant_names.get(identity, identity)
+                for identity in result.limiting_reactants
+            )
+            or "Not reported"
+        )
+        leftovers = [
+            f"{reactant_names.get(identity, identity)}: {moles:.4g} mol"
+            for identity, moles in result.excess_reactants.items()
+            if moles > 1e-10
+        ]
+        analysis_items: list[ft.Control] = [
+            ft.Text(f"Limiting reactant: {limiting_names}", color=ft.Colors.ON_SURFACE),
+            ft.Text(
+                f"Classification: {reaction.reaction_type.value.replace('_', ' ').title()}",
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            ),
+            ft.Text(
+                f"Model validation: {reaction.validation_status.title()}",
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            ),
+        ]
+        if leftovers:
+            analysis_items.append(
+                ft.Text(
+                    "Unreacted: " + "; ".join(leftovers), color=ft.Colors.ON_SURFACE
+                )
+            )
+        if result.mass_balance_valid is not None:
+            analysis_items.append(
+                ft.Text(
+                    f"Mass balance: {result.input_mass_grams:.4g} g in / "
+                    f"{result.output_mass_grams:.4g} g out "
+                    f"(Δ {result.mass_balance_error_grams:.3g} g)",
+                    color=(
+                        ft.Colors.PRIMARY if result.mass_balance_valid else "#F87171"
+                    ),
+                ),
+>>>>>>> 78a074c (feat: fix improved result expand)
             )
 
         section_width = (
@@ -690,7 +969,8 @@ class Laboratory(ft.Container):
             ),
             self._report_section(
                 "Theoretical products",
-                products or [
+                products
+                or [
                     ft.Text(
                         "No products reported.",
                         color=ft.Colors.ON_SURFACE_VARIANT,
@@ -763,8 +1043,7 @@ class Laboratory(ft.Container):
                         color=ft.Colors.PRIMARY,
                         text_align=ft.TextAlign.RIGHT,
                     ),
-                    expand=True,
-                    alignment=ft.Alignment.CENTER_RIGHT,
+                    alignment=ft.Alignment.CENTER_LEFT,
                 ),
             ],
             spacing=16,
