@@ -241,9 +241,7 @@ def test_integrated_reaction_dialog_loads_reactants_into_laboratory_once():
     reopened_laboratory = main_content.content
     assert isinstance(reopened_laboratory, Laboratory)
     assert reopened_laboratory._selected_element_numbers == []
-    assert reopened_laboratory._amount_fields == [] or (
-        reopened_laboratory._amount_fields == {}
-    )
+    assert reopened_laboratory._amount_fields == {}
 
 
 def test_route_change_callback_accepts_flet_route_event():
