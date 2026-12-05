@@ -1,6 +1,10 @@
 from collections import Counter
 from dataclasses import fields, is_dataclass
+from pathlib import Path
+import sys
 from time import perf_counter
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from pages.table.view import Table
 
