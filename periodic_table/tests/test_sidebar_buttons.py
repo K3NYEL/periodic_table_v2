@@ -88,12 +88,8 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     original_view = page.views[0]
     sidebar = original_view.controls[0].controls[0]
     main_content = original_view.controls[0].controls[1]
-    assert isinstance(main_content, ft.AnimatedSwitcher)
-    assert main_content.duration == 280
-    assert (
-        main_content.transition
-        == ft.AnimatedSwitcherTransition.FADE
-    )
+    assert isinstance(main_content, ft.Container)
+    assert not isinstance(main_content, ft.AnimatedSwitcher)
     navigation_buttons = sidebar._navigation_buttons
 
     assert isinstance(main_content.content, Home)

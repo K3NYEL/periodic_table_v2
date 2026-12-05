@@ -11,7 +11,7 @@ from pages.table.view import Table
 
 def test_element_grid_contains_all_elements_in_eighteen_groups():
     grid = ElementGrid()
-    table_content = grid.content.controls[0].content.controls[0]
+    table_content = grid._table_content
     period_rows = table_content.controls[1:]
     element_cells = [
         cell
@@ -54,10 +54,9 @@ def test_selecting_an_element_updates_its_properties():
     grid._cells[8].on_click(None)
     assert grid._cells[8].border.left.color == ft.Colors.BLUE
     assert grid._cells[1].border.left.color == ft.Colors.BLACK_12
-    assert grid._cells[8].scale == 1.025
-    assert grid._cells[1].scale == 1
-    assert grid._cells[8].animate_scale is not None
-    assert grid._cells[8].animate_opacity is not None
+    assert grid._cells[8].scale is None
+    assert grid._cells[8].animate_scale is None
+    assert grid._cells[8].animate_opacity is None
 
     properties = {
         row.controls[0].value: row.controls[1].value
@@ -105,18 +104,13 @@ def test_properties_keep_the_original_label_value_row_style():
     assert grid._open_in_lab_button is None
 
 
-def test_element_card_places_atomic_weight_at_top_right_and_centers_name():
+def test_element_card_uses_one_rich_text_and_keeps_weight_in_tooltip():
     grid = ElementGrid()
-    header, symbol_text, name_text = grid._cells[1].content.controls
-    number_text, weight_text = header.controls
+    text = grid._cells[1].content
 
-    assert number_text.value == "1"
-    assert number_text.text_align == ft.TextAlign.LEFT
-    assert weight_text.value == "1.008"
-    assert weight_text.text_align == ft.TextAlign.RIGHT
-    assert header.alignment == ft.MainAxisAlignment.SPACE_BETWEEN
-    assert symbol_text.text_align == ft.TextAlign.CENTER
-    assert name_text.text_align == ft.TextAlign.CENTER
+    assert [span.text for span in text.spans] == ["1\\n", "H\\n", "Hydrogen"]
+    assert text.text_align == ft.TextAlign.CENTER
+    assert "1.008" in grid._cells[1].tooltip
 
 
 def test_subnavbar_category_and_search_controls_are_connected():
@@ -198,15 +192,14 @@ def test_table_layout_adapts_to_available_width_and_properties_visibility():
 
 def test_element_text_uses_high_contrast_colors():
     grid = ElementGrid()
-    number_text, symbol_text, name_text, weight_text = grid._cell_texts[1]
+    text = grid._cell_texts[1]
 
-    assert number_text.color == "#CBD5E1"
-    assert symbol_text.color == PHASE_COLORS["Gas"]
-    assert name_text.color == "#D1D5DB"
-    assert weight_text.color == "#CBD5E1"
-    assert grid._cell_texts[3][1].color == PHASE_COLORS["Solid"]
-    assert grid._cell_texts[35][1].color == PHASE_COLORS["Liquid"]
-    assert grid._cell_texts[104][1].color == PHASE_COLORS["Unknown"]
+    assert text.spans[0].style.color == "#CBD5E1"
+    assert text.spans[1].style.color == PHASE_COLORS["Gas"]
+    assert text.spans[2].style.color == "#D1D5DB"
+    assert grid._cell_texts[3].spans[1].style.color == PHASE_COLORS["Solid"]
+    assert grid._cell_texts[35].spans[1].style.color == PHASE_COLORS["Liquid"]
+    assert grid._cell_texts[104].spans[1].style.color == PHASE_COLORS["Unknown"]
 
 
 def test_navbar_uses_opaque_heading_and_phase_legend():
