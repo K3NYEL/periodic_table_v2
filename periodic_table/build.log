@@ -1,0 +1,101 @@
+[07:38:59] Run subprocess: ['/home/k3nyel/flutter/3.47.9/bin/flutter', '--version',
+           '--no-version-check', '--suppress-analytics']                           
+[07:39:00] Flutter executable: /home/k3nyel/flutter/3.47.9/bin/flutter             
+           Dart executable: /home/k3nyel/flutter/3.47.9/bin/dart                   
+           Excluded from app package by default: __pycache__,                      
+           components/__pycache__, components/view/__pycache__, domain/__pycache__,
+           domain/models/__pycache__, laboratory/__pycache__,                      
+           laboratory/chemistry/__pycache__, services/__pycache__ (use --include   
+           <path> or --no-default-excludes to package them)                        
+           App package exclude list: ['build', '__pycache__',                      
+           'components/__pycache__', 'components/view/__pycache__',                
+           'domain/__pycache__', 'domain/models/__pycache__',                      
+           'laboratory/__pycache__', 'laboratory/chemistry/__pycache__',           
+           'services/__pycache__']                                                 
+           Compile app: True, cleanup app: False, cleanup packages: True (cleanup  
+           removes serious_python's default junk globs plus any                    
+           --cleanup-app-files/--cleanup-package-files)                            
+           Run subprocess: ['/home/k3nyel/flutter/3.47.9/bin/dart', 'run',         
+           '--suppress-analytics', 'serious_python:main', 'package',               
+           '/home/k3nyel/Desktop/periodic_table_v2/periodic_table/src',            
+           '--platform', 'Linux', '--python-version', '3.14', '-r', 'flet==1.1.4', 
+           '--exclude', 'build', '--exclude', '__pycache__', '--exclude',          
+           'components/__pycache__', '--exclude', 'components/view/__pycache__',   
+           '--exclude', 'domain/__pycache__', '--exclude',                         
+           'domain/models/__pycache__', '--exclude', 'laboratory/__pycache__',     
+           '--exclude', 'laboratory/chemistry/__pycache__', '--exclude',           
+           'services/__pycache__', '--compile-app', '--compile-packages',          
+           '--cleanup-packages', '--skip-site-packages']                           
+           Running build hooks...Running build hooks...Running package command     
+           Python 3.14 (CPython 3.14.10, Pyodide 314.0.7)                          
+           Extra PyPi indexes: [https://pypi.flet.dev]                             
+           Created temp directory: /tmp/serious_python_tempCMPJJD                  
+           Copying Python app from                                                 
+           /home/k3nyel/Desktop/periodic_table_v2/periodic_table/src to a temp     
+           directory                                                               
+           Compiling Python sources in a temp directory                            
+           Running:                                                                
+           /home/k3nyel/Desktop/periodic_table_v2/periodic_table/build/flutter/buil
+           d/build_python_3.14.10/python/bin/python3 -m compileall -b              
+           /tmp/serious_python_tempCMPJJD                                          
+[07:39:01] Staging unpacked app to                                                 
+           /home/k3nyel/Desktop/periodic_table_v2/periodic_table/build/python-app  
+           Deleting temp directory                                                 
+           Packaged Python app ✅                                                  
+           Found "icon" image at                                                   
+           /home/k3nyel/Desktop/periodic_table_v2/periodic_table/src/assets/icon.sv
+           g                                                                       
+           App icons are up to date ✅                                             
+           Run subprocess: ['/home/k3nyel/flutter/3.47.9/bin/flutter', 'build',    
+           'linux', '--build-name', '0.1.0', '--no-version-check',                 
+           '--suppress-analytics']                                                 
+[07:39:02] Building Linux application...                                           
+[07:39:03] CMake Error: CMake was unable to find a build program corresponding to  
+           "Ninja".  CMAKE_MAKE_PROGRAM is not set.  You probably need to select a 
+           different build tool.                                                   
+           CMake Error: CMAKE_CXX_COMPILER not set, after EnableLanguage           
+           Unable to generate build files                                          
+           Run subprocess: ['/home/k3nyel/flutter/3.47.9/bin/flutter', 'doctor',   
+           '--no-version-check', '--suppress-analytics']                           
+           Doctor summary (to see all details, run flutter doctor -v):             
+           [!] Flutter (Channel stable, 3.47.9, on Linux Mint 22.3                 
+           7.0.0-44-generic, locale en_US.UTF-8)                                   
+               ! The flutter binary is not on your path. Consider adding           
+           /home/k3nyel/flutter/3.47.9/bin to your path.                           
+               ! The dart binary is not on your path. Consider adding              
+           /home/k3nyel/flutter/3.47.9/bin to your path.                           
+           [✗] Android toolchain - develop for Android devices                     
+               ✗ Unable to locate Android SDK.                                     
+                 Install Android Studio from:                                      
+           https://developer.android.com/studio/index.html                         
+                 On first launch it will assist you in installing the Android SDK  
+           components.                                                             
+                 (or visit https://flutter.dev/to/linux-android-setup for detailed 
+           instructions).                                                          
+                 If the Android SDK has been installed to a custom location, please
+           use                                                                     
+                 `flutter config --android-sdk` to update to that location.        
+                                                                                   
+           [✗] Chrome - develop for the web (Cannot find Chrome executable at      
+           google-chrome)                                                          
+               ! Cannot find Chrome. Try setting CHROME_EXECUTABLE to a Chrome     
+           executable.                                                             
+           [✗] Linux toolchain - develop for Linux desktop                         
+               ✗ clang++ is required for Linux development.                        
+                 It is likely available from your distribution (e.g.: apt install  
+           clang), or can be downloaded from https://releases.llvm.org/            
+               ✗ ninja is required for Linux development.                          
+                 It is likely available from your distribution (e.g.: apt install  
+           ninja-build), or can be downloaded from                                 
+           https://github.com/ninja-build/ninja/releases                           
+               ✗ GTK 3.0 development libraries are required for Linux development. 
+                 They are likely available from your distribution (e.g.: apt       
+           install libgtk-3-dev)                                                   
+           [✓] Connected device (1 available)                                      
+           [✓] Network resources                                                   
+                                                                                   
+           ! Doctor found issues in 4 categories.                                  
+                                                                                   
+╭─────────────────────────────────────────────────────────────────────────────────╮
+│ Error building Flet app - see the log of failed command above.                  │
+╰─────────────────────────────────────────────────────────────────────────────────╯
