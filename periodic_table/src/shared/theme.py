@@ -8,4 +8,4 @@ def is_dark(page: ft.Page) -> bool:
         return True
     if theme_mode == ft.ThemeMode.LIGHT:
         return False
-    return page.platform_brightness == ft.Brightness.DARK
+    return getattr(page, "platform_brightness", None) == ft.Brightness.DARK
