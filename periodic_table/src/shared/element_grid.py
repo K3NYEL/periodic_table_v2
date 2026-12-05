@@ -16,18 +16,23 @@ _TABLE_MIN_WIDTH = 612
 
 
 
-def _create_placeholder(label: str) -> tuple[ft.Container, ft.Text]:
+def _create_placeholder(
+    label: str,
+    width: float = _CELL_WIDTH,
+    height: float = _CELL_HEIGHT,
+    font_scale: float = 1.0,
+) -> tuple[ft.Container, ft.Text]:
     series = "Lanthanides" if label == "57-71" else "Actinides"
     text = ft.Text(
         label,
-        size=9,
+        size=max(6, round(9 * font_scale)),
         color=ft.Colors.ON_SURFACE,
         text_align=ft.TextAlign.CENTER,
     )
     return ft.Container(
         content=text,
-        width=_CELL_WIDTH,
-        height=_CELL_HEIGHT,
+        width=width,
+        height=height,
         alignment=ft.Alignment.CENTER,
         bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
         border=ft.Border.all(1, ft.Colors.OUTLINE_VARIANT),
@@ -62,9 +67,21 @@ class ElementGrid(ft.Container):
         self._matching_numbers = set(self._elements)
         self._properties_expanded = properties_expanded
         self._available_width = max(0, round(initial_width, 1))
-        self._layout_state = (False, properties_expanded)
-        self._cell_width = 0.0
-        self._resize_signature = None
+        side_by_side = properties_expanded and self._available_width >= _SIDE_BY_SIDE_MIN_WIDTH
+        self._layout_state = (side_by_side, properties_expanded)
+        (
+            self._cell_width,
+            self._cell_height,
+            self._cell_spacing,
+            self._font_scale,
+        ) = self._calculate_geometry(self._available_width, side_by_side)
+        self._resize_signature = (
+            side_by_side,
+            self._cell_width,
+            self._cell_height,
+            self._cell_spacing,
+            round(self._font_scale, 4),
+        )
         self._cell_filter_state: dict[int, tuple[float, bool, bool]] = {}
         self._last_search_duration_ms = 0.0
         self._last_selection_duration_ms = 0.0
@@ -79,7 +96,7 @@ class ElementGrid(ft.Container):
         )
         self._table_column = ft.Container(
             content=self._create_table(),
-            col=12,
+            col=9 if side_by_side else 12,
             expand=True,
         )
         self._properties_status = ft.Text(
@@ -93,7 +110,7 @@ class ElementGrid(ft.Container):
                 expand=True,
                 spacing=0,
             ),
-            col=12,
+            col=3 if side_by_side else 12,
             visible=properties_expanded,
         )
         self._layout = ft.ResponsiveRow(
@@ -113,8 +130,6 @@ class ElementGrid(ft.Container):
             scroll=ft.ScrollMode.AUTO,
             spacing=0,
         )
-        self._update_responsive_layout()
-        self._resize_table(force=True)
         super().__init__(
             content=self._vertical_scroll,
             padding=20,
@@ -126,13 +141,13 @@ class ElementGrid(ft.Container):
         for group in range(1, 19):
             label = ft.Text(
                 str(group),
-                size=10,
+                size=max(7, round(10 * self._font_scale)),
                 color="#CBD5E1",
                 text_align=ft.TextAlign.CENTER,
             )
             header_cell = ft.Container(
                 content=label,
-                width=_CELL_WIDTH,
+                width=self._cell_width,
                 height=20,
                 alignment=ft.Alignment.CENTER,
             )
@@ -152,14 +167,14 @@ class ElementGrid(ft.Container):
             for group in range(1, 19):
                 number = positions.get(group)
                 if number is None:
-                    cell = ft.Container(width=_CELL_WIDTH, height=_CELL_HEIGHT)
+                    cell = ft.Container(width=self._cell_width, height=self._cell_height)
                     self._sized_cells.append(cell)
                 elif number == -1:
-                    cell, label = _create_placeholder("57-71")
+                    cell, label = _create_placeholder("57-71", self._cell_width, self._cell_height, self._font_scale)
                     self._sized_cells.append(cell)
                     self._placeholder_texts.append(label)
                 elif number == -2:
-                    cell, label = _create_placeholder("89-103")
+                    cell, label = _create_placeholder("89-103", self._cell_width, self._cell_height, self._font_scale)
                     self._sized_cells.append(cell)
                     self._placeholder_texts.append(label)
                 else:
@@ -169,7 +184,7 @@ class ElementGrid(ft.Container):
             period_rows.append(
                 ft.Row(
                     controls=cells,
-                    spacing=_CELL_SPACING,
+                    spacing=self._cell_spacing,
                     tight=True,
                 )
             )
@@ -181,8 +196,8 @@ class ElementGrid(ft.Container):
             table_controls.append(row)
         table_content = ft.Column(
             controls=table_controls,
-            spacing=_CELL_SPACING,
-            width=_TABLE_WIDTH,
+            spacing=self._cell_spacing,
+            width=self._cell_width * 18 + self._cell_spacing * 17,
         )
         self._table_content = table_content
         self._table_scroller = ft.Row(
@@ -212,16 +227,16 @@ class ElementGrid(ft.Container):
                     style=ft.TextStyle(size=10, color="#D1D5DB"),
                 ),
             ],
-            width=_CELL_WIDTH - 8,
+            width=self._cell_width - 8,
             max_lines=3,
             text_align=ft.TextAlign.CENTER,
             overflow=ft.TextOverflow.ELLIPSIS,
         )
         cell = ft.Container(
             content=cell_text,
-            width=_CELL_WIDTH,
-            height=_CELL_HEIGHT,
-            padding=4,
+            width=self._cell_width,
+            height=self._cell_height,
+            padding=max(2, round(4 * self._font_scale)),
             bgcolor=CATEGORY_COLORS[element.category],
             border=ft.Border.all(
                 2 if element.number == self._selected_number else 1,
@@ -404,26 +419,28 @@ class ElementGrid(ft.Container):
         self._layout_state = layout_state
         return True
 
+    def _calculate_geometry(
+        self, width: float, side_by_side: bool
+    ) -> tuple[float, float, int, float]:
+        if width <= 0:
+            return _CELL_WIDTH, _CELL_HEIGHT, _CELL_SPACING, 1.0
+        available_table_width = width * (0.75 if side_by_side else 1)
+        if side_by_side:
+            available_table_width -= 12
+        cell_width = max(34, (available_table_width - 17 * 2) / 18)
+        spacing = max(2, min(_CELL_SPACING, round(cell_width * 4 / _CELL_WIDTH)))
+        cell_width = max(34, (available_table_width - 17 * spacing) / 18)
+        cell_width = round(cell_width, 1)
+        cell_height = round(_CELL_HEIGHT * cell_width / _CELL_WIDTH)
+        return cell_width, cell_height, spacing, cell_width / _CELL_WIDTH
+
     def _resize_table(self, force: bool = False) -> bool:
         if self._available_width <= 0:
             return False
-
         side_by_side = self._layout_state[0]
-        available_table_width = self._available_width * (
-            0.75 if side_by_side else 1
+        cell_width, cell_height, spacing, font_scale = self._calculate_geometry(
+            self._available_width, side_by_side
         )
-        if side_by_side:
-            available_table_width -= 12
-
-        cell_width = max(34, (available_table_width - 17 * 2) / 18)
-        spacing = max(2, min(_CELL_SPACING, round(cell_width * 4 / _CELL_WIDTH)))
-        cell_width = max(
-            34,
-            (available_table_width - 17 * spacing) / 18,
-        )
-        cell_width = round(cell_width, 1)
-        cell_height = round(_CELL_HEIGHT * cell_width / _CELL_WIDTH)
-        font_scale = cell_width / _CELL_WIDTH
         if self._cell_width and abs(cell_width - self._cell_width) < 2 and not force:
             return False
         signature = (side_by_side, cell_width, cell_height, spacing, round(font_scale, 4))
@@ -431,6 +448,9 @@ class ElementGrid(ft.Container):
             return False
         self._resize_signature = signature
         self._cell_width = cell_width
+        self._cell_height = cell_height
+        self._cell_spacing = spacing
+        self._font_scale = font_scale
 
         for cell in self._sized_cells:
             if cell.width != cell_width:
@@ -441,7 +461,6 @@ class ElementGrid(ft.Container):
         for cell in self._cells.values():
             if cell.padding != cell_padding:
                 cell.padding = cell_padding
-
         for header_cell in self._group_header_cells:
             if header_cell.width != cell_width:
                 header_cell.width = cell_width
@@ -453,7 +472,6 @@ class ElementGrid(ft.Container):
             size = max(6, round(9 * font_scale))
             if label.size != size:
                 label.size = size
-
         for text_control in self._cell_texts.values():
             number_span, symbol_span, name_span = text_control.spans
             number_size = max(6, round(9 * font_scale))
@@ -467,7 +485,6 @@ class ElementGrid(ft.Container):
                 name_span.style = ft.TextStyle(size=name_size, color="#D1D5DB")
             if text_control.width != cell_width - 8:
                 text_control.width = cell_width - 8
-
         for row in self._table_rows:
             if row.spacing != spacing:
                 row.spacing = spacing
