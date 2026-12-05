@@ -177,7 +177,7 @@ class Settings(ft.Container):
             ft.Row(
                 controls=[
                     ft.Text(
-                        "Default theme: Dark",
+                        "Default theme: System",
                         size=12,
                         color=ft.Colors.ON_SURFACE_VARIANT,
                     ),
@@ -307,4 +307,4 @@ class Settings(ft.Container):
     def _restore_defaults(self) -> None:
         self._properties_switch.value = True
         self._on_properties_default_change(True)
-        self._select_theme(ft.ThemeMode.DARK)
+        self._select_theme(ft.ThemeMode.SYSTEM)
