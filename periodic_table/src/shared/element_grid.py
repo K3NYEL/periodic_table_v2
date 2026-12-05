@@ -3,6 +3,7 @@ from collections.abc import Callable
 import flet as ft
 
 from domain.elements import ELEMENTS_BY_NUMBER, ElementInfo, _PERIOD_LAYOUT
+from shared.element_search import build_entry, score
 from shared.element_categories import (
     CELL_NAME_TEXT_DARK,
     CELL_NUMBER_TEXT_DARK,
@@ -65,6 +66,10 @@ class ElementGrid(ft.Container):
         self._on_element_selected = on_element_selected
         self._on_open_in_lab = on_open_in_lab
         self._elements = ELEMENTS_BY_NUMBER
+        self._search_index = {
+            number: build_entry(element)
+            for number, element in self._elements.items()
+        }
         self._cells: dict[int, ft.Container] = {}
         self._cell_texts: dict[int, ft.Text] = {}
         self._hovered_number: int | None = None
@@ -606,40 +611,30 @@ class ElementGrid(ft.Container):
                 ft.TextAlign.LEFT if label == "Summary" else ft.TextAlign.RIGHT
             )
 
-    def _matches(self, element: ElementInfo) -> bool:
+    def _score(self, number: int) -> int:
+        element = self._elements[number]
         if (
             self._category_filter is not None
             and element.category != self._category_filter
         ):
-            return False
+            return 0
         if not self._query:
-            return True
+            return 1
+        return score(self._query, self._search_index[number])
 
-        searchable_values = (
-            str(element.number),
-            element.symbol,
-            element.name,
-            element.weight,
-            element.category,
-            element.phase,
-            str(element.group or ""),
-            str(element.period),
-            element.block,
-            *(str(value) for value in element.properties.values()),
-        )
-        return any(
-            self._query in value.casefold()
-            for value in searchable_values
-        )
+    def _matches(self, element: ElementInfo) -> bool:
+        return self._score(element.number) > 0
 
     def _refresh_filters(self) -> None:
         from time import perf_counter
 
         started = perf_counter()
+        scores = {
+            number: self._score(number)
+            for number in self._elements
+        }
         matching_numbers = {
-            number
-            for number, element in self._elements.items()
-            if self._matches(element)
+            number for number, value in scores.items() if value
         }
         self._matching_numbers = matching_numbers
 
@@ -653,7 +648,10 @@ class ElementGrid(ft.Container):
                 self._properties_panel.visible = False
                 self._properties_status.visible = True
             else:
-                self._selected_number = min(matching_numbers)
+                self._selected_number = max(
+                    matching_numbers,
+                    key=lambda number: (scores[number], -number),
+                )
                 self._properties_panel.visible = True
                 self._properties_status.visible = False
                 self._update_properties_content(self._elements[self._selected_number])
