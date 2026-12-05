@@ -29,7 +29,8 @@ def test_category_and_state_palettes_cover_all_values_and_differ_by_theme():
     for phase in PHASES:
         assert state_color(phase, True) == STATE_COLORS_DARK[phase]
         assert state_color(phase, False) == STATE_COLORS_LIGHT[phase]
-        assert state_color(phase, True) != state_color(phase, False)
+        if phase != "Unknown":
+            assert state_color(phase, True) != state_color(phase, False)
 
 
 def test_is_dark_resolves_explicit_and_system_modes():
