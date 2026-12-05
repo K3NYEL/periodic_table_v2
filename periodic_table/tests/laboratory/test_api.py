@@ -182,3 +182,17 @@ def test_reaction_api_rejects_unbalanced_catalog_entries():
 
     with pytest.raises(ValueError, match="not balanced"):
         ReactionAPI(_element_data(), (unbalanced,))
+
+
+def test_reaction_api_reuses_symbol_indexes_between_formula_parses():
+    api = _catalog_api()
+    symbol_index = api._numbers_by_symbol
+    number_index = api._symbols_by_number
+
+    first = api.species_from_formula("H2O")
+    second = api.species_from_formula("CO2")
+
+    assert first.composition == {1: 2, 8: 1}
+    assert second.composition == {6: 1, 8: 2}
+    assert api._numbers_by_symbol is symbol_index
+    assert api._symbols_by_number is number_index
