@@ -13,7 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from components.element_grid import ELEMENTS_BY_NUMBER, ElementGrid
+from domain.elements import ELEMENTS_BY_NUMBER
+from shared.element_grid import ElementGrid
 from laboratory.api import ElementData, ReactionAPI
 from laboratory.reaction_catalog import KNOWN_REACTIONS
 
