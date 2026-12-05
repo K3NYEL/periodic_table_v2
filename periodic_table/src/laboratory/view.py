@@ -1133,7 +1133,7 @@ class Laboratory(ft.Container):
         self._element_lab_status.visible = False
         self.update()
         result_view = self._reaction_result.content
-        if isinstance(result_view, ft.Row):
+        if isinstance(result_view, ft.Column):
             result_view.opacity = 1
             result_view.scale = 1
         self.update()
