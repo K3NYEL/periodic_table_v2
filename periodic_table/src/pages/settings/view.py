@@ -50,25 +50,8 @@ class Settings(ft.Container):
                 ft.Container(
                     content=ft.Column(
                         controls=[
-                            ft.Text(
-                                "Settings",
-                                size=30,
-                                weight=ft.FontWeight.BOLD,
-                                color=ft.Colors.ON_SURFACE,
-                            ),
-                        ],
-                        spacing=5,
-                    ),
-                    padding=ft.Padding.symmetric(horizontal=20, vertical=15),
-                    margin=0,
-                ),
-                ft.Divider(height=1, thickness=1),
-                ft.Container(
-                    content=ft.Column(
-                        controls=[
                             self._appearance_card(theme_buttons),
                             self._table_card(),
-                            self._about_card(),
                         ],
                         spacing=16,
                         scroll=ft.ScrollMode.AUTO,
@@ -176,11 +159,6 @@ class Settings(ft.Container):
             ),
             ft.Row(
                 controls=[
-                    ft.Text(
-                        "Default theme: System",
-                        size=12,
-                        color=ft.Colors.ON_SURFACE_VARIANT,
-                    ),
                     ft.TextButton(
                         content="Restore default",
                         icon=ft.Icons.REPLAY,
@@ -238,37 +216,6 @@ class Settings(ft.Container):
                 ],
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 spacing=16,
-            ),
-        ]
-        return ft.Container(
-            content=ft.Column(controls=controls, spacing=12),
-            padding=20,
-            bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
-            border=ft.Border.all(1, ft.Colors.OUTLINE_VARIANT),
-            border_radius=14,
-        )
-
-    def _about_card(self) -> ft.Container:
-        controls: list[ft.Control] = [
-            ft.Row(
-                controls=[
-                    ft.Icon(
-                        ft.Icons.INFO_OUTLINE,
-                        color=ft.Colors.PRIMARY,
-                    ),
-                    ft.Text(
-                        "About",
-                        size=20,
-                        weight=ft.FontWeight.BOLD,
-                        color=ft.Colors.ON_SURFACE,
-                    ),
-                ],
-                spacing=10,
-            ),
-            ft.Text(
-                "Version 0.1.0",
-                size=12,
-                color=ft.Colors.ON_SURFACE_VARIANT,
             ),
         ]
         return ft.Container(
