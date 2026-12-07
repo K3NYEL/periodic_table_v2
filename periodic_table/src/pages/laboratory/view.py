@@ -572,6 +572,10 @@ class Laboratory(
     def _species_card(self, identity: str) -> ft.Container:
         species, amount_field = self._species_entries[identity]
         return ft.Container(
+            opacity=0,
+            scale=0.985,
+            animate_opacity=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
+            animate_scale=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
             content=ft.Row(
                 controls=[
                     ft.Text(
@@ -637,6 +641,11 @@ class Laboratory(
         self._species_result.content = ft.Container()
         self._species_result.visible = False
         self.update()
+        for card in self._species_row.controls:
+            if isinstance(card, ft.Container):
+                card.opacity = 1
+                card.scale = 1
+        self._species_row.update()
 
     def _run_species_simulation(self) -> None:
         try:
@@ -872,6 +881,10 @@ class Laboratory(
             ),
         )
         return ft.Container(
+            opacity=0,
+            scale=0.985,
+            animate_opacity=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
+            animate_scale=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
             content=ft.Row(
                 controls=[
                     self._track_phase_text(element.symbol, element.phase, size=26),
@@ -1095,6 +1108,11 @@ class Laboratory(
         self._element_lab_status.visible = True
         try:
             self.update()
+            for card in self._selected_elements_row.controls:
+                if isinstance(card, ft.Container):
+                    card.opacity = 1
+                    card.scale = 1
+            self._selected_elements_row.update()
         except RuntimeError:
             pass
 
