@@ -72,7 +72,14 @@ class Chart(ft.Container):
                 event.control.value or ""
             ),
         )
-        self._integrated_list = ft.ResponsiveRow(spacing=12, run_spacing=12)
+        self._integrated_list = ft.ResponsiveRow(
+            spacing=12,
+            run_spacing=12,
+            opacity=1,
+            scale=1,
+            animate_opacity=ft.Animation(140, ft.AnimationCurve.EASE_OUT),
+            animate_scale=ft.Animation(140, ft.AnimationCurve.EASE_OUT),
+        )
         self._refresh_catalog_list()
         self._refresh_integrated_catalog("")
         super().__init__(
@@ -341,6 +348,26 @@ class Chart(ft.Container):
     def _on_reaction_dialog_dismiss(self, _event: ft.ControlEvent) -> None:
         self._dialog_open = False
 
+    def _close_reaction_dialog(self) -> None:
+        if self._dialog_content is None or self._page is None:
+            if self._page is not None:
+                self._page.pop_dialog()
+            return
+        self._dialog_content.opacity = 0
+        self._dialog_content.scale = 0.985
+        try:
+            self._dialog_content.update()
+            self._page.run_task(self._pop_reaction_dialog_after_animation)
+        except RuntimeError:
+            self._page.pop_dialog()
+
+    async def _pop_reaction_dialog_after_animation(self) -> None:
+        import asyncio
+
+        await asyncio.sleep(0.15)
+        if self._page is not None and self._dialog_open:
+            self._page.pop_dialog()
+
     def _show_reaction_details(self, reaction) -> None:
         if self._page is None or self._dialog_open:
             return
@@ -425,7 +452,7 @@ class Chart(ft.Container):
             ft.TextButton(
                 content="Close",
                 height=40,
-                on_click=lambda _: self._page.pop_dialog(),
+                on_click=lambda _: self._close_reaction_dialog(),
             )
         ]
         if self._on_open_in_lab is not None:
@@ -439,14 +466,19 @@ class Chart(ft.Container):
                     ),
                 )
             )
+        self._dialog_content = ft.Container(
+            width=dialog_width,
+            content=details,
+            opacity=0,
+            scale=0.985,
+            animate_opacity=ft.Animation(160, ft.AnimationCurve.EASE_OUT),
+            animate_scale=ft.Animation(160, ft.AnimationCurve.EASE_OUT),
+        )
         self._page.show_dialog(
             ft.AlertDialog(
                 modal=True,
                 title=ft.Text(reaction.name),
-                content=ft.Container(
-                    width=dialog_width,
-                    content=details,
-                ),
+                content=self._dialog_content,
                 content_padding=20,
                 actions=actions,
                 actions_alignment=ft.MainAxisAlignment.END,
@@ -454,6 +486,9 @@ class Chart(ft.Container):
                 on_dismiss=self._on_reaction_dialog_dismiss,
             )
         )
+        self._dialog_content.opacity = 1
+        self._dialog_content.scale = 1
+        self._dialog_content.update()
 
     def _refresh_integrated_catalog(self, query: str) -> None:
         self._hovered_reaction_ids.clear()
@@ -466,9 +501,19 @@ class Chart(ft.Container):
             or needle in reaction.equation.casefold()
         ]
         self._reaction_cards = [self._reaction_card(reaction) for reaction in reactions]
+        self._integrated_list.opacity = 0
+        self._integrated_list.scale = 0.99
         self._integrated_list.controls = self._reaction_cards or [
             ft.Text("No integrated models match this search.")
         ]
+        try:
+            self._integrated_list.update()
+            self._integrated_list.opacity = 1
+            self._integrated_list.scale = 1
+            self._integrated_list.update()
+        except RuntimeError:
+            self._integrated_list.opacity = 1
+            self._integrated_list.scale = 1
 
     def _refresh_catalog_list(self) -> None:
         controls: list[ft.Control] = []
