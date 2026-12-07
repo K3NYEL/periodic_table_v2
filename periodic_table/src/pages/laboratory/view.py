@@ -84,6 +84,11 @@ class Laboratory(
             color=ft.Colors.ON_SURFACE_VARIANT,
             visible=False,
         )
+        if self._initial_reaction is not None:
+            self._element_lab_status.value = (
+                f"Loaded reactants from {self._initial_reaction.name}."
+            )
+            self._element_lab_status.visible = True
         self._reaction_result = ft.Container(
             content=ft.Container(),
             alignment=ft.Alignment.CENTER,
@@ -125,6 +130,10 @@ class Laboratory(
             )
             self._amount_fields.clear()
             self._element_cards.clear()
+            self._element_lab_status.value = (
+                f"Loaded reactants from {reaction.name}."
+            )
+            self._element_lab_status.visible = True
 
         if initial_element is not None:
             if initial_element not in ELEMENTS_BY_NUMBER:
