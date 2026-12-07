@@ -165,7 +165,7 @@ def test_integrated_reactions_render_in_responsive_row_and_search_by_name_or_equ
     assert isinstance(chart._integrated_list, ft.ResponsiveRow)
     assert len(chart._integrated_list.controls) == len(KNOWN_REACTIONS)
     first_column = chart._integrated_list.controls[0]
-    assert first_column.col == {"xs": 12, "sm": 6, "md": 4, "xl": 3}
+    assert first_column.col == {"xs": 12, "sm": 6, "md": 6, "lg": 4, "xl": 3}
     assert first_column.width is None
 
     first_card = first_column.content.content
@@ -175,10 +175,11 @@ def test_integrated_reactions_render_in_responsive_row_and_search_by_name_or_equ
     assert first_card.tooltip == (
         "Integrated · internally modeled · external verification not implied"
     )
-    chip = first_card.content.controls[2]
+    header = first_card.content.controls[0]
+    chip = header.controls[1]
     assert isinstance(chip, ft.Container)
-    assert chip.content.value == "Integrated"
-    assert chip.content.size == 11
+    assert chip.content.value == "INTEGRATED"
+    assert chip.content.size == 9
     assert not any(
         isinstance(control, ft.Text)
         and "external verification not implied" in (control.value or "")
@@ -215,12 +216,17 @@ def test_reaction_card_flips_to_compact_details_and_lab_action_resets_all_faces(
     assert state.card.tooltip is None
     back = state.card.content
     assert isinstance(back, ft.Column)
-    assert back.controls[1].value == "2H₂ + O₂ → 2H₂O"
+    product_section = back.controls[1]
+    assert product_section.controls[0].value == "Main product · Water"
+    assert product_section.controls[1].height == 104
+    assert product_section.controls[1].content.value == "Loading product photo..."
     reactants = back.controls[2].controls[1]
-    products = back.controls[3].controls[1]
     assert [chip.content.value for chip in reactants.controls] == ["H × 4", "O × 2"]
-    assert [chip.content.value for chip in products.controls] == ["2 × H₂O"]
-    assert back.controls[4].controls[1].value.startswith("Requires ignition")
+    assert back.controls[3].controls[1].value.startswith("Requires ignition")
+    assert not any(
+        isinstance(control, ft.Text) and "2H₂ + O₂" in (control.value or "")
+        for control in back.controls
+    )
     assert back.controls[-1].content == "Open in Laboratory"
 
     back.controls[-1].on_click(None)
