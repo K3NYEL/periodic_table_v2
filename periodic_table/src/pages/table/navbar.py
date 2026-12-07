@@ -24,7 +24,9 @@ class Navbar(ft.Container):
         )
         super().__init__(
             content=ft.Row(
-                controls=[self.search_field],
+                controls=[
+                    self.search_field,               
+                ],
                 alignment=ft.MainAxisAlignment.START,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 expand=True,

@@ -20,7 +20,9 @@ class SubNavbar(ft.Container):
         ("Actinides", "Actinoid"),
     )
 
-    def __init__(self, on_category_change: Callable[[str | None], None], is_dark: bool = True):
+    def __init__(
+        self,         
+        on_category_change: Callable[[str | None], None], is_dark: bool = True):
         self._is_dark = is_dark
         self._on_category_change = on_category_change
         self._category_markers: dict[str, ft.Container] = {}
@@ -35,6 +37,12 @@ class SubNavbar(ft.Container):
             scroll=ft.ScrollMode.AUTO,
         )
         super().__init__(
+             border = ft.Border.only(
+                bottom=ft.BorderSide(
+                    width=1,
+                    color=ft.Colors.OUTLINE_VARIANT
+                )
+            ),
             content=ft.Row(
                 controls=[self._row, self._phase_legend()],
                 spacing=12,
@@ -106,6 +114,8 @@ class SubNavbar(ft.Container):
         if category is not None:
             self._category_markers[category] = marker
         button = ft.OutlinedButton(
+            scale=1,
+            animate_scale=ft.Animation(120, ft.AnimationCurve.EASE_OUT),
             on_click=lambda _: self.set_category(category),
             style=self._button_style(False),
             content=ft.Row(
@@ -169,6 +179,7 @@ class SubNavbar(ft.Container):
         for button_category, button in self._buttons.items():
             is_active = button_category == category
             button.style = self._button_style(is_active)
+            button.scale = 1.025 if is_active else 1
             self._labels[button_category].color = (
                 ft.Colors.ON_PRIMARY_CONTAINER
                 if is_active

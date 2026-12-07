@@ -70,8 +70,10 @@ class Laboratory(
         self._pending_element_number: int | None = None
         self._amount_fields: dict[int, ft.TextField] = {}
         self._element_cards: dict[int, ft.Container] = {}
+        self._pending_element_removals: set[int] = set()
         self._species_entries: dict[str, tuple[object, ft.TextField]] = {}
         self._species_cards: dict[str, ft.Container] = {}
+        self._pending_species_removals: set[str] = {}
         self._element_search: ft.TextField
         self._element_suggestions: ft.Column
         self._add_element_button: ft.OutlinedButton
@@ -239,6 +241,8 @@ class Laboratory(
             controls=[],
             spacing=2,
             visible=False,
+            opacity=0,
+            animate_opacity=ft.Animation(130, ft.AnimationCurve.EASE_OUT),
             width=420,
         )
         self._selected_elements_row = ft.Row(
@@ -389,6 +393,10 @@ class Laboratory(
         self._species_result = ft.Container(
             content=ft.Container(),
             visible=False,
+            opacity=0,
+            scale=0.985,
+            animate_opacity=ft.Animation(180, ft.AnimationCurve.EASE_OUT),
+            animate_scale=ft.Animation(180, ft.AnimationCurve.EASE_OUT),
             padding=8,
         )
         self._add_species_button = ft.OutlinedButton(
@@ -560,12 +568,19 @@ class Laboratory(
 
     def _create_and_cache_species_card(self, identity: str) -> ft.Container:
         card = self._species_card(identity)
+        if self.page is not None:
+            card.opacity = 0
+            card.scale = 0.985
         self._species_cards[identity] = card
         return card
 
     def _species_card(self, identity: str) -> ft.Container:
         species, amount_field = self._species_entries[identity]
         return ft.Container(
+            opacity=1,
+            scale=1,
+            animate_opacity=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
+            animate_scale=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
             content=ft.Row(
                 controls=[
                     ft.Text(
@@ -596,11 +611,31 @@ class Laboratory(
         )
 
     def _remove_species(self, identity: str) -> None:
+        if identity not in self._species_entries or identity in self._pending_species_removals:
+            return
+        card = self._species_cards.get(identity)
+        if card is not None and self.page is not None:
+            self._pending_species_removals.add(identity)
+            card.opacity = 0
+            card.scale = 0.985
+            card.update()
+            self.page.run_task(self._finish_remove_species, identity)
+            return
+        self._species_entries.pop(identity, None)
+        self._species_cards.pop(identity, None)
+        self._refresh_species_lab()
+
+    async def _finish_remove_species(self, identity: str) -> None:
+        import asyncio
+
+        await asyncio.sleep(0.15)
+        self._pending_species_removals.discard(identity)
         self._species_entries.pop(identity, None)
         self._species_cards.pop(identity, None)
         self._refresh_species_lab()
 
     def _clear_species(self) -> None:
+        self._pending_species_removals.clear()
         self._species_entries.clear()
         self._species_cards.clear()
         self._species_status.value = "Enter chemical formulas to begin."
@@ -631,6 +666,11 @@ class Laboratory(
         self._species_result.content = ft.Container()
         self._species_result.visible = False
         self.update()
+        for card in self._species_row.controls:
+            if isinstance(card, ft.Container):
+                card.opacity = 1
+                card.scale = 1
+        self._species_row.update()
 
     def _run_species_simulation(self) -> None:
         try:
@@ -651,6 +691,8 @@ class Laboratory(
                 color=ft.Colors.ON_SURFACE_VARIANT,
             )
             self._species_result.visible = True
+            self._species_result.opacity = 0
+            self._species_result.scale = 0.985
             self._species_status.value = "No supported reaction model was found."
             self._species_status.color = ft.Colors.ON_SURFACE_VARIANT
             self._species_status.visible = True
@@ -660,6 +702,9 @@ class Laboratory(
             self._species_status.value = str(error)
             self._species_status.color = ft.Colors.ERROR
             self._species_status.visible = True
+            self.update()
+            self._species_result.opacity = 1
+            self._species_result.scale = 1
             self.update()
             return
 
@@ -775,8 +820,13 @@ class Laboratory(
         self._species_balance = balance_panel
         self._layout_species_result()
         self._species_result.visible = True
+        self._species_result.opacity = 0
+        self._species_result.scale = 0.985
         self._species_status.value = ""
         self._species_status.visible = False
+        self.update()
+        self._species_result.opacity = 1
+        self._species_result.scale = 1
         self.update()
 
     def _layout_species_result(self) -> None:
@@ -839,6 +889,8 @@ class Laboratory(
             pass
 
     def _create_and_cache_element_card(self, number: int) -> ft.Container:
+        # Route handoffs can create cards before this view is mounted.
+        # Keep them visible by default instead of querying self.page here.
         card = self._selected_element_card(number)
         self._element_cards[number] = card
         return card
@@ -856,6 +908,10 @@ class Laboratory(
             ),
         )
         return ft.Container(
+            opacity=1,
+            scale=1,
+            animate_opacity=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
+            animate_scale=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
             content=ft.Row(
                 controls=[
                     self._track_phase_text(element.symbol, element.phase, size=26),
@@ -989,6 +1045,7 @@ class Laboratory(
                 )
             ]
         self._element_suggestions.visible = bool(normalized)
+        self._element_suggestions.opacity = 1 if normalized else 0
         try:
             self._element_suggestions.update()
             self._add_element_button.update()
@@ -1029,6 +1086,33 @@ class Laboratory(
     def _remove_selected_element(self, number: int) -> None:
         if number not in self._selected_element_numbers:
             raise ValueError(f"Element {number} is not in the laboratory.")
+        if number in self._pending_element_removals:
+            return
+        card = self._element_cards.get(number)
+        if card is not None and self.page is not None:
+            self._pending_element_removals.add(number)
+            card.opacity = 0
+            card.scale = 0.985
+            card.update()
+            self.page.run_task(self._finish_remove_selected_element, number)
+            return
+        self._selected_element_numbers.remove(number)
+        self._amount_fields.pop(number, None)
+        self._element_cards.pop(number, None)
+        self._element_lab_status.value = (
+            "Add two or more elements. Amounts are measured in moles of atoms."
+        )
+        self._element_lab_status.color = ft.Colors.ON_SURFACE_VARIANT
+        self._element_lab_status.visible = True
+        self._refresh_element_lab()
+
+    async def _finish_remove_selected_element(self, number: int) -> None:
+        import asyncio
+
+        await asyncio.sleep(0.15)
+        self._pending_element_removals.discard(number)
+        if number not in self._selected_element_numbers:
+            return
         self._selected_element_numbers.remove(number)
         self._amount_fields.pop(number, None)
         self._element_cards.pop(number, None)
@@ -1040,6 +1124,7 @@ class Laboratory(
         self._refresh_element_lab()
 
     def _clear_selected_elements(self) -> None:
+        self._pending_element_removals.clear()
         self._selected_element_numbers.clear()
         self._pending_element_number = None
         self._amount_fields.clear()
@@ -1078,6 +1163,11 @@ class Laboratory(
         self._element_lab_status.visible = True
         try:
             self.update()
+            for card in self._selected_elements_row.controls:
+                if isinstance(card, ft.Container):
+                    card.opacity = 1
+                    card.scale = 1
+            self._selected_elements_row.update()
         except RuntimeError:
             pass
 

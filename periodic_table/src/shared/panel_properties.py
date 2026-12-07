@@ -21,6 +21,7 @@ class PropertiesPanel(ft.Container):
         self._on_open_in_lab = on_open_in_lab
         self._on_close = on_close
         self._warning_task_generation = 0
+        self._identity_animation_generation = 0
         content = self._properties_content(element)
         super().__init__(
             content=content,
@@ -37,6 +38,19 @@ class PropertiesPanel(ft.Container):
         self._update_properties_content(element)
         self._repeat_selection_warning.visible = False
         self._warning_task_generation += 1
+        self._identity_animation_generation += 1
+        generation = self._identity_animation_generation
+        self._property_identity_badge.scale = 0.96
+        if self.page is not None:
+            self.page.run_task(self._restore_identity_badge_scale, generation)
+        else:
+            self._property_identity_badge.scale = 1
+
+    async def _restore_identity_badge_scale(self, generation: int) -> None:
+        await asyncio.sleep(0.035)
+        if generation == self._identity_animation_generation:
+            self._property_identity_badge.scale = 1
+            self._property_identity_badge.update()
 
     def apply_theme(self, is_dark: bool) -> None:
         self._is_dark = is_dark
@@ -207,6 +221,11 @@ class PropertiesPanel(ft.Container):
             alignment=ft.Alignment.CENTER,
             bgcolor=category_color(element.category, self._is_dark),
             border_radius=10,
+            scale=1,
+            animate_scale=ft.Animation(
+                duration=150,
+                curve=ft.AnimationCurve.EASE_OUT,
+            ),
         )
         identity = ft.Row(
             controls=[

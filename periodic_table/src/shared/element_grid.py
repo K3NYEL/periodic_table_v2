@@ -81,6 +81,7 @@ class ElementGrid(ft.Container):
         self._table_rows: list[ft.Row] = []
         self._matching_numbers = set(self._elements)
         self._properties_expanded = properties_expanded
+        self._properties_visibility_generation = 0
         self._available_width = max(0, round(initial_width, 1))
         side_by_side = properties_expanded and self._available_width >= _SIDE_BY_SIDE_MIN_WIDTH
         self._layout_state = (side_by_side, properties_expanded)
@@ -137,6 +138,8 @@ class ElementGrid(ft.Container):
             content=self._create_table(),
             col=8 if side_by_side else 12,
             expand=True,
+            opacity=1,
+            animate_opacity=ft.Animation(100, ft.AnimationCurve.EASE_OUT),
         )
         self._properties_status = ft.Text(
             "No matching elements",
@@ -144,6 +147,10 @@ class ElementGrid(ft.Container):
             visible=False,
         )
         self._properties_column = ft.Container(
+            opacity=1,
+            scale=1,
+            animate_opacity=ft.Animation(160, ft.AnimationCurve.EASE_OUT),
+            animate_scale=ft.Animation(160, ft.AnimationCurve.EASE_OUT),
             content=ft.Column(
                 controls=[self._properties_panel, self._properties_status],
                 expand=True,
@@ -336,7 +343,13 @@ class ElementGrid(ft.Container):
 
     def _update_cell_border(self, number: int) -> None:
         is_active = number == self._selected_number or number == self._hovered_number
-        self._cells[number].border = ft.Border.all(
+        cell = self._cells[number]
+        if is_active and cell.animate is None:
+            cell.animate = ft.Animation(
+                duration=140,
+                curve=ft.AnimationCurve.EASE_OUT,
+            )
+        cell.border = ft.Border.all(
             2 if is_active else 1,
             ft.Colors.PRIMARY if is_active else ft.Colors.OUTLINE_VARIANT,
         )
@@ -389,6 +402,11 @@ class ElementGrid(ft.Container):
             if exact_symbols:
                 matching_numbers = exact_symbols
         self._matching_numbers = matching_numbers
+        self._table_column.opacity = 0.96
+        try:
+            self._table_column.update()
+        except RuntimeError:
+            pass
 
         if not matching_numbers:
             self._selected_number = None
@@ -426,6 +444,7 @@ class ElementGrid(ft.Container):
             self._cell_filter_state[number] = state
 
         self._last_search_duration_ms = (perf_counter() - started) * 1000
+        self._table_column.opacity = 1
         self.update()
 
     def _on_layout_size_change(
@@ -456,7 +475,6 @@ class ElementGrid(ft.Container):
 
         self._table_column.col = 8 if side_by_side else 12
         self._properties_column.col = 4 if side_by_side else 12
-        self._properties_column.visible = self._properties_expanded
         self._layout_state = layout_state
         return True
 
@@ -561,6 +579,15 @@ class ElementGrid(ft.Container):
         if not expanded:
             self._properties_panel.hide_repeat_selection_warning()
         self._properties_expanded = expanded
+        self._properties_visibility_generation += 1
+        generation = self._properties_visibility_generation
+        if expanded:
+            self._properties_column.visible = True
+            self._properties_column.opacity = 0
+            self._properties_column.scale = 0.985
+        else:
+            self._properties_column.opacity = 0
+            self._properties_column.scale = 0.985
         layout_changed = self._update_responsive_layout()
         self._resize_signature = None
         self._resize_table(force=layout_changed)
@@ -571,7 +598,46 @@ class ElementGrid(ft.Container):
             ft.ScrollMode.AUTO if self._available_width < _TABLE_MIN_WIDTH else None
         )
         self.update()
+        if self.page is not None:
+            if expanded:
+                self.page.run_task(
+                    self._show_properties_column_after_frame,
+                    generation,
+                )
+            else:
+                self.page.run_task(
+                    self._hide_properties_column_after_animation,
+                    generation,
+                )
+        elif expanded:
+            self._properties_column.opacity = 1
+            self._properties_column.scale = 1
+        else:
+            self._properties_column.visible = False
         return self._properties_expanded
+
+    async def _show_properties_column_after_frame(self, generation: int) -> None:
+        import asyncio
+
+        await asyncio.sleep(0.03)
+        if (
+            generation == self._properties_visibility_generation
+            and self._properties_expanded
+        ):
+            self._properties_column.opacity = 1
+            self._properties_column.scale = 1
+            self._properties_column.update()
+
+    async def _hide_properties_column_after_animation(self, generation: int) -> None:
+        import asyncio
+
+        await asyncio.sleep(0.18)
+        if (
+            generation == self._properties_visibility_generation
+            and not self._properties_expanded
+        ):
+            self._properties_column.visible = False
+            self._properties_column.update()
 
     def toggle_properties(self) -> bool:
         return self.set_properties_expanded(not self._properties_expanded)
@@ -604,6 +670,11 @@ class ElementGrid(ft.Container):
             self.set_properties_expanded(True)
         for cell_number in {previous_number, number} - {None}:
             cell = self._cells[cell_number]
+            if cell.animate is None:
+                cell.animate = ft.Animation(
+                    duration=140,
+                    curve=ft.AnimationCurve.EASE_OUT,
+                )
             is_selected = cell_number == number
             cell.border = ft.Border.all(
                 2 if is_selected else 1,

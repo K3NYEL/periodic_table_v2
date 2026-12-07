@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import flet as ft
 
 from shell.sidebar import Sidebar
+from shell import sidebar_buttons as navigation_buttons_module
 from shell.sidebar_buttons import SidebarButtons
 from pages.catalog.view import Chart
 from pages.home.view import Home
@@ -10,6 +11,30 @@ from pages.settings.view import Settings
 from pages.table.view import Table
 from pages.laboratory.view import Laboratory
 from periodic_app import _app
+
+
+def _assert_active_route(navigation_buttons, active_route):
+    assert navigation_buttons._active_route == active_route
+    for route, button in navigation_buttons._buttons.items():
+        icon, label = navigation_buttons._button_content[route]
+        is_active = route == active_route
+        expected_icon_color = (
+            ft.Colors.PRIMARY if is_active else ft.Colors.ON_SURFACE_VARIANT
+        )
+        expected_label_color = (
+            ft.Colors.ON_SURFACE
+            if is_active
+            else ft.Colors.ON_SURFACE_VARIANT
+        )
+        expected_background = (
+            ft.Colors.with_opacity(0.14, ft.Colors.PRIMARY)
+            if is_active
+            else ft.Colors.TRANSPARENT
+        )
+        assert icon.color == expected_icon_color
+        assert label.color == expected_label_color
+        assert button.style.bgcolor[ft.ControlState.DEFAULT] == expected_background
+
 
 
 def test_sidebar_buttons_navigate_to_their_routes():
@@ -37,42 +62,49 @@ def test_sidebar_buttons_navigate_to_their_routes():
 
 def test_navigation_buttons_mark_only_the_active_route():
     sidebar_buttons = SidebarButtons(lambda _: None)
-    indicators = sidebar_buttons._indicators
 
-    assert indicators["/"].bgcolor == ft.Colors.PRIMARY
-    assert indicators["/table"].bgcolor == ft.Colors.TRANSPARENT
-
+    _assert_active_route(sidebar_buttons, "/")
     sidebar_buttons.set_active_route("/table")
-    assert indicators["/"].bgcolor == ft.Colors.TRANSPARENT
-    assert indicators["/table"].bgcolor == ft.Colors.PRIMARY
+    _assert_active_route(sidebar_buttons, "/table")
 
 
-def test_sidebar_collapses_and_expands_without_animations():
+def test_sidebar_collapses_and_expands_with_animated_labels():
     sidebar = Sidebar(lambda _: None)
     sidebar.update = lambda: None
-
-    assert sidebar.animate_size is None
-    assert sidebar.on_animation_end is None
-    assert all(
-        indicator.animate is None
-        for indicator in sidebar._navigation_buttons._indicators.values()
-    )
+    navigation_buttons = sidebar._navigation_buttons
 
     sidebar.toggle_sidebar()
     assert sidebar.width == 72
-    assert isinstance(sidebar._menu_button, ft.IconButton)
     assert sidebar._menu_button.icon == ft.Icons.MENU
-    assert sidebar._menu_button.tooltip == "Expand menu"
-    assert sidebar._sidebar_buttons.visible
-    assert not sidebar._navigation_buttons._button_content["/"][1].visible
-    assert sidebar._navigation_buttons._buttons["/"].tooltip == "Home"
+    assert navigation_buttons._rows["/"].controls[1].width == 0
+    assert navigation_buttons._rows["/"].controls[1].opacity == 0
+    assert navigation_buttons._buttons["/"].tooltip == "Home"
 
     sidebar.toggle_sidebar()
     assert sidebar.width == 250
     assert sidebar._menu_button.icon == ft.Icons.MENU_OPEN
-    assert sidebar._menu_button.tooltip == "Collapse menu"
-    assert sidebar._navigation_buttons._button_content["/"][1].visible
-    assert sidebar._navigation_buttons._buttons["/"].tooltip is None
+    assert navigation_buttons._rows["/"].controls[1].width == 150
+    assert navigation_buttons._rows["/"].controls[1].opacity == 1
+    assert navigation_buttons._buttons["/"].tooltip is None
+
+
+def test_sidebar_icon_slots_and_rows_keep_fixed_alignment():
+    sidebar = Sidebar(lambda _: None)
+    sidebar.update = lambda: None
+    navigation_buttons = sidebar._navigation_buttons
+
+    expanded_padding = navigation_buttons._buttons["/"].style.padding
+    for collapsed in (True, False):
+        navigation_buttons.set_collapsed(collapsed)
+        row = navigation_buttons._rows["/"]
+        icon_container, label_container = row.controls
+
+        assert row.alignment == ft.MainAxisAlignment.START
+        assert row.spacing == 0
+        assert icon_container.width == navigation_buttons_module._ICON_SLOT_WIDTH
+        assert label_container.animate_opacity is not None
+        assert navigation_buttons._buttons["/"].style.padding == expanded_padding
+
 
 
 def test_home_and_table_routes_show_separate_content_without_replacing_view():
@@ -103,7 +135,7 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
 
     assert isinstance(main_content.content, Home)
     cached_home = main_content.content
-    assert navigation_buttons._indicators["/"].bgcolor == ft.Colors.PRIMARY
+    _assert_active_route(navigation_buttons, "/")
 
     table_button = sidebar._sidebar_buttons.content.controls[1]
     table_button.on_click(None)
@@ -112,8 +144,8 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     assert page.views[0].route == "/table"
     assert isinstance(main_content.content, Table)
     cached_table = main_content.content
-    assert navigation_buttons._indicators["/table"].bgcolor == ft.Colors.PRIMARY
-    assert navigation_buttons._indicators["/"].bgcolor == ft.Colors.TRANSPARENT
+    _assert_active_route(navigation_buttons, "/table")
+    _assert_active_route(navigation_buttons, "/table")
     page.navigate("/")
     assert main_content.content is cached_home
     page.navigate("/table")
@@ -194,7 +226,7 @@ def test_opening_selected_element_in_laboratory_is_a_one_time_handoff():
     assert isinstance(laboratory, Laboratory)
     assert laboratory._selected_element_numbers == [8]
     assert page.route == "/laboratory"
-    assert sidebar._navigation_buttons._indicators["/laboratory"].bgcolor == ft.Colors.PRIMARY
+    _assert_active_route(sidebar._navigation_buttons, "/laboratory")
 
     page.navigate("/table")
     page.navigate("/laboratory")
@@ -204,7 +236,7 @@ def test_opening_selected_element_in_laboratory_is_a_one_time_handoff():
 
 
 
-def test_integrated_reaction_dialog_loads_reactants_into_laboratory_once():
+def test_integrated_reaction_card_flips_and_loads_reactants_into_laboratory_once():
     class FakePage:
         def __init__(self):
             self.route = "/chart"
@@ -213,17 +245,10 @@ def test_integrated_reaction_dialog_loads_reactants_into_laboratory_once():
             self.padding = 0
             self.on_route_change = None
             self.services = []
-            self.dialog = None
 
         def navigate(self, route):
             self.route = route
             self.on_route_change(SimpleNamespace(route=route))
-
-        def show_dialog(self, dialog):
-            self.dialog = dialog
-
-        def pop_dialog(self):
-            self.dialog = None
 
         def update(self):
             pass
@@ -237,15 +262,15 @@ def test_integrated_reaction_dialog_loads_reactants_into_laboratory_once():
     reaction_card = next(
         card.content
         for card in chart._integrated_list.controls
-        if card.content.content.data == "water-synthesis"
+        if card.data == "water-synthesis"
     )
     reaction_card.on_tap(None)
-    assert page.dialog is not None
-    page.dialog.actions[1].on_click(None)
+    open_button = reaction_card.content.content.controls[-1]
+    assert isinstance(open_button, ft.OutlinedButton)
+    open_button.on_click(None)
 
     laboratory = main_content.content
     assert isinstance(laboratory, Laboratory)
-    assert page.dialog is None
     assert page.route == "/laboratory"
     assert laboratory._selected_element_numbers == [1, 8]
     assert laboratory._amount_fields[1].value == "4"
@@ -254,12 +279,14 @@ def test_integrated_reaction_dialog_loads_reactants_into_laboratory_once():
 
     page.navigate("/chart")
     assert main_content.content is chart
+    assert chart._reaction_states["water-synthesis"].flipped is False
     page.navigate("/laboratory")
     reopened_laboratory = main_content.content
     assert reopened_laboratory is laboratory
     assert reopened_laboratory._selected_element_numbers == [1, 8]
     assert reopened_laboratory._amount_fields[1].value == "4"
     assert reopened_laboratory._amount_fields[8].value == "2"
+
 
 
 def test_route_change_callback_accepts_flet_route_event():

@@ -12,6 +12,10 @@ class Sidebar(ft.Container):
         self._is_expanded = True
 
         self.width = 250
+        self.animate = ft.Animation(
+            duration=220,
+            curve=ft.AnimationCurve.EASE_IN_OUT,
+        )
         self._border_right = ft.Border.only(
             right=ft.BorderSide(
                 width=1,
@@ -42,21 +46,18 @@ class Sidebar(ft.Container):
             expand=True,
             alignment=ft.Alignment.CENTER,
         )
-        self._header_row = ft.Row(
-            controls=[self._menu_button],
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            alignment=ft.MainAxisAlignment.START,
+        self._header_container = ft.Container(
+            content=self._menu_button,
+            width=52,
+            height=55,
+            alignment=ft.Alignment.CENTER,
         )
 
         self.content = ft.Column(
             margin=0,
             spacing=10,
             controls=[
-                ft.Container(
-                    content=self._header_row,
-                    height=55,      
-                    margin=0,
-                ),
+                self._header_container,
 
                 self._divider,
 
@@ -81,14 +82,7 @@ class Sidebar(ft.Container):
         self.update()
 
     def _apply_layout(self) -> None:
-        expanded = self._is_expanded
-        self._header_row.alignment = (
-            ft.MainAxisAlignment.START
-            if expanded
-            else ft.MainAxisAlignment.CENTER
-        )
-
-        self._navigation_buttons.set_collapsed(not expanded)
+        self._navigation_buttons.set_collapsed(not self._is_expanded)
 
     def set_active_route(self, route: str) -> None:
         self._navigation_buttons.set_active_route(route)

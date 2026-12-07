@@ -4,6 +4,18 @@ import flet as ft
 
 ACCENT = ft.Colors.PRIMARY
 _BUTTON_HEIGHT = 48
+_COLLAPSED_WIDTH = 72
+_SIDEBAR_PADDING = 10
+_ICON_SLOT_WIDTH = _COLLAPSED_WIDTH - 2 * _SIDEBAR_PADDING
+_LABEL_WIDTH = 150
+_ANIM = ft.Animation(
+    duration=220,
+    curve=ft.AnimationCurve.EASE_IN_OUT,
+)
+_LABEL_OPACITY_ANIM = ft.Animation(
+    duration=150,
+    curve=ft.AnimationCurve.EASE_OUT,
+)
 
 class SidebarButtons(ft.Column):
     def __init__(self, on_navigate: Callable[[str], None]):
@@ -18,7 +30,6 @@ class SidebarButtons(ft.Column):
         self._buttons: dict[str, ft.OutlinedButton] = {}
         self._rows: dict[str, ft.Row] = {}
         self._labels: dict[str, str] = {}
-        self._indicators: dict[str, ft.Container] = {}
         self._button_content: dict[str, tuple[ft.Icon, ft.Text]] = {}
         self.controls = [
             self._create_button("Home", ft.Icons.HOME_ROUNDED, "/", on_navigate),
@@ -59,29 +70,30 @@ class SidebarButtons(ft.Column):
             color=ft.Colors.ON_SURFACE_VARIANT,
             max_lines=1,
             no_wrap=True,
-            overflow=ft.TextOverflow.ELLIPSIS,
+            overflow=ft.TextOverflow.CLIP,
         )
-        # Barrita lateral que marca la ruta activa
-        indicator = ft.Container(
-            width=4,
-            height=22,
-            border_radius=2,
-            bgcolor=ft.Colors.TRANSPARENT,
+        icon_container = ft.Container(
+            content=icon_control,
+            width=_ICON_SLOT_WIDTH,
+            height=_BUTTON_HEIGHT,
+            alignment=ft.Alignment.CENTER,
+        )
+        label_container = ft.Container(
+            content=label,
+            width=_LABEL_WIDTH,
+            opacity=1,
+            clip_behavior=ft.ClipBehavior.HARD_EDGE,
+            animate=_ANIM,
+            animate_opacity=_LABEL_OPACITY_ANIM,
         )
         row = ft.Row(
             controls=[
-                indicator,
-                ft.Container(
-                    content=icon_control,
-                    width=32,
-                    height=44,
-                    alignment=ft.Alignment.CENTER,
-                ),
-                ft.Container(label, expand=True),
+                icon_container,
+                label_container,
             ],
             alignment=ft.MainAxisAlignment.START,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=8,
+            spacing=0,
         )
         button = ft.OutlinedButton(
             on_click=lambda _: on_navigate(route),
@@ -92,27 +104,18 @@ class SidebarButtons(ft.Column):
         self._rows[route] = row
         self._labels[route] = text
         self._buttons[route] = button
-        self._indicators[route] = indicator
         self._button_content[route] = (icon_control, label)
         return button
 
     def set_collapsed(self, collapsed: bool) -> None:
-        """Modo compacto: solo iconos (con tooltip) en vez de icono + texto."""
         self._collapsed = collapsed
         for route, row in self._rows.items():
-            _, label = self._button_content[route]
-            label.visible = not collapsed
-            self._indicators[route].visible = not collapsed
-            row.alignment = (
-                ft.MainAxisAlignment.CENTER
-                if collapsed
-                else ft.MainAxisAlignment.START
+            _, label_container = row.controls
+            label_container.width = 0 if collapsed else _LABEL_WIDTH
+            label_container.opacity = 0 if collapsed else 1
+            self._buttons[route].tooltip = (
+                self._labels[route] if collapsed else None
             )
-            # el contenedor del label usa expand; se oculta con el texto
-            label_container = row.controls[2]
-            label_container.visible = not collapsed
-            self._buttons[route].tooltip = self._labels[route] if collapsed else None
-        self.set_active_route(self._active_route)
 
     def set_active_route(self, route: str) -> None:
         self._active_route = route
@@ -124,9 +127,6 @@ class SidebarButtons(ft.Column):
             icon.color = color
             label.color = ft.Colors.ON_SURFACE if is_active else color
             label.weight = ft.FontWeight.W_600 if is_active else ft.FontWeight.W_500
-            self._indicators[button_route].bgcolor = (
-                ACCENT if is_active else ft.Colors.TRANSPARENT
-            )
 
     def _button_style(self, is_active: bool) -> ft.ButtonStyle:
         tint = ft.Colors.with_opacity
@@ -147,8 +147,5 @@ class SidebarButtons(ft.Column):
             overlay_color=ft.Colors.TRANSPARENT,
             side=ft.BorderSide(width=0, color=ft.Colors.TRANSPARENT),
             shape=ft.RoundedRectangleBorder(radius=12),
-            padding=ft.Padding.symmetric(
-                horizontal=0 if self._collapsed else 8,
-                vertical=0,
-            ),
+            padding=ft.Padding.all(0),
         )
