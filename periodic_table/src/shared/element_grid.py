@@ -138,6 +138,8 @@ class ElementGrid(ft.Container):
             content=self._create_table(),
             col=8 if side_by_side else 12,
             expand=True,
+            opacity=1,
+            animate_opacity=ft.Animation(100, ft.AnimationCurve.EASE_OUT),
         )
         self._properties_status = ft.Text(
             "No matching elements",
@@ -400,6 +402,7 @@ class ElementGrid(ft.Container):
             if exact_symbols:
                 matching_numbers = exact_symbols
         self._matching_numbers = matching_numbers
+        self._table_column.opacity = 0.96
 
         if not matching_numbers:
             self._selected_number = None
@@ -437,6 +440,7 @@ class ElementGrid(ft.Container):
             self._cell_filter_state[number] = state
 
         self._last_search_duration_ms = (perf_counter() - started) * 1000
+        self._table_column.opacity = 1
         self.update()
 
     def _on_layout_size_change(
