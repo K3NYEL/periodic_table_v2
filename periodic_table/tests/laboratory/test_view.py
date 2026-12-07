@@ -13,12 +13,8 @@ def _add_element(laboratory: Laboratory, number: int) -> None:
 
 def test_laboratory_uses_full_space_for_the_element_lab():
     laboratory = Laboratory()
-    title, lab_card = laboratory.content.controls
-    assert title.value == "Laboratory"
-    assert (
-        lab_card.bgcolor
-        == ft.Colors.SURFACE
-    )
+    lab_card, = laboratory.content.controls
+    assert lab_card.bgcolor == ft.Colors.SURFACE
     assert lab_card.expand is True
     assert lab_card.content.expand is True
     assert lab_card.content.horizontal_alignment == ft.CrossAxisAlignment.STRETCH
