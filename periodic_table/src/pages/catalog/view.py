@@ -290,6 +290,8 @@ class Chart(ft.Container):
             ),
             height=88,
             width=float("inf"),
+            scale=1,
+            animate_scale=ft.Animation(130, ft.AnimationCurve.EASE_OUT),
             padding=11,
             bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
             border=ft.Border.all(1, _CARD_BORDER),
@@ -324,6 +326,7 @@ class Chart(ft.Container):
         else:
             self._hovered_reaction_ids.discard(reaction_id)
 
+        card.scale = 1.015 if hovered else 1
         card.bgcolor = (
             ft.Colors.SURFACE_CONTAINER_HIGHEST
             if hovered
