@@ -889,10 +889,9 @@ class Laboratory(
             pass
 
     def _create_and_cache_element_card(self, number: int) -> ft.Container:
+        # Route handoffs can create cards before this view is mounted.
+        # Keep them visible by default instead of querying self.page here.
         card = self._selected_element_card(number)
-        if self.page is not None:
-            card.opacity = 0
-            card.scale = 0.985
         self._element_cards[number] = card
         return card
 
