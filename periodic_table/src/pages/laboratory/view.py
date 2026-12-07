@@ -70,8 +70,10 @@ class Laboratory(
         self._pending_element_number: int | None = None
         self._amount_fields: dict[int, ft.TextField] = {}
         self._element_cards: dict[int, ft.Container] = {}
+        self._pending_element_removals: set[int] = set()
         self._species_entries: dict[str, tuple[object, ft.TextField]] = {}
         self._species_cards: dict[str, ft.Container] = {}
+        self._pending_species_removals: set[str] = {}
         self._element_search: ft.TextField
         self._element_suggestions: ft.Column
         self._add_element_button: ft.OutlinedButton
@@ -609,11 +611,31 @@ class Laboratory(
         )
 
     def _remove_species(self, identity: str) -> None:
+        if identity not in self._species_entries or identity in self._pending_species_removals:
+            return
+        card = self._species_cards.get(identity)
+        if card is not None and self.page is not None:
+            self._pending_species_removals.add(identity)
+            card.opacity = 0
+            card.scale = 0.985
+            card.update()
+            self.page.run_task(self._finish_remove_species, identity)
+            return
+        self._species_entries.pop(identity, None)
+        self._species_cards.pop(identity, None)
+        self._refresh_species_lab()
+
+    async def _finish_remove_species(self, identity: str) -> None:
+        import asyncio
+
+        await asyncio.sleep(0.15)
+        self._pending_species_removals.discard(identity)
         self._species_entries.pop(identity, None)
         self._species_cards.pop(identity, None)
         self._refresh_species_lab()
 
     def _clear_species(self) -> None:
+        self._pending_species_removals.clear()
         self._species_entries.clear()
         self._species_cards.clear()
         self._species_status.value = "Enter chemical formulas to begin."
@@ -1065,6 +1087,33 @@ class Laboratory(
     def _remove_selected_element(self, number: int) -> None:
         if number not in self._selected_element_numbers:
             raise ValueError(f"Element {number} is not in the laboratory.")
+        if number in self._pending_element_removals:
+            return
+        card = self._element_cards.get(number)
+        if card is not None and self.page is not None:
+            self._pending_element_removals.add(number)
+            card.opacity = 0
+            card.scale = 0.985
+            card.update()
+            self.page.run_task(self._finish_remove_selected_element, number)
+            return
+        self._selected_element_numbers.remove(number)
+        self._amount_fields.pop(number, None)
+        self._element_cards.pop(number, None)
+        self._element_lab_status.value = (
+            "Add two or more elements. Amounts are measured in moles of atoms."
+        )
+        self._element_lab_status.color = ft.Colors.ON_SURFACE_VARIANT
+        self._element_lab_status.visible = True
+        self._refresh_element_lab()
+
+    async def _finish_remove_selected_element(self, number: int) -> None:
+        import asyncio
+
+        await asyncio.sleep(0.15)
+        self._pending_element_removals.discard(number)
+        if number not in self._selected_element_numbers:
+            return
         self._selected_element_numbers.remove(number)
         self._amount_fields.pop(number, None)
         self._element_cards.pop(number, None)
@@ -1076,6 +1125,7 @@ class Laboratory(
         self._refresh_element_lab()
 
     def _clear_selected_elements(self) -> None:
+        self._pending_element_removals.clear()
         self._selected_element_numbers.clear()
         self._pending_element_number = None
         self._amount_fields.clear()
