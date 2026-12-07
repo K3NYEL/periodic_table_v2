@@ -14,7 +14,7 @@ The periodic table's element records and the engine's chemical species are separ
 - `H₂` represents a diatomic hydrogen species.
 - `H₂O` represents a water species.
 
-They are not interchangeable. Species identity is based on atomic composition, electrical charge, and optional phase by default. Callers can provide an explicit identity for species that share a composition but have distinct chemical structures.
+They are not interchangeable. Species identity is based on atomic composition, electrical charge, and optional phase by default. Callers can provide an explicit identity for species that share a composition but have distinct chemical structures. This identity key does not identify or distinguish isomers automatically: structural isomers with the same composition, charge, and phase are treated as the same species unless the caller supplies distinct explicit identities. The engine does not parse molecular structure or validate isomerism.
 
 The formula parser supports element symbols, numeric and Unicode subscripts, nested parentheses and square brackets, and common ionic charge suffixes (for example, `SO₄^2-`, `H⁺`, and `OH⁻`). It validates symbols against the element map supplied by the existing periodic table. It does not infer bonding, stability, or reactivity.
 
