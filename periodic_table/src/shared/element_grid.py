@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Callable
 
 import flet as ft
@@ -80,6 +81,7 @@ class ElementGrid(ft.Container):
         self._table_rows: list[ft.Row] = []
         self._matching_numbers = set(self._elements)
         self._properties_expanded = properties_expanded
+        self._warning_task_generation = 0
         self._available_width = max(0, round(initial_width, 1))
         side_by_side = properties_expanded and self._available_width >= _SIDE_BY_SIDE_MIN_WIDTH
         self._layout_state = (side_by_side, properties_expanded)
@@ -828,9 +830,21 @@ class ElementGrid(ft.Container):
             self._table_content.spacing = spacing
         return True
 
+    async def _hide_repeat_selection_warning(self, generation: int) -> None:
+        await asyncio.sleep(10)
+        if (
+            generation == self._warning_task_generation
+            and self._repeat_selection_warning.visible
+        ):
+            self._repeat_selection_warning.visible = False
+            self.update()
+
     def set_properties_expanded(self, expanded: bool) -> bool:
         if self._properties_expanded == expanded:
             return self._properties_expanded
+        if not expanded:
+            self._warning_task_generation += 1
+            self._repeat_selection_warning.visible = False
         self._properties_expanded = expanded
         layout_changed = self._update_responsive_layout()
         self._resize_signature = None
@@ -864,7 +878,13 @@ class ElementGrid(ft.Container):
         if number not in self._matching_numbers:
             raise ValueError(f"Element {number} is not available in the current view")
         previous_number = self._selected_number
+        self._warning_task_generation += 1
         self._repeat_selection_warning.visible = number == previous_number
+        if self._repeat_selection_warning.visible and self.page is not None:
+            self.page.run_task(
+                self._hide_repeat_selection_warning,
+                self._warning_task_generation,
+            )
         self._selected_number = number
         self._properties_panel.visible = True
         self._properties_status.visible = False
