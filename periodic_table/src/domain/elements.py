@@ -1,8 +1,11 @@
-from dataclasses import dataclass
+"""Canonical periodic-table records and validated supplemental properties."""
+
 from collections.abc import Mapping
-from types import MappingProxyType
+from dataclasses import dataclass
 import json
 from pathlib import Path
+import re
+from types import MappingProxyType
 
 _ELEMENTS = (
     ("H", "Hydrogen", "1.008"),
@@ -188,25 +191,105 @@ class ElementInfo:
 
 
 def _load_element_properties() -> dict[int, dict[str, object]]:
+    """Load optional enrichment data; malformed or unreadable files are errors."""
     path = Path(__file__).with_name("element_properties.json")
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError):
-        return {}
-    return {
-        int(element["number"]): element
-        for element in payload.get("elements", [])
-        if isinstance(element, dict) and element.get("number") is not None
-    }
+        raw_payload = path.read_text(encoding="utf-8")
+        payload = json.loads(raw_payload)
+    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        raise RuntimeError(
+            f"Unable to load element properties from {path}: {error}"
+        ) from error
 
-def _validate_elements(elements: dict[int, ElementInfo]) -> None:
-    if len(elements) != 118:
+    if not isinstance(payload, dict) or not isinstance(payload.get("elements"), list):
         raise ValueError(
-            f"Expected 118 elements, got {len(elements)}"
+            f"Element properties file {path} must contain an 'elements' list."
         )
 
+    properties: dict[int, dict[str, object]] = {}
+    for index, element in enumerate(payload["elements"]):
+        if not isinstance(element, dict):
+            raise ValueError(
+                f"Element properties entry {index} in {path} must be an object."
+            )
+        number = element.get("number")
+        if type(number) is not int or not 1 <= number <= 118:
+            raise ValueError(
+                f"Element properties entry {index} has an invalid atomic number."
+            )
+        if number in properties:
+            raise ValueError(
+                f"Duplicate properties entry for atomic number {number} in {path}."
+            )
+        properties[number] = element
+    return properties
+
+
+def _freeze_property(value: object) -> object:
+    """Recursively make JSON-derived property values immutable."""
+    if isinstance(value, dict):
+        return MappingProxyType(
+            {key: _freeze_property(item) for key, item in value.items()}
+        )
+    if isinstance(value, list):
+        return tuple(_freeze_property(item) for item in value)
+    return value
+
+
+def _validate_elements(elements: dict[int, ElementInfo]) -> None:
+    if len(_ELEMENTS) != 118 or len(elements) != 118:
+        raise ValueError(
+            f"Expected 118 element definitions, got {len(_ELEMENTS)} source "
+            f"records and {len(elements)} built records."
+        )
     if set(elements) != set(range(1, 119)):
-        raise ValueError("Invalid atomic numbers")
+        raise ValueError("Element atomic numbers must be exactly 1 through 118.")
+
+    symbols: set[str] = set()
+    names: set[str] = set()
+    symbol_pattern = re.compile(r"^[A-Z][a-z]?$")
+    weight_pattern = re.compile(r"^(?:\\d+(?:\\.\\d+)?|\\(\\d+\\))$")
+
+    for number, element in elements.items():
+        if element.number != number:
+            raise ValueError(
+                f"Element dictionary key {number} does not match its record."
+            )
+        if not symbol_pattern.fullmatch(element.symbol):
+            raise ValueError(f"Element {number} has invalid symbol {element.symbol!r}.")
+        if element.symbol in symbols:
+            raise ValueError(f"Duplicate element symbol: {element.symbol}.")
+        symbols.add(element.symbol)
+
+        normalized_name = element.name.casefold()
+        if not normalized_name or normalized_name in names:
+            raise ValueError(f"Element {number} has a duplicate or empty name.")
+        names.add(normalized_name)
+
+        if not weight_pattern.fullmatch(element.weight):
+            raise ValueError(f"Element {number} has invalid atomic weight data.")
+        if type(element.period) is not int or not 1 <= element.period <= 7:
+            raise ValueError(f"Element {number} has an invalid period.")
+        if element.group is not None and (
+            type(element.group) is not int or not 1 <= element.group <= 18
+        ):
+            raise ValueError(f"Element {number} has an invalid group.")
+        if element.block not in {"s", "p", "d", "f"}:
+            raise ValueError(f"Element {number} has an invalid block.")
+        if not isinstance(element.category, str) or not element.category.strip():
+            raise ValueError(f"Element {number} has an invalid category.")
+        if element.phase not in {"Solid", "Liquid", "Gas", "Unknown"}:
+            raise ValueError(f"Element {number} has an invalid phase.")
+        if not isinstance(element.properties, Mapping):
+            raise ValueError(f"Element {number} properties must be a mapping.")
+
+        source_symbol, source_name, source_weight = _ELEMENTS[number - 1]
+        if (element.symbol, element.name, element.weight) != (
+            source_symbol, source_name, source_weight
+        ):
+            raise ValueError(
+                f"Element {number} does not match its canonical source record."
+            )
 
 _ELEMENT_PROPERTIES = _load_element_properties()
 
@@ -279,7 +362,7 @@ def _build_element_info() -> dict[int, ElementInfo]:
                 block=_block_for(number, group),
                 category=_category_for(number, group),
                 phase=_phase_for(number),
-                properties=_ELEMENT_PROPERTIES.get(number, {}),
+                properties=_freeze_property(_ELEMENT_PROPERTIES.get(number, {})),
             )
 
     return elements
@@ -288,3 +371,6 @@ def _build_element_info() -> dict[int, ElementInfo]:
 ELEMENTS_BY_NUMBER = _build_element_info()
 
 _validate_elements(ELEMENTS_BY_NUMBER)
+
+if not set(_ELEMENT_PROPERTIES) <= set(ELEMENTS_BY_NUMBER):
+    raise ValueError("Element properties contain unknown atomic numbers.")
