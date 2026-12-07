@@ -114,6 +114,8 @@ class SubNavbar(ft.Container):
         if category is not None:
             self._category_markers[category] = marker
         button = ft.OutlinedButton(
+            scale=1,
+            animate_scale=ft.Animation(120, ft.AnimationCurve.EASE_OUT),
             on_click=lambda _: self.set_category(category),
             style=self._button_style(False),
             content=ft.Row(
@@ -177,6 +179,7 @@ class SubNavbar(ft.Container):
         for button_category, button in self._buttons.items():
             is_active = button_category == category
             button.style = self._button_style(is_active)
+            button.scale = 1.025 if is_active else 1
             self._labels[button_category].color = (
                 ft.Colors.ON_PRIMARY_CONTAINER
                 if is_active
