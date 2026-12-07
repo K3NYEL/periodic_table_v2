@@ -566,14 +566,17 @@ class Laboratory(
 
     def _create_and_cache_species_card(self, identity: str) -> ft.Container:
         card = self._species_card(identity)
+        if self.page is not None:
+            card.opacity = 0
+            card.scale = 0.985
         self._species_cards[identity] = card
         return card
 
     def _species_card(self, identity: str) -> ft.Container:
         species, amount_field = self._species_entries[identity]
         return ft.Container(
-            opacity=0,
-            scale=0.985,
+            opacity=1,
+            scale=1,
             animate_opacity=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
             animate_scale=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
             content=ft.Row(
@@ -865,6 +868,9 @@ class Laboratory(
 
     def _create_and_cache_element_card(self, number: int) -> ft.Container:
         card = self._selected_element_card(number)
+        if self.page is not None:
+            card.opacity = 0
+            card.scale = 0.985
         self._element_cards[number] = card
         return card
 
@@ -881,8 +887,8 @@ class Laboratory(
             ),
         )
         return ft.Container(
-            opacity=0,
-            scale=0.985,
+            opacity=1,
+            scale=1,
             animate_opacity=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
             animate_scale=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
             content=ft.Row(
