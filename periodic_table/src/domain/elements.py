@@ -1,4 +1,6 @@
 from dataclasses import dataclass
+from collections.abc import Mapping
+from types import MappingProxyType
 import json
 from pathlib import Path
 
@@ -182,7 +184,7 @@ class ElementInfo:
     block: str
     category: str
     phase: str
-    properties: dict[str, object]
+    properties: Mapping[str, object]
 
 
 def _load_element_properties() -> dict[int, dict[str, object]]:
@@ -258,7 +260,7 @@ def _build_element_info() -> dict[int, ElementInfo]:
     elements: dict[int, ElementInfo] = {}
 
     for row_index, positions in enumerate(_PERIOD_LAYOUT, start=1):
-        period = 6 if row_index == 8 else 7 if row_index == 9 else row_index
+        period = _PERIOD_BY_ROW[row_index]
 
         for group, number in positions.items():
             if number is None or number < 1:
