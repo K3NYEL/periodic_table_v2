@@ -191,7 +191,7 @@ class ElementInfo:
 
 
 def _load_element_properties() -> dict[int, dict[str, object]]:
-    """Load optional enrichment data; malformed or unreadable files are errors."""
+    """Load supplemental element data; malformed or unreadable files are errors."""
     path = Path(__file__).with_name("element_properties.json")
     try:
         raw_payload = path.read_text(encoding="utf-8")
