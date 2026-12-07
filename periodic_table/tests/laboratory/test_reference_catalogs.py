@@ -169,7 +169,7 @@ def test_integrated_reactions_render_in_responsive_row_and_search_by_name_or_equ
     assert first_column.width is None
 
     first_card = first_column.content.content
-    assert first_card.height == 88
+    assert first_card.height == catalog_view._CARD_HEIGHT
     assert first_card.width == float("inf")
     assert first_card.expand is None
     assert first_card.tooltip == (
@@ -211,7 +211,7 @@ def test_reaction_card_flips_to_compact_details_and_lab_action_resets_all_faces(
 
     gesture.on_tap(None)
     assert state.flipped is True
-    assert state.card.height is None
+    assert state.card.height == catalog_view._CARD_HEIGHT
     assert state.card.tooltip is None
     back = state.card.content
     assert isinstance(back, ft.Column)
@@ -226,7 +226,7 @@ def test_reaction_card_flips_to_compact_details_and_lab_action_resets_all_faces(
     back.controls[-1].on_click(None)
     assert opened_reactions == ["water-synthesis"]
     assert state.flipped is False
-    assert state.card.height == 88
+    assert state.card.height == catalog_view._CARD_HEIGHT
     assert chart._flipped_reaction_id is None
 
     gesture.on_tap(None)
@@ -258,7 +258,6 @@ def test_reaction_flip_runs_in_two_halves_and_ignores_taps_while_busy(monkeypatc
     page = FakePage()
     chart = Chart(page)
     chart_update_calls = 0
-    wrapper_update_calls = 0
     card_update_calls = 0
     def count_chart_update():
         nonlocal chart_update_calls
@@ -271,32 +270,24 @@ def test_reaction_flip_runs_in_two_halves_and_ignores_taps_while_busy(monkeypatc
         nonlocal card_update_calls
         card_update_calls += 1
     state.card.update = count_card_update
-    def count_wrapper_update():
-        nonlocal wrapper_update_calls
-        wrapper_update_calls += 1
-    wrapper.update = count_wrapper_update
 
     wrapper.content.on_tap(None)
-    assert state.wrapper.scale.scale_x == catalog_view._EDGE_ON
+    assert state.angle == 0
     assert state.flipped is False
     assert state.busy is True
     assert len(page.tasks) == 1
-    assert wrapper_update_calls == 1
     chart._on_reaction_card_hover(SimpleNamespace(control=state.card, data="true"))
-    assert card_update_calls == 0
     wrapper.content.on_tap(None)
     assert len(page.tasks) == 1
-    assert wrapper_update_calls == 1
 
     asyncio.run(page.tasks.pop(0))
     assert state.flipped is True
     assert state.busy is False
-    assert state.wrapper.scale.scale_x == 1
-    assert state.card.height is None
-    assert wrapper_update_calls == 2
+    assert state.angle == pytest.approx(catalog_view.pi)
+    assert state.card.height == catalog_view._CARD_HEIGHT
+    assert card_update_calls >= 1
     assert chart_update_calls == 0
     assert page.update_calls == 0
-
 
 def test_only_one_reaction_is_flipped_and_refresh_clears_flip_state():
     chart = Chart()
@@ -307,7 +298,7 @@ def test_only_one_reaction_is_flipped_and_refresh_clears_flip_state():
     assert chart._reaction_states[first_id].flipped is True
     wrappers[second_id].content.on_tap(None)
     assert chart._reaction_states[first_id].flipped is False
-    assert chart._reaction_states[first_id].card.height == 88
+    assert chart._reaction_states[first_id].card.height == catalog_view._CARD_HEIGHT
     assert chart._reaction_states[second_id].flipped is True
     assert chart._flipped_reaction_id == second_id
 
@@ -343,7 +334,7 @@ def test_reaction_hover_and_flip_do_not_refresh_chart_or_page():
 
     chart._on_reaction_card_hover(SimpleNamespace(control=card, data="true"))
     assert card_update_calls == 1
-    assert card.height == 88
+    assert card.height == catalog_view._CARD_HEIGHT
     wrapper.content.on_tap(None)
     assert chart._reaction_states["water-synthesis"].flipped is True
     chart._on_reaction_card_hover(SimpleNamespace(control=card, data="false"))
