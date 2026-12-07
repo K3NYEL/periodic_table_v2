@@ -295,14 +295,17 @@ def test_property_rows_right_align_values_and_keep_summary_as_a_block():
     assert grid._open_in_lab_button is None
 
 
-def test_clicking_elements_opens_and_closes_the_properties_panel():
+def test_element_clicks_open_properties_without_toggling_them_closed():
     grid = ElementGrid()
     grid.update = lambda: None
 
     assert grid._properties_expanded is True
+    assert grid._vertical_scroll.scroll is None
+
     grid._cells[1].on_click(None)
-    assert grid._properties_expanded is False
-    assert grid._properties_column.visible is False
+    assert grid._properties_expanded is True
+    assert grid._properties_column.visible is True
+    assert grid._vertical_scroll.scroll is None
 
     grid._cells[8].on_click(None)
     assert grid._selected_number == 8
@@ -310,10 +313,12 @@ def test_clicking_elements_opens_and_closes_the_properties_panel():
     assert grid._properties_column.visible is True
     assert grid._properties_panel.visible is True
     assert grid._property_name.value == "Oxygen"
+    assert grid._vertical_scroll.scroll is None
 
     grid._cells[8].on_click(None)
-    assert grid._properties_expanded is False
-    assert grid._properties_column.visible is False
+    assert grid._properties_expanded is True
+    assert grid._properties_column.visible is True
+    assert grid._property_name.value == "Oxygen"
 
     grid._cells[6].on_click(None)
     assert grid._selected_number == 6
@@ -330,6 +335,11 @@ def test_properties_close_button_hides_the_panel():
 
     assert grid._properties_expanded is False
     assert grid._properties_column.visible is False
+    assert grid._vertical_scroll.scroll == ft.ScrollMode.AUTO
+
+    grid._cells[8].on_click(None)
+    assert grid._properties_expanded is True
+    assert grid._vertical_scroll.scroll is None
 
 
 def test_select_element_reuses_property_text_controls_and_alignment():
