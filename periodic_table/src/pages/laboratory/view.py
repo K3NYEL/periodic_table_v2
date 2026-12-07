@@ -1064,7 +1064,10 @@ class Laboratory(
         self._reaction_result.visible = False
         self._reaction_result.content = ft.Container()
         self._element_lab_status.visible = True
-        self.update()
+        try:
+            self.update()
+        except RuntimeError:
+            pass
 
     def _update_element_count(self) -> None:
         count = len(self._selected_element_numbers)
