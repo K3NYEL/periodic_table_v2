@@ -247,11 +247,19 @@ def _validate_elements(elements: dict[int, ElementInfo]) -> None:
 
     symbols: set[str] = set()
     names: set[str] = set()
+    expected_periods: dict[int, int] = {}
+    expected_groups: dict[int, int] = {}
+    for row_index, positions in enumerate(_PERIOD_LAYOUT, start=1):
+        for group, atomic_number in positions.items():
+            if atomic_number > 0:
+                expected_periods[atomic_number] = _PERIOD_BY_ROW[row_index]
+                expected_groups[atomic_number] = group
+
     symbol_pattern = re.compile(r"^[A-Z][a-z]?$")
     weight_pattern = re.compile(r"^(?:\d+(?:\.\d+)?|\(\d+\))$")
 
     for number, element in elements.items():
-        if element.number != number:
+        if type(element.number) is not int or element.number != number:
             raise ValueError(
                 f"Element dictionary key {number} does not match its record."
             )
@@ -261,24 +269,25 @@ def _validate_elements(elements: dict[int, ElementInfo]) -> None:
             raise ValueError(f"Duplicate element symbol: {element.symbol}.")
         symbols.add(element.symbol)
 
+        if not isinstance(element.name, str) or not element.name.strip():
+            raise ValueError(f"Element {number} has an invalid name.")
         normalized_name = element.name.casefold()
-        if not normalized_name or normalized_name in names:
-            raise ValueError(f"Element {number} has a duplicate or empty name.")
+        if normalized_name in names:
+            raise ValueError(f"Element {number} has a duplicate name.")
         names.add(normalized_name)
 
-        if not weight_pattern.fullmatch(element.weight):
+        if not isinstance(element.weight, str) or not weight_pattern.fullmatch(element.weight):
             raise ValueError(f"Element {number} has invalid atomic weight data.")
-        if type(element.period) is not int or not 1 <= element.period <= 7:
+        if type(element.period) is not int or element.period != expected_periods[number]:
             raise ValueError(f"Element {number} has an invalid period.")
-        if element.group is not None and (
-            type(element.group) is not int or not 1 <= element.group <= 18
-        ):
+        expected_group = None if _is_f_block(number) else expected_groups[number]
+        if element.group != expected_group:
             raise ValueError(f"Element {number} has an invalid group.")
-        if element.block not in {"s", "p", "d", "f"}:
+        if element.block != _block_for(number, expected_groups[number]):
             raise ValueError(f"Element {number} has an invalid block.")
-        if not isinstance(element.category, str) or not element.category.strip():
+        if element.category != _category_for(number, expected_groups[number]):
             raise ValueError(f"Element {number} has an invalid category.")
-        if element.phase not in {"Solid", "Liquid", "Gas", "Unknown"}:
+        if element.phase != _phase_for(number):
             raise ValueError(f"Element {number} has an invalid phase.")
         if not isinstance(element.properties, Mapping):
             raise ValueError(f"Element {number} properties must be a mapping.")
