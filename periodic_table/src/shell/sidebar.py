@@ -48,14 +48,9 @@ class Sidebar(ft.Container):
         )
         self._header_container = ft.Container(
             content=self._menu_button,
-            width=48,
+            width=52,
             height=55,
             alignment=ft.Alignment.CENTER,
-            margin=ft.Margin.only(left=0),
-            animate_margin=ft.Animation(
-                duration=220,
-                curve=ft.AnimationCurve.EASE_IN_OUT,
-            ),
         )
 
         self.content = ft.Column(
@@ -87,12 +82,7 @@ class Sidebar(ft.Container):
         self.update()
 
     def _apply_layout(self) -> None:
-        expanded = self._is_expanded
-        self._header_container.margin = ft.Margin.only(
-            left=0 if expanded else 2
-        )
-
-        self._navigation_buttons.set_collapsed(not expanded)
+        self._navigation_buttons.set_collapsed(not self._is_expanded)
 
     def set_active_route(self, route: str) -> None:
         self._navigation_buttons.set_active_route(route)
