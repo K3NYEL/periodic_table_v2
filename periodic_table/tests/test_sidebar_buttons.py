@@ -317,12 +317,6 @@ def test_table_has_no_properties_toggle_in_navbar():
     table = Table()
     assert table.navbar.content.controls == [table.navbar.search_field]
     assert table.element._close_properties_button.icon == ft.Icons.CLOSE
-    table.navbar.properties_button.on_click(None)
-
-    assert table.element._properties_expanded is False
-    assert table.navbar.properties_button.content == "Show properties"
-
-    table.navbar.properties_button.on_click(None)
-
-    assert table.element._properties_expanded is True
-    assert table.navbar.properties_button.content == "Hide properties"
+    assert table.element._properties_column.visible is True
+    table.element._close_properties_button.on_click(None)
+    assert table.element._properties_column.visible is False
