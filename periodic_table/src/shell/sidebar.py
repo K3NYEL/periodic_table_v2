@@ -12,6 +12,10 @@ class Sidebar(ft.Container):
         self._is_expanded = True
 
         self.width = 250
+        self.animate = ft.Animation(
+            duration=220,
+            curve=ft.AnimationCurve.EASE_IN_OUT,
+        )
         self._border_right = ft.Border.only(
             right=ft.BorderSide(
                 width=1,
