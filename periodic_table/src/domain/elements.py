@@ -1,5 +1,3 @@
-"""Pure periodic-table element data and metadata."""
-
 from dataclasses import dataclass
 import json
 from pathlib import Path
@@ -153,6 +151,18 @@ _PERIOD_LAYOUT = (
     {group: number for group, number in zip(range(3, 18), range(89, 104))},
 )
 
+_PERIOD_BY_ROW = {
+        1: 1,
+        2: 2,
+        3: 3,
+        4: 4,
+        5: 5,
+        6: 6,
+        7: 7,
+        8: 6,
+        9: 7,
+}
+
 _ALKALI_METALS = {3, 11, 19, 37, 55, 87}
 _ALKALINE_EARTH_METALS = {4, 12, 20, 38, 56, 88}
 _METALLOIDS = {5, 14, 32, 33, 51, 52, 84}
@@ -187,6 +197,14 @@ def _load_element_properties() -> dict[int, dict[str, object]]:
         if isinstance(element, dict) and element.get("number") is not None
     }
 
+def _validate_elements(elements: dict[int, ElementInfo]) -> None:
+    if len(elements) != 118:
+        raise ValueError(
+            f"Expected 118 elements, got {len(elements)}"
+        )
+
+    if set(elements) != set(range(1, 119)):
+        raise ValueError("Invalid atomic numbers")
 
 _ELEMENT_PROPERTIES = _load_element_properties()
 
@@ -212,36 +230,43 @@ def _category_for(number: int, group: int) -> str:
         return "Post-transition metal"
     return "Nonmetal"
 
+def _is_f_block(number: int) -> bool:
+    return 57 <= number <= 71 or 89 <= number <= 103
+
+
+def _block_for(number: int, group: int) -> str:
+    if _is_f_block(number):
+        return "f"
+    if group <= 2 or number in {1, 2}:
+        return "s"
+    if group <= 12:
+        return "d"
+    return "p"
+
+
+def _phase_for(number: int) -> str:
+    if number > 103:
+        return "Unknown"
+    if number in _GASEOUS_ELEMENTS:
+        return "Gas"
+    if number in _LIQUID_ELEMENTS:
+        return "Liquid"
+    return "Solid"
+
 
 def _build_element_info() -> dict[int, ElementInfo]:
-    elements = {}
+    elements: dict[int, ElementInfo] = {}
+
     for row_index, positions in enumerate(_PERIOD_LAYOUT, start=1):
         period = 6 if row_index == 8 else 7 if row_index == 9 else row_index
+
         for group, number in positions.items():
-            if number < 1:
+            if number is None or number < 1:
                 continue
 
             symbol, name, weight = _ELEMENTS[number - 1]
-            is_f_block = 57 <= number <= 71 or 89 <= number <= 103
-            category = _category_for(number, group)
-            block = (
-                "f"
-                if is_f_block
-                else "s"
-                if group <= 2 or number in {1, 2}
-                else "d"
-                if group <= 12
-                else "p"
-            )
-            phase = (
-                "Unknown"
-                if number > 103
-                else "Gas"
-                if number in _GASEOUS_ELEMENTS
-                else "Liquid"
-                if number in _LIQUID_ELEMENTS
-                else "Solid"
-            )
+            is_f_block = _is_f_block(number)
+
             elements[number] = ElementInfo(
                 number=number,
                 symbol=symbol,
@@ -249,12 +274,15 @@ def _build_element_info() -> dict[int, ElementInfo]:
                 weight=weight,
                 group=None if is_f_block else group,
                 period=period,
-                block=block,
-                category=category,
-                phase=phase,
+                block=_block_for(number, group),
+                category=_category_for(number, group),
+                phase=_phase_for(number),
                 properties=_ELEMENT_PROPERTIES.get(number, {}),
             )
+
     return elements
 
 
 ELEMENTS_BY_NUMBER = _build_element_info()
+
+_validate_elements(ELEMENTS_BY_NUMBER)

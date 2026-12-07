@@ -24,8 +24,8 @@ class Table(ft.Container):
         )
         self.navbar = Navbar(
             self.element.set_query,
-            self.element.toggle_properties,
-            properties_expanded,
+            # self.element.toggle_properties,
+            # properties_expanded,
         )
         self.sub_navbar = SubNavbar(self.element.set_category, is_dark=is_dark)
         super().__init__(

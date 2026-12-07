@@ -835,7 +835,7 @@ class ElementGrid(ft.Container):
             raise ValueError(f"Element {number} is not available in the current view")
         previous_number = self._selected_number
         self._selected_number = number
-        self._properties_panel.visible = True
+        self._properties_panel.visible = False
         self._properties_status.visible = False
         self._update_properties_content(self._elements[number])
         for cell_number in {previous_number, number} - {None}:
@@ -854,3 +854,4 @@ class ElementGrid(ft.Container):
         self.update()
         if self._on_element_selected is not None:
             self._on_element_selected(number)
+
