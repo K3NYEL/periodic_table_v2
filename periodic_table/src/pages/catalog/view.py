@@ -10,6 +10,10 @@ import flet as ft
 
 from domain.elements import ELEMENTS_BY_NUMBER
 from laboratory.reaction_catalog import KNOWN_REACTIONS
+from laboratory.reaction_images import (
+    get_reaction_product_image,
+    product_display_name,
+)
 from laboratory.reference_catalogs import (
     delete_catalog,
     export_catalog_data,
@@ -481,10 +485,31 @@ class Chart(ft.Container):
             for number, count in sorted(reaction.reactant_atom_counts.items())
             if number in ELEMENTS_BY_NUMBER
         ]
-        products = [
-            f"{product.coefficient} × {product.formula}"
-            for product in reaction.products
-        ]
+        primary_product = reaction.products[0]
+        product_name = product_display_name(primary_product.formula)
+        image_frame = ft.Container(
+            content=ft.Text(
+                "Loading product photo...",
+                size=12,
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            ),
+            height=104,
+            alignment=ft.Alignment.CENTER,
+            bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
+            border_radius=8,
+        )
+        attribution = ft.Text(
+            "Image provided by Wikimedia Commons",
+            size=9,
+            color=ft.Colors.ON_SURFACE_VARIANT,
+            max_lines=1,
+            overflow=ft.TextOverflow.ELLIPSIS,
+        )
+        source_link = ft.TextButton(
+            content="Image source",
+            disabled=True,
+            style=ft.ButtonStyle(padding=0),
+        )
         header = ft.Row(
             controls=[
                 ft.Text(
@@ -509,19 +534,18 @@ class Chart(ft.Container):
         )
         controls: list[ft.Control] = [
             header,
-            ft.Text(
-                reaction.equation,
-                size=15,
-                weight=ft.FontWeight.W_600,
-                color=ft.Colors.PRIMARY,
-            ),
             ft.Column(
-                controls=[_detail_label("Reactants"), _detail_chips(reactants)],
-                spacing=3,
+                controls=[
+                    _detail_label(f"Main product · {product_name}"),
+                    image_frame,
+                    attribution,
+                    source_link,
+                ],
+                spacing=4,
                 tight=True,
             ),
             ft.Column(
-                controls=[_detail_label("Products"), _detail_chips(products)],
+                controls=[_detail_label("Reactants"), _detail_chips(reactants)],
                 spacing=3,
                 tight=True,
             ),
@@ -530,13 +554,23 @@ class Chart(ft.Container):
                     _detail_label("Conditions"),
                     ft.Text(
                         reaction.conditions or "No conditions documented.",
-                        size=13,
+                        size=12,
+                        max_lines=2,
+                        overflow=ft.TextOverflow.ELLIPSIS,
                     ),
                 ],
                 spacing=3,
                 tight=True,
             ),
         ]
+        if isinstance(self._page, ft.Page):
+            self._page.run_task(
+                self._load_reaction_product_image,
+                primary_product.formula,
+                image_frame,
+                attribution,
+                source_link,
+            )
         if self._on_open_in_lab is not None:
             controls.append(
                 ft.OutlinedButton(
@@ -553,6 +587,41 @@ class Chart(ft.Container):
             scroll=ft.ScrollMode.AUTO,
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
+
+    async def _load_reaction_product_image(
+        self,
+        formula: str,
+        image_frame: ft.Container,
+        attribution: ft.Text,
+        source_link: ft.TextButton,
+    ) -> None:
+        try:
+            product_image = await get_reaction_product_image(formula)
+        except Exception:
+            product_image = None
+
+        if product_image is None:
+            image_frame.content = ft.Text(
+                "No product photo available.",
+                size=12,
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            )
+            attribution.value = "No Wikimedia Commons image found"
+            source_link.disabled = True
+        else:
+            image_frame.content = ft.Image(
+                src=product_image.thumbnail_url,
+                width=float("inf"),
+                height=104,
+                fit=ft.BoxFit.COVER,
+                border_radius=8,
+            )
+            attribution.value = product_image.attribution
+            source_link.url = product_image.source_url
+            source_link.disabled = False
+        image_frame.update()
+        attribution.update()
+        source_link.update()
 
     def _set_reaction_face(self, state: _ReactionCardState, flipped: bool) -> None:
         if flipped and state.back is None:
