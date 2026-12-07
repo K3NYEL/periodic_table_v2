@@ -403,6 +403,10 @@ class ElementGrid(ft.Container):
                 matching_numbers = exact_symbols
         self._matching_numbers = matching_numbers
         self._table_column.opacity = 0.96
+        try:
+            self._table_column.update()
+        except RuntimeError:
+            pass
 
         if not matching_numbers:
             self._selected_number = None
