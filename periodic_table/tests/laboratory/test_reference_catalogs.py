@@ -314,6 +314,8 @@ def test_reaction_hover_and_flip_do_not_refresh_chart_or_page():
             self.update_calls = 0
         def update(self):
             self.update_calls += 1
+        def run_task(self, handler, *args):
+            asyncio.run(handler(*args))
 
     page = FakePage()
     chart = Chart(page)
