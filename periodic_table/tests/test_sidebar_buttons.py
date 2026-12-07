@@ -141,7 +141,7 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     table = main_content.content
     assert table is cached_table
     assert table.element._properties_expanded is False
-    assert table.navbar.properties_button.content == "Show properties"
+    assert table.element._properties_column.visible is False
 
     page.navigate("/settings")
     settings = main_content.content
@@ -155,7 +155,7 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     table = main_content.content
     assert table is cached_table
     assert table.element._properties_expanded is True
-    assert table.navbar.properties_button.content == "Hide properties"
+    assert table.element._properties_column.visible is True
 
 
 
@@ -313,12 +313,10 @@ def test_chart_route_uses_the_catalog_page():
 
 
 
-def test_table_navbar_button_toggles_properties_panel_state():
-    table = Table(initial_width=1100)
-    table.element.update = lambda: None
-    table.navbar.update = lambda: None
-
-    assert table.navbar.properties_button.content == "Hide properties"
+def test_table_has_no_properties_toggle_in_navbar():
+    table = Table()
+    assert table.navbar.content.controls == [table.navbar.search_field]
+    assert table.element._close_properties_button.icon == ft.Icons.CLOSE
     table.navbar.properties_button.on_click(None)
 
     assert table.element._properties_expanded is False
