@@ -51,7 +51,7 @@ class Sidebar(ft.Container):
             width=float("inf"),
             height=55,
             alignment=ft.Alignment(-1, 0),
-            animate_alignment=ft.Animation(
+            animate_align=ft.Animation(
                 duration=220,
                 curve=ft.AnimationCurve.EASE_IN_OUT,
             ),
