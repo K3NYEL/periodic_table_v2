@@ -81,6 +81,7 @@ class ElementGrid(ft.Container):
         self._table_rows: list[ft.Row] = []
         self._matching_numbers = set(self._elements)
         self._properties_expanded = properties_expanded
+        self._properties_visibility_generation = 0
         self._available_width = max(0, round(initial_width, 1))
         side_by_side = properties_expanded and self._available_width >= _SIDE_BY_SIDE_MIN_WIDTH
         self._layout_state = (side_by_side, properties_expanded)
@@ -144,6 +145,10 @@ class ElementGrid(ft.Container):
             visible=False,
         )
         self._properties_column = ft.Container(
+            opacity=1,
+            scale=1,
+            animate_opacity=ft.Animation(160, ft.AnimationCurve.EASE_OUT),
+            animate_scale=ft.Animation(160, ft.AnimationCurve.EASE_OUT),
             content=ft.Column(
                 controls=[self._properties_panel, self._properties_status],
                 expand=True,
@@ -462,7 +467,6 @@ class ElementGrid(ft.Container):
 
         self._table_column.col = 8 if side_by_side else 12
         self._properties_column.col = 4 if side_by_side else 12
-        self._properties_column.visible = self._properties_expanded
         self._layout_state = layout_state
         return True
 
@@ -567,6 +571,15 @@ class ElementGrid(ft.Container):
         if not expanded:
             self._properties_panel.hide_repeat_selection_warning()
         self._properties_expanded = expanded
+        self._properties_visibility_generation += 1
+        generation = self._properties_visibility_generation
+        if expanded:
+            self._properties_column.visible = True
+            self._properties_column.opacity = 0
+            self._properties_column.scale = 0.985
+        else:
+            self._properties_column.opacity = 0
+            self._properties_column.scale = 0.985
         layout_changed = self._update_responsive_layout()
         self._resize_signature = None
         self._resize_table(force=layout_changed)
@@ -577,7 +590,29 @@ class ElementGrid(ft.Container):
             ft.ScrollMode.AUTO if self._available_width < _TABLE_MIN_WIDTH else None
         )
         self.update()
+        if expanded:
+            self._properties_column.opacity = 1
+            self._properties_column.scale = 1
+            self.update()
+        elif self.page is not None:
+            self.page.run_task(
+                self._hide_properties_column_after_animation,
+                generation,
+            )
+        else:
+            self._properties_column.visible = False
         return self._properties_expanded
+
+    async def _hide_properties_column_after_animation(self, generation: int) -> None:
+        import asyncio
+
+        await asyncio.sleep(0.17)
+        if (
+            generation == self._properties_visibility_generation
+            and not self._properties_expanded
+        ):
+            self._properties_column.visible = False
+            self._properties_column.update()
 
     def toggle_properties(self) -> bool:
         return self.set_properties_expanded(not self._properties_expanded)
