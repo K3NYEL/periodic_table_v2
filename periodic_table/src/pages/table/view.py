@@ -51,8 +51,8 @@ class Table(ft.Container):
             self.element.apply_theme(is_dark)
         except RuntimeError:
             pass
-        try:
-            self.sub_navbar.apply_theme(is_dark)
-        except RuntimeError:
-            pass
+#        try:
+#            self.sub_navbar.apply_theme(is_dark)
+#        except RuntimeError:
+#            pass
 

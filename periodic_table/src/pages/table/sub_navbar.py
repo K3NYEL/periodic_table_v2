@@ -20,7 +20,9 @@ class SubNavbar(ft.Container):
         ("Actinides", "Actinoid"),
     )
 
-    def __init__(self, on_category_change: Callable[[str | None], None], is_dark: bool = True):
+    def __init__(
+        self,         
+        on_category_change: Callable[[str | None], None], is_dark: bool = True):
         self._is_dark = is_dark
         self._on_category_change = on_category_change
         self._category_markers: dict[str, ft.Container] = {}
@@ -35,6 +37,12 @@ class SubNavbar(ft.Container):
             scroll=ft.ScrollMode.AUTO,
         )
         super().__init__(
+             border = ft.Border.only(
+                bottom=ft.BorderSide(
+                    width=1,
+                    color=ft.Colors.OUTLINE_VARIANT
+                )
+            ),
             content=ft.Row(
                 controls=[self._row, self._phase_legend()],
                 spacing=12,
