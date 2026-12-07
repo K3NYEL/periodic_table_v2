@@ -54,13 +54,6 @@ class NavigationController:
         if isinstance(table, Table):
             table.set_properties_expanded(expanded)
 
-    def apply_theme(self, dark: bool) -> None:
-        """Apply a theme change to every cached page, including inactive pages."""
-        for content in self._page_content.values():
-            apply_theme = getattr(content, "apply_theme", None)
-            if callable(apply_theme):
-                apply_theme(dark)
-
     def content_for_route(self, route: str) -> ft.Control:
         """Return the same page control for every visit to a registered route."""
         if route not in self._page_content:
@@ -125,6 +118,9 @@ class NavigationController:
         route = self.page.route or "/"
         content = self.content_for_route(route)
         self.main_content.content = content
+        apply_theme = getattr(content, "apply_theme", None)
+        if callable(apply_theme):
+            apply_theme(is_dark(self.page))
 
         if route == "/laboratory" and (
             self.pending_laboratory_element is not None
