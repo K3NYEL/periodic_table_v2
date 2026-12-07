@@ -34,14 +34,14 @@ For more details on running the app, refer to the [Getting Started Guide](https:
 - `src/services/` contains application services.
 - `tests/` contains app and component tests.
 
-## Laboratory chemical reaction engine
+## Application navigation\n\nRoute resolution, one-time handoffs, and page lifecycle are documented in [`periodic_table/docs/navigation-lifecycle.md`](periodic_table/docs/navigation-lifecycle.md).\n\n## Laboratory chemical reaction engine
 
 The original 15 reactions remain in `src/laboratory/reaction_catalog.py`. The species-aware engine migrates them lazily through the existing `ReactionAPI`, cross-checks the equations against the original atom counts and product definitions, then validates atom and charge conservation. The old catalog is not deleted or overwritten.
 
 The laboratory keeps two compatible input paths:
 
 - **Elemental input:** `ReactionAPI.simulate_elements()` interprets elemental quantities only through explicit neutral single-element reactants in a registered reaction model. It does not guess polyatomic or charged reactants.
-- **Species input:** `species_from_formula()` and `simulate_species()` accept chemical formulas and distinguish atoms, molecules, ions, and compounds (for example, `H`, `H₂`, and `H₂O`).
+- **Species input:** `species_from_formula()` and `simulate_species()` accept chemical formulas and distinguish atoms, molecules, ions, and compounds (for example, `H`, `H₂`, and `H₂O`). By default, species identity uses composition, charge, and phase; structural isomers are not distinguished automatically. Supply explicit identities when separate structures must remain distinct.
 
 The legacy `mix()` and `simulate()` methods remain available for existing callers.
 

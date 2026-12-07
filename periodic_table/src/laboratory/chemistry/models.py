@@ -302,21 +302,55 @@ class ChemicalReaction:
             raise ValueError("Oxidation-state metadata must use OxidationStateChange records.")
 
 
+def _validate_non_negative_finite(value: object, label: str) -> None:
+    if (
+        not isinstance(value, (int, float))
+        or isinstance(value, bool)
+        or not isfinite(value)
+        or value < 0
+    ):
+        raise ValueError(f"{label} must be a non-negative finite number.")
+
+
 @dataclass(frozen=True)
 class SpeciesAmount:
+    """A positive amount of a concrete chemical species, expressed in moles."""
+
     species: ChemicalSpecies
     moles: float
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.species, ChemicalSpecies):
+            raise TypeError("Species amount requires a ChemicalSpecies.")
+        if (
+            not isinstance(self.moles, (int, float))
+            or isinstance(self.moles, bool)
+            or not isfinite(self.moles)
+            or self.moles <= 0
+        ):
+            raise ValueError("Species amounts must be positive finite mole values.")
 
 
 @dataclass(frozen=True)
 class SpeciesYield:
+    """A theoretical product amount; zero is valid when conditions prevent reaction."""
+
     species: ChemicalSpecies
     moles: float
     mass_grams: float | None
 
+    def __post_init__(self) -> None:
+        if not isinstance(self.species, ChemicalSpecies):
+            raise TypeError("Species yield requires a ChemicalSpecies.")
+        _validate_non_negative_finite(self.moles, "Product moles")
+        if self.mass_grams is not None:
+            _validate_non_negative_finite(self.mass_grams, "Product mass")
+
 
 @dataclass(frozen=True)
 class SpeciesSimulationResult:
+    """Immutable stoichiometric result. Zero extent is valid when conditions fail."""
+
     reaction: ChemicalReaction
     support: ReactionSupport
     reaction_extent_moles: float
@@ -328,3 +362,49 @@ class SpeciesSimulationResult:
     mass_balance_error_grams: float | None = None
     mass_balance_valid: bool | None = None
     warnings: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.reaction, ChemicalReaction):
+            raise TypeError("Simulation result requires a ChemicalReaction.")
+        if not isinstance(self.support, ReactionSupport):
+            raise TypeError("Simulation support must use ReactionSupport.")
+        _validate_non_negative_finite(
+            self.reaction_extent_moles, "Reaction extent"
+        )
+
+        limiting = tuple(self.limiting_reactants)
+        products = tuple(self.products)
+        warnings = tuple(self.warnings)
+        if any(not isinstance(item, str) or not item for item in limiting):
+            raise ValueError("Limiting reactant identities must be non-empty strings.")
+        if any(not isinstance(item, SpeciesYield) for item in products):
+            raise TypeError("Products must contain SpeciesYield records.")
+        if any(not isinstance(item, str) or not item for item in warnings):
+            raise ValueError("Simulation warnings must be non-empty strings.")
+
+        excess: dict[str, float] = {}
+        for identity, amount in self.excess_reactants.items():
+            if not isinstance(identity, str) or not identity:
+                raise ValueError("Excess reactant identities must be non-empty strings.")
+            _validate_non_negative_finite(amount, "Excess reactant amount")
+            excess[identity] = float(amount)
+
+        for label, value in (
+            ("Input mass", self.input_mass_grams),
+            ("Output mass", self.output_mass_grams),
+        ):
+            if value is not None:
+                _validate_non_negative_finite(value, label)
+        if self.mass_balance_error_grams is not None and (
+            not isinstance(self.mass_balance_error_grams, (int, float))
+            or isinstance(self.mass_balance_error_grams, bool)
+            or not isfinite(self.mass_balance_error_grams)
+        ):
+            raise ValueError("Mass-balance error must be a finite number.")
+        if self.mass_balance_valid is not None and type(self.mass_balance_valid) is not bool:
+            raise TypeError("Mass-balance validity must be boolean or None.")
+
+        object.__setattr__(self, "limiting_reactants", limiting)
+        object.__setattr__(self, "products", products)
+        object.__setattr__(self, "excess_reactants", MappingProxyType(excess))
+        object.__setattr__(self, "warnings", warnings)

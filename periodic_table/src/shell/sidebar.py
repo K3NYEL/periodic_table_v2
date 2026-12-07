@@ -3,7 +3,6 @@ from collections.abc import Callable
 import flet as ft
 
 from shell.sidebar_buttons import SidebarButtons
-# from view.settings_view import Settings
 
 
 class Sidebar(ft.Container):
@@ -12,14 +11,14 @@ class Sidebar(ft.Container):
 
         self._is_expanded = True
 
-        self.border = ft.Border.only(
+        self.width = 250
+        self._border_right = ft.Border.only(
             right=ft.BorderSide(
                 width=1,
-                color=ft.Colors.OUTLINE_VARIANT,
+                color=ft.Colors.OUTLINE_VARIANT
             )
-        )
-
-        self.width = 250
+        )   
+        
         self.bgcolor = ft.Colors.SURFACE_CONTAINER_LOW
         self.padding = 10
         self.clip_behavior = ft.ClipBehavior.HARD_EDGE
@@ -69,13 +68,15 @@ class Sidebar(ft.Container):
 
     def toggle_sidebar(self) -> None:
         self._is_expanded = not self._is_expanded
-        self.width = 250 if self._is_expanded else 72
+        self.width = 250  if self._is_expanded else 72
+        self.border = self._border_right if self._is_expanded else None
         self._menu_button.icon = (
             ft.Icons.MENU_OPEN if self._is_expanded else ft.Icons.MENU
         )
         self._menu_button.tooltip = (
             "Collapse menu" if self._is_expanded else "Expand menu"
         )
+
         self._apply_layout()
         self.update()
 
@@ -86,6 +87,7 @@ class Sidebar(ft.Container):
             if expanded
             else ft.MainAxisAlignment.CENTER
         )
+
         self._navigation_buttons.set_collapsed(not expanded)
 
     def set_active_route(self, route: str) -> None:

@@ -1,8 +1,11 @@
-"""Pure periodic-table element data and metadata."""
+"""Canonical periodic-table records and validated supplemental properties."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 import json
 from pathlib import Path
+import re
+from types import MappingProxyType
 
 _ELEMENTS = (
     ("H", "Hydrogen", "1.008"),
@@ -153,6 +156,18 @@ _PERIOD_LAYOUT = (
     {group: number for group, number in zip(range(3, 18), range(89, 104))},
 )
 
+_PERIOD_BY_ROW = {
+        1: 1,
+        2: 2,
+        3: 3,
+        4: 4,
+        5: 5,
+        6: 6,
+        7: 7,
+        8: 6,
+        9: 7,
+}
+
 _ALKALI_METALS = {3, 11, 19, 37, 55, 87}
 _ALKALINE_EARTH_METALS = {4, 12, 20, 38, 56, 88}
 _METALLOIDS = {5, 14, 32, 33, 51, 52, 84}
@@ -172,21 +187,120 @@ class ElementInfo:
     block: str
     category: str
     phase: str
-    properties: dict[str, object]
+    properties: Mapping[str, object]
 
 
 def _load_element_properties() -> dict[int, dict[str, object]]:
+    """Load supplemental element data; malformed or unreadable files are errors."""
     path = Path(__file__).with_name("element_properties.json")
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError):
-        return {}
-    return {
-        int(element["number"]): element
-        for element in payload.get("elements", [])
-        if isinstance(element, dict) and element.get("number") is not None
-    }
+        raw_payload = path.read_text(encoding="utf-8")
+        payload = json.loads(raw_payload)
+    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        raise RuntimeError(
+            f"Unable to load element properties from {path}: {error}"
+        ) from error
 
+    if not isinstance(payload, dict) or not isinstance(payload.get("elements"), list):
+        raise ValueError(
+            f"Element properties file {path} must contain an 'elements' list."
+        )
+
+    properties: dict[int, dict[str, object]] = {}
+    for index, element in enumerate(payload["elements"]):
+        if not isinstance(element, dict):
+            raise ValueError(
+                f"Element properties entry {index} in {path} must be an object."
+            )
+        number = element.get("number")
+        if type(number) is not int or not 1 <= number <= 118:
+            raise ValueError(
+                f"Element properties entry {index} has an invalid atomic number."
+            )
+        if number in properties:
+            raise ValueError(
+                f"Duplicate properties entry for atomic number {number} in {path}."
+            )
+        properties[number] = element
+    return properties
+
+
+def _freeze_property(value: object) -> object:
+    """Recursively make JSON-derived property values immutable."""
+    if isinstance(value, dict):
+        return MappingProxyType(
+            {key: _freeze_property(item) for key, item in value.items()}
+        )
+    if isinstance(value, list):
+        return tuple(_freeze_property(item) for item in value)
+    return value
+
+
+def _validate_elements(elements: dict[int, ElementInfo]) -> None:
+    if len(_ELEMENTS) != 118 or len(elements) != 118:
+        raise ValueError(
+            f"Expected 118 element definitions, got {len(_ELEMENTS)} source "
+            f"records and {len(elements)} built records."
+        )
+    if set(elements) != set(range(1, 119)):
+        raise ValueError("Element atomic numbers must be exactly 1 through 118.")
+
+    symbols: set[str] = set()
+    names: set[str] = set()
+    expected_periods: dict[int, int] = {}
+    expected_groups: dict[int, int] = {}
+    for row_index, positions in enumerate(_PERIOD_LAYOUT, start=1):
+        for group, atomic_number in positions.items():
+            if atomic_number > 0:
+                expected_periods[atomic_number] = _PERIOD_BY_ROW[row_index]
+                expected_groups[atomic_number] = group
+
+    symbol_pattern = re.compile(r"^[A-Z][a-z]?$")
+    weight_pattern = re.compile(r"^(?:\d+(?:\.\d+)?|\(\d+\))$")
+
+    for number, element in elements.items():
+        if type(element.number) is not int or element.number != number:
+            raise ValueError(
+                f"Element dictionary key {number} does not match its record."
+            )
+        if not isinstance(element.symbol, str) or not symbol_pattern.fullmatch(element.symbol):
+            raise ValueError(f"Element {number} has invalid symbol {element.symbol!r}.")
+        if element.symbol in symbols:
+            raise ValueError(f"Duplicate element symbol: {element.symbol}.")
+        symbols.add(element.symbol)
+
+        if not isinstance(element.name, str) or not element.name.strip():
+            raise ValueError(f"Element {number} has an invalid name.")
+        normalized_name = element.name.casefold()
+        if normalized_name in names:
+            raise ValueError(f"Element {number} has a duplicate name.")
+        names.add(normalized_name)
+
+        if not isinstance(element.weight, str) or not weight_pattern.fullmatch(element.weight):
+            raise ValueError(f"Element {number} has invalid atomic weight data.")
+        if type(element.period) is not int or element.period != expected_periods[number]:
+            raise ValueError(f"Element {number} has an invalid period.")
+        expected_group = None if _is_f_block(number) else expected_groups[number]
+        if element.group is not None and type(element.group) is not int:
+            raise ValueError(f"Element {number} has an invalid group.")
+        if element.group != expected_group:
+            raise ValueError(f"Element {number} has an invalid group.")
+        if element.block != _block_for(number, expected_groups[number]):
+            raise ValueError(f"Element {number} has an invalid block.")
+        if element.category != _category_for(number, expected_groups[number]):
+            raise ValueError(f"Element {number} has an invalid category.")
+        if element.phase != _phase_for(number):
+            raise ValueError(f"Element {number} has an invalid phase.")
+        if not isinstance(element.properties, Mapping):
+            raise ValueError(f"Element {number} properties must be a mapping.")
+
+        source_symbol, source_name, source_weight = _ELEMENTS[number - 1]
+        if (element.symbol, element.name, element.weight) != (
+            source_symbol, source_name, source_weight
+        ):
+            raise ValueError(
+                f"Element {number} does not match its canonical source record."
+            )
 
 _ELEMENT_PROPERTIES = _load_element_properties()
 
@@ -212,36 +326,43 @@ def _category_for(number: int, group: int) -> str:
         return "Post-transition metal"
     return "Nonmetal"
 
+def _is_f_block(number: int) -> bool:
+    return 57 <= number <= 71 or 89 <= number <= 103
+
+
+def _block_for(number: int, group: int) -> str:
+    if _is_f_block(number):
+        return "f"
+    if group <= 2 or number in {1, 2}:
+        return "s"
+    if group <= 12:
+        return "d"
+    return "p"
+
+
+def _phase_for(number: int) -> str:
+    if number > 103:
+        return "Unknown"
+    if number in _GASEOUS_ELEMENTS:
+        return "Gas"
+    if number in _LIQUID_ELEMENTS:
+        return "Liquid"
+    return "Solid"
+
 
 def _build_element_info() -> dict[int, ElementInfo]:
-    elements = {}
+    elements: dict[int, ElementInfo] = {}
+
     for row_index, positions in enumerate(_PERIOD_LAYOUT, start=1):
-        period = 6 if row_index == 8 else 7 if row_index == 9 else row_index
+        period = _PERIOD_BY_ROW[row_index]
+
         for group, number in positions.items():
-            if number < 1:
+            if number is None or number < 1:
                 continue
 
             symbol, name, weight = _ELEMENTS[number - 1]
-            is_f_block = 57 <= number <= 71 or 89 <= number <= 103
-            category = _category_for(number, group)
-            block = (
-                "f"
-                if is_f_block
-                else "s"
-                if group <= 2 or number in {1, 2}
-                else "d"
-                if group <= 12
-                else "p"
-            )
-            phase = (
-                "Unknown"
-                if number > 103
-                else "Gas"
-                if number in _GASEOUS_ELEMENTS
-                else "Liquid"
-                if number in _LIQUID_ELEMENTS
-                else "Solid"
-            )
+            is_f_block = _is_f_block(number)
+
             elements[number] = ElementInfo(
                 number=number,
                 symbol=symbol,
@@ -249,12 +370,18 @@ def _build_element_info() -> dict[int, ElementInfo]:
                 weight=weight,
                 group=None if is_f_block else group,
                 period=period,
-                block=block,
-                category=category,
-                phase=phase,
-                properties=_ELEMENT_PROPERTIES.get(number, {}),
+                block=_block_for(number, group),
+                category=_category_for(number, group),
+                phase=_phase_for(number),
+                properties=_freeze_property(_ELEMENT_PROPERTIES.get(number, {})),
             )
+
     return elements
 
 
 ELEMENTS_BY_NUMBER = _build_element_info()
+
+_validate_elements(ELEMENTS_BY_NUMBER)
+
+if not set(_ELEMENT_PROPERTIES) <= set(ELEMENTS_BY_NUMBER):
+    raise ValueError("Element properties contain unknown atomic numbers.")

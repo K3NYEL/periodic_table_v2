@@ -1,8 +1,21 @@
+from __future__ import annotations
+
+from collections.abc import Iterable
 from dataclasses import dataclass
 from math import isclose, isfinite
 from pathlib import Path
 from types import MappingProxyType
-from typing import Literal, Mapping, Sequence
+from typing import TYPE_CHECKING, Literal, Mapping, Sequence
+
+if TYPE_CHECKING:
+    from laboratory.chemistry.conditions import ReactionConditionObservation
+    from laboratory.chemistry.engine import ChemicalReactionEngine
+    from laboratory.chemistry.models import (
+        ChemicalReaction,
+        ChemicalSpecies,
+        SpeciesAmount,
+        SpeciesSimulationResult,
+    )
 
 
 @dataclass(frozen=True)
@@ -100,7 +113,7 @@ class ReactionAPI:
             symbol: number for number, symbol in self._symbols_by_number.items()
         }
         self._reactions = tuple(reactions)
-        self._chemical_engine = None
+        self._chemical_engine: ChemicalReactionEngine | None = None
         self._recipe_directory = (
             Path(reaction_recipe_directory)
             if reaction_recipe_directory is not None
@@ -219,7 +232,7 @@ class ReactionAPI:
         return self._reactions
 
     @property
-    def chemical_engine(self):
+    def chemical_engine(self) -> ChemicalReactionEngine:
         """Return the species-aware engine migrated from this API's catalog."""
         if self._chemical_engine is None:
             from laboratory.chemistry.engine import ChemicalReactionEngine
@@ -247,7 +260,9 @@ class ReactionAPI:
             self._chemical_engine = engine
         return self._chemical_engine
 
-    def species_from_formula(self, formula: str, phase: str | None = None):
+    def species_from_formula(
+        self, formula: str, phase: str | None = None
+    ) -> ChemicalSpecies:
         """Parse a chemical species without collapsing it into its elements."""
         from laboratory.chemistry.formula import parse_formula
         from laboratory.chemistry.models import ChemicalSpecies
@@ -267,11 +282,11 @@ class ReactionAPI:
 
     def simulate_species(
         self,
-        reactants,
+        reactants: Iterable[SpeciesAmount],
         reaction_id: str | None = None,
         *,
-        condition_observation=None,
-    ):
+        condition_observation: ReactionConditionObservation | None = None,
+    ) -> SpeciesSimulationResult:
         """Run a species-based simulation using only migrated validated models."""
         return self.chemical_engine.simulate(
             reactants,
@@ -284,8 +299,8 @@ class ReactionAPI:
         reactants: Sequence[ReactantAmount],
         reaction_id: str | None = None,
         *,
-        condition_observation=None,
-    ):
+        condition_observation: ReactionConditionObservation | None = None,
+    ) -> SpeciesSimulationResult:
         """Use explicit catalog species to interpret legacy elemental inputs.
 
         This compatibility bridge is intentionally limited to reactions whose
@@ -355,7 +370,7 @@ class ReactionAPI:
             condition_observation=condition_observation,
         )
 
-    def search_reactions(self, query: str):
+    def search_reactions(self, query: str) -> tuple[ChemicalReaction, ...]:
         """Search registered reactions by name, equation, formula, or element."""
         return self.chemical_engine.search(query, self._symbols_by_number)
 

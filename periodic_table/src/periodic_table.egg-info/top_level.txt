@@ -1,0 +1,9 @@
+assets
+domain
+laboratory
+main
+pages
+periodic_app
+services
+shared
+shell

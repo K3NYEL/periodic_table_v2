@@ -1,3 +1,4 @@
+import asyncio
 from types import SimpleNamespace
 
 import flet as ft
@@ -243,7 +244,10 @@ def test_property_rows_right_align_values_and_keep_summary_as_a_block():
     controls = grid._properties_scroll_content.controls
 
     panel_controls = grid._properties_panel.content.controls
-    assert panel_controls[0].value == "Properties"
+    heading = panel_controls[0]
+    assert heading.controls[0].value == "Properties"
+    assert heading.controls[1] is grid._close_properties_button
+    assert grid._close_properties_button.icon == ft.Icons.CLOSE
     identity_header = panel_controls[1]
     assert identity_header is grid._properties_identity_header
     assert isinstance(identity_header.controls[0], ft.Row)
@@ -282,13 +286,104 @@ def test_property_rows_right_align_values_and_keep_summary_as_a_block():
     assert grid._properties_panel.height == 560
     assert grid._properties_panel.content.scroll is None
     panel_controls = grid._properties_panel.content.controls
-    assert panel_controls[0].value == "Properties"
+    assert panel_controls[0].controls[0].value == "Properties"
+    assert panel_controls[0].controls[1] is grid._close_properties_button
     assert panel_controls[1] is grid._properties_identity_header
     assert isinstance(panel_controls[1].controls[1], ft.Divider)
     assert panel_controls[2] is grid._properties_scroll_content
     assert grid._properties_scroll_content.scroll == ft.ScrollMode.AUTO
     assert len(grid._property_value_texts) >= 25
     assert grid._open_in_lab_button is None
+
+
+def test_element_clicks_open_properties_without_toggling_them_closed():
+    grid = ElementGrid()
+    grid.update = lambda: None
+
+    assert grid._properties_expanded is True
+    assert grid._vertical_scroll.scroll is None
+
+    grid._cells[1].on_click(None)
+    assert grid._properties_expanded is True
+    assert grid._properties_column.visible is True
+    assert grid._vertical_scroll.scroll is None
+
+    grid._cells[8].on_click(None)
+    assert grid._selected_number == 8
+    assert grid._properties_expanded is True
+    assert grid._properties_column.visible is True
+    assert grid._properties_panel.visible is True
+    assert grid._property_name.value == "Oxygen"
+    assert grid._vertical_scroll.scroll is None
+
+    grid._cells[8].on_click(None)
+    assert grid._properties_expanded is True
+    assert grid._properties_column.visible is True
+    assert grid._property_name.value == "Oxygen"
+    assert grid._repeat_selection_warning.visible is True
+    assert grid._repeat_selection_warning.value == (
+        "This element is already selected."
+    )
+    assert grid._repeat_selection_warning.color == ft.Colors.RED
+
+    grid._cells[6].on_click(None)
+    assert grid._selected_number == 6
+    assert grid._properties_expanded is True
+    assert grid._property_name.value == "Carbon"
+    assert grid._repeat_selection_warning.visible is False
+
+
+def test_properties_close_button_hides_the_panel():
+    grid = ElementGrid()
+    grid.update = lambda: None
+
+    assert grid._properties_column.visible is True
+    grid._close_properties_button.on_click(None)
+
+    assert grid._properties_expanded is False
+    assert grid._properties_column.visible is False
+    assert grid._vertical_scroll.scroll == ft.ScrollMode.AUTO
+
+    grid._cells[8].on_click(None)
+    assert grid._properties_expanded is True
+    assert grid._vertical_scroll.scroll is None
+
+
+def test_repeat_selection_warning_hides_after_ten_seconds(monkeypatch):
+    grid = ElementGrid()
+    grid.update = lambda: None
+    grid.select_element(1)
+    grid.select_element(1)
+    generation = grid._warning_task_generation
+
+    async def immediate_sleep(seconds):
+        assert seconds == 10
+
+    monkeypatch.setattr(asyncio, "sleep", immediate_sleep)
+    asyncio.run(grid._hide_repeat_selection_warning(generation))
+
+    assert grid._repeat_selection_warning.visible is False
+
+
+def test_new_repeat_selection_resets_previous_warning_timeout(monkeypatch):
+    grid = ElementGrid()
+    grid.update = lambda: None
+    grid.select_element(1)
+    grid.select_element(1)
+    old_generation = grid._warning_task_generation
+    grid.select_element(1)
+    new_generation = grid._warning_task_generation
+
+    async def immediate_sleep(seconds):
+        assert seconds == 10
+
+    monkeypatch.setattr(asyncio, "sleep", immediate_sleep)
+    asyncio.run(grid._hide_repeat_selection_warning(old_generation))
+
+    assert new_generation > old_generation
+    assert grid._repeat_selection_warning.visible is True
+    asyncio.run(grid._hide_repeat_selection_warning(new_generation))
+    assert grid._repeat_selection_warning.visible is False
 
 
 def test_select_element_reuses_property_text_controls_and_alignment():
@@ -351,32 +446,15 @@ def test_subnavbar_category_and_search_controls_are_connected():
         properties_expanded = not properties_expanded
         return properties_expanded
 
-    navbar = Navbar(searches.append, toggle_properties)
-    navbar.update = lambda: None
+    navbar = Navbar(searches.append)
     navbar.search_field.on_change(
         SimpleNamespace(control=SimpleNamespace(value="Argon"))
     )
     assert searches == ["Argon"]
-    assert navbar.search_field.hint_text == "Name, symbol, #, group:8, period:4, block:d"
-    assert navbar.content.wrap is True
-    assert navbar.content.alignment == ft.MainAxisAlignment.SPACE_BETWEEN
-    assert (
-        navbar.content.vertical_alignment
-        == ft.CrossAxisAlignment.CENTER
+    assert navbar.search_field.hint_text == (
+        "Name, symbol, number, group:8, period:4, block:d"
     )
-    assert len(navbar.content.controls) == 3
-    title_container, search_container, properties_container = (
-        navbar.content.controls
-    )
-    assert title_container.width == properties_container.width
-    assert search_container.content is navbar.search_field
-    assert search_container.alignment == ft.Alignment.CENTER
-    assert search_container.width == navbar._SEARCH_FIELD_WIDTH
-    assert properties_container.content is navbar.properties_button
-    assert properties_container.alignment == ft.Alignment.CENTER_RIGHT
-    navbar.properties_button.on_click(None)
-    assert properties_expanded is False
-    assert navbar.properties_button.content == "Show properties"
+    assert navbar.content.controls == [navbar.search_field]
 
 
 def test_table_layout_adapts_to_available_width_and_properties_visibility():
@@ -418,12 +496,9 @@ def test_element_text_uses_high_contrast_colors():
     assert grid._cell_texts[104].spans[1].style.color == PHASE_COLORS["Unknown"]
 
 
-def test_navbar_uses_opaque_heading_and_phase_legend():
-    navbar = Navbar(lambda _: None, lambda: True)
-    title = navbar.content.controls[0].content
-    assert title.opacity == 1
-    assert title.color == ft.Colors.ON_SURFACE
-    assert title.size == 30
+def test_navbar_contains_only_the_search_field():
+    navbar = Navbar(lambda _: None)
+    assert navbar.content.controls == [navbar.search_field]
     assert navbar.padding.left == 10
 
     subnavbar = SubNavbar(lambda _: None)

@@ -701,3 +701,26 @@ def test_exact_temperature_condition_is_assessed_without_other_requirements():
     assert failed.support == ReactionSupport.CONDITIONS_NOT_SATISFIED
     assert failed.reaction_extent_moles == 0
     assert unknown.support == ReactionSupport.CONDITIONS_UNKNOWN
+
+
+def test_simulate_normalizes_the_input_mixture_only_once(monkeypatch):
+    api = _api()
+    engine = api.chemical_engine
+    normalize = engine._normalize_mixture
+    calls = 0
+
+    def counted_normalize(mixture):
+        nonlocal calls
+        calls += 1
+        return normalize(mixture)
+
+    monkeypatch.setattr(engine, "_normalize_mixture", counted_normalize)
+    engine.simulate(
+        [
+            SpeciesAmount(api.species_from_formula("H₂"), 4),
+            SpeciesAmount(api.species_from_formula("O₂"), 2),
+        ],
+        reaction_id="water-synthesis",
+    )
+
+    assert calls == 1

@@ -22,11 +22,7 @@ class Table(ft.Container):
             initial_width=initial_width,
             is_dark=is_dark,
         )
-        self.navbar = Navbar(
-            self.element.set_query,
-            self.element.toggle_properties,
-            properties_expanded,
-        )
+        self.navbar = Navbar(self.element.set_query)
         self.sub_navbar = SubNavbar(self.element.set_category, is_dark=is_dark)
         super().__init__(
             content=ft.Column(
@@ -44,20 +40,19 @@ class Table(ft.Container):
             padding=0,
             margin=0,
         )
-        if entry_animation_ms > 0:
-            self.opacity = 0
-            self.animate_opacity = ft.Animation(
-                entry_animation_ms,
-                ft.AnimationCurve.EASE_OUT,
-            )
+    def set_properties_expanded(self, expanded: bool) -> None:
+        try:
+            self.element.set_properties_expanded(expanded)
+        except RuntimeError:
+            pass
 
     def apply_theme(self, is_dark: bool) -> None:
-        self.element.apply_theme(is_dark)
-        self.sub_navbar.apply_theme(is_dark)
+        try:
+            self.element.apply_theme(is_dark)
+        except RuntimeError:
+            pass
+        try:
+            self.sub_navbar.apply_theme(is_dark)
+        except RuntimeError:
+            pass
 
-    def did_mount(self):
-        """Reveal the table after Flet attaches it to the page."""
-        super().did_mount()
-        if self.opacity == 0:
-            self.opacity = 1
-            self.update()

@@ -153,7 +153,7 @@ def test_chart_route_uses_catalog_page(monkeypatch, tmp_path):
     main_content = page.views[0].controls[0].controls[1]
 
     assert isinstance(main_content.content, Chart)
-    assert main_content.content.content.controls[0].content.value == "Catalog"
+    assert main_content.content._integrated_list.controls
 
 
 

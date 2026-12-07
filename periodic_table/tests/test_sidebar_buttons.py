@@ -102,6 +102,7 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     navigation_buttons = sidebar._navigation_buttons
 
     assert isinstance(main_content.content, Home)
+    cached_home = main_content.content
     assert navigation_buttons._indicators["/"].bgcolor == ft.Colors.PRIMARY
 
     table_button = sidebar._sidebar_buttons.content.controls[1]
@@ -110,8 +111,13 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     assert page.views[0] is original_view
     assert page.views[0].route == "/table"
     assert isinstance(main_content.content, Table)
+    cached_table = main_content.content
     assert navigation_buttons._indicators["/table"].bgcolor == ft.Colors.PRIMARY
     assert navigation_buttons._indicators["/"].bgcolor == ft.Colors.TRANSPARENT
+    page.navigate("/")
+    assert main_content.content is cached_home
+    page.navigate("/table")
+    assert main_content.content is cached_table
     page.navigate("/laboratory")
     assert isinstance(main_content.content, Laboratory)
     assert page.views[0].route == "/laboratory"
@@ -119,6 +125,7 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     page.navigate("/settings")
     assert isinstance(main_content.content, Settings)
     settings = main_content.content
+    cached_settings = settings
     settings.update = lambda: None
     settings._theme_buttons[ft.ThemeMode.LIGHT].on_click(None)
     assert page.theme_mode == ft.ThemeMode.LIGHT
@@ -132,12 +139,13 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     )
     page.navigate("/table")
     table = main_content.content
-    assert isinstance(table, Table)
+    assert table is cached_table
     assert table.element._properties_expanded is False
-    assert table.navbar.properties_button.content == "Show properties"
+    assert table.element._properties_column.visible is False
 
     page.navigate("/settings")
     settings = main_content.content
+    assert settings is cached_settings
     settings.update = lambda: None
     settings._theme_buttons[ft.ThemeMode.LIGHT].on_click(None)
     assert page.theme_mode == ft.ThemeMode.LIGHT
@@ -145,8 +153,9 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     assert page.theme_mode == ft.ThemeMode.SYSTEM
     page.navigate("/table")
     table = main_content.content
+    assert table is cached_table
     assert table.element._properties_expanded is True
-    assert table.navbar.properties_button.content == "Hide properties"
+    assert table.element._properties_column.visible is True
 
 
 
@@ -187,10 +196,11 @@ def test_opening_selected_element_in_laboratory_is_a_one_time_handoff():
     assert page.route == "/laboratory"
     assert sidebar._navigation_buttons._indicators["/laboratory"].bgcolor == ft.Colors.PRIMARY
 
+    page.navigate("/table")
     page.navigate("/laboratory")
     reopened_laboratory = main_content.content
-    assert isinstance(reopened_laboratory, Laboratory)
-    assert reopened_laboratory._selected_element_numbers == []
+    assert reopened_laboratory is laboratory
+    assert reopened_laboratory._selected_element_numbers == [8]
 
 
 
@@ -242,11 +252,14 @@ def test_integrated_reaction_dialog_loads_reactants_into_laboratory_once():
     assert laboratory._amount_fields[8].value == "2"
     assert laboratory._reaction_result.visible is False
 
+    page.navigate("/chart")
+    assert main_content.content is chart
     page.navigate("/laboratory")
     reopened_laboratory = main_content.content
-    assert isinstance(reopened_laboratory, Laboratory)
-    assert reopened_laboratory._selected_element_numbers == []
-    assert reopened_laboratory._amount_fields == {}
+    assert reopened_laboratory is laboratory
+    assert reopened_laboratory._selected_element_numbers == [1, 8]
+    assert reopened_laboratory._amount_fields[1].value == "4"
+    assert reopened_laboratory._amount_fields[8].value == "2"
 
 
 def test_route_change_callback_accepts_flet_route_event():
@@ -296,5 +309,15 @@ def test_chart_route_uses_the_catalog_page():
 
     main_content = page.views[0].controls[0].controls[1]
     assert isinstance(main_content.content, Chart)
-    assert main_content.content.content.controls[0].content.value == "Catalog"
+    assert main_content.content._integrated_list.controls
 
+
+
+def test_table_has_no_properties_toggle_in_navbar():
+    table = Table()
+    table.element.update = lambda: None
+    assert table.navbar.content.controls == [table.navbar.search_field]
+    assert table.element._close_properties_button.icon == ft.Icons.CLOSE
+    assert table.element._properties_column.visible is True
+    table.element._close_properties_button.on_click(None)
+    assert table.element._properties_column.visible is False
