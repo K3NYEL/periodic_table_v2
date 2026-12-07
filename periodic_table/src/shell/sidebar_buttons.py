@@ -89,13 +89,7 @@ class SidebarButtons(ft.Column):
         )
         button = ft.OutlinedButton(
             on_click=lambda _: on_navigate(route),
-            on_hover=self._on_button_hover,
             height=_BUTTON_HEIGHT,
-            scale=1,
-            animate_scale=ft.Animation(
-                duration=120,
-                curve=ft.AnimationCurve.EASE_OUT,
-            ),
             style=self._button_style(False),
             content=row,
         )
@@ -105,13 +99,6 @@ class SidebarButtons(ft.Column):
         self._indicators[route] = indicator
         self._button_content[route] = (icon_control, label)
         return button
-
-    @staticmethod
-    def _on_button_hover(event: ft.ControlEvent) -> None:
-        event.control.scale = (
-            1.015 if str(event.data).lower() == "true" else 1
-        )
-        event.control.update()
 
     def set_collapsed(self, collapsed: bool) -> None:
         """Modo compacto: solo iconos (con tooltip) en vez de icono + texto."""
@@ -136,7 +123,6 @@ class SidebarButtons(ft.Column):
         for button_route, button in self._buttons.items():
             is_active = button_route == route
             button.style = self._button_style(is_active)
-            button.scale = 1.015 if is_active else 1
             icon, label = self._button_content[button_route]
             color = ACCENT if is_active else ft.Colors.ON_SURFACE_VARIANT
             icon.color = color
