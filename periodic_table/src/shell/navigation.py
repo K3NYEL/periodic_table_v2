@@ -44,7 +44,6 @@ class NavigationController:
     def open_reaction_in_lab(self, reaction_id: str) -> None:
         """Queue one selected reaction and navigate to the laboratory."""
         self.pending_laboratory_reaction_id = reaction_id
-        self.page.pop_dialog()
         self.page.navigate("/laboratory")
 
     def set_default_properties_expanded(self, expanded: bool) -> None:
