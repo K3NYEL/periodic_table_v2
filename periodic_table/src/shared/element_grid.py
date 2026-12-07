@@ -158,7 +158,9 @@ class ElementGrid(ft.Container):
         self._vertical_scroll = ft.Column(
             controls=[self._layout],
             expand=True,
-            scroll=ft.ScrollMode.AUTO,
+            scroll=(
+                None if self._properties_expanded else ft.ScrollMode.AUTO
+            ),
             spacing=0,
         )
         super().__init__(
@@ -826,6 +828,9 @@ class ElementGrid(ft.Container):
         layout_changed = self._update_responsive_layout()
         self._resize_signature = None
         self._resize_table(force=layout_changed)
+        self._vertical_scroll.scroll = (
+            None if expanded else ft.ScrollMode.AUTO
+        )
         self._table_scroller.scroll = (
             ft.ScrollMode.AUTO if self._available_width < _TABLE_MIN_WIDTH else None
         )
@@ -852,15 +857,12 @@ class ElementGrid(ft.Container):
         if number not in self._matching_numbers:
             raise ValueError(f"Element {number} is not available in the current view")
         previous_number = self._selected_number
-        if number == previous_number and self._properties_expanded:
-            self.set_properties_expanded(False)
-        else:
-            self._selected_number = number
-            self._properties_panel.visible = True
-            self._properties_status.visible = False
-            self._update_properties_content(self._elements[number])
-            if not self._properties_expanded:
-                self.set_properties_expanded(True)
+        self._selected_number = number
+        self._properties_panel.visible = True
+        self._properties_status.visible = False
+        self._update_properties_content(self._elements[number])
+        if not self._properties_expanded:
+            self.set_properties_expanded(True)
         for cell_number in {previous_number, number} - {None}:
             cell = self._cells[cell_number]
             is_selected = cell_number == number
