@@ -102,6 +102,7 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     navigation_buttons = sidebar._navigation_buttons
 
     assert isinstance(main_content.content, Home)
+    cached_home = main_content.content
     assert navigation_buttons._indicators["/"].bgcolor == ft.Colors.PRIMARY
 
     table_button = sidebar._sidebar_buttons.content.controls[1]
@@ -113,7 +114,6 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     cached_table = main_content.content
     assert navigation_buttons._indicators["/table"].bgcolor == ft.Colors.PRIMARY
     assert navigation_buttons._indicators["/"].bgcolor == ft.Colors.TRANSPARENT
-    cached_home = main_content.content if isinstance(main_content.content, Home) else None
     page.navigate("/")
     assert main_content.content is cached_home
     page.navigate("/table")
