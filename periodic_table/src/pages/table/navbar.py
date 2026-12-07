@@ -58,7 +58,10 @@ class Navbar(ft.Container):
         self.properties_button.icon = (
             ft.Icons.VISIBILITY_OFF if expanded else ft.Icons.VISIBILITY
         )
-        self.update()
+        try:
+            self.update()
+        except RuntimeError:
+            pass
 
     def _toggle_properties(self) -> None:
         self.set_properties_expanded(self._on_toggle_properties())
