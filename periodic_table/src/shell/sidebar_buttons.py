@@ -123,7 +123,7 @@ class SidebarButtons(ft.Column):
             indicator.width = 0 if collapsed else 4
             label_container.width = 150
             label_container.opacity = 0 if collapsed else 1
-            icon_container.margin = ft.Margin.only(left=16 if collapsed else 0)
+            icon_container.margin = ft.Margin.only(left=0)
             row.alignment = ft.MainAxisAlignment.START
             self._buttons[route].tooltip = (
                 self._labels[route] if collapsed else None
