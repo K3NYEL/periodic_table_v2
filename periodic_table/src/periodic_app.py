@@ -2,19 +2,11 @@
 
 from __future__ import annotations
 
-import logging
-from collections.abc import Callable
-
 import flet as ft
 
 from shared.theme import is_dark
 from shell.navigation import NavigationController
 from shell.sidebar import Sidebar
-
-
-_logger = logging.getLogger(__name__)
-
-
 def _app(page: ft.Page) -> None:
     """Configure the persistent shell and delegate route state to navigation."""
     page.theme = ft.Theme(color_scheme_seed=ft.Colors.BLUE)
