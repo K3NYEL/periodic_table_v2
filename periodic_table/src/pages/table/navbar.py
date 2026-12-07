@@ -4,18 +4,11 @@ import flet as ft
 
 
 class Navbar(ft.Container):
-    def __init__(
-        self,
-        on_search: Callable[[str], None],
-        on_toggle_properties: Callable[[], bool],
-        properties_expanded: bool = True,
-    ):
-        self._on_toggle_properties = on_toggle_properties
-        self._properties_expanded = properties_expanded
+    def __init__(self, on_search: Callable[[str], None]):
         self.search_field = ft.TextField(
             hint_text="Name, symbol, number, group:8, period:4, block:d",
             prefix_icon=ft.Icons.SEARCH,
-            expand=1,
+            expand=True,
             dense=True,
             on_change=lambda event: on_search(event.control.value or ""),
             border={
@@ -29,39 +22,13 @@ class Navbar(ft.Container):
                 ),
             },
         )
-        self.properties_button = ft.TextButton(
-            content="Hide properties" if properties_expanded else "Show properties",
-            icon=(
-                ft.Icons.VISIBILITY_OFF
-                if properties_expanded
-                else ft.Icons.VISIBILITY
-            ),
-            on_click=lambda _: self._toggle_properties(),
-        )
         super().__init__(
             content=ft.Row(
-                controls=[self.search_field, self.properties_button],
+                controls=[self.search_field],
                 alignment=ft.MainAxisAlignment.START,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 expand=True,
-                spacing=12,
             ),
             min_height=75,
             padding=ft.Padding.symmetric(horizontal=10, vertical=14),
         )
-
-    def set_properties_expanded(self, expanded: bool) -> None:
-        self._properties_expanded = expanded
-        self.properties_button.content = (
-            "Hide properties" if expanded else "Show properties"
-        )
-        self.properties_button.icon = (
-            ft.Icons.VISIBILITY_OFF if expanded else ft.Icons.VISIBILITY
-        )
-        try:
-            self.update()
-        except RuntimeError:
-            pass
-
-    def _toggle_properties(self) -> None:
-        self.set_properties_expanded(self._on_toggle_properties())
