@@ -598,23 +598,40 @@ class ElementGrid(ft.Container):
             ft.ScrollMode.AUTO if self._available_width < _TABLE_MIN_WIDTH else None
         )
         self.update()
-        if expanded:
+        if self.page is not None:
+            if expanded:
+                self.page.run_task(
+                    self._show_properties_column_after_frame,
+                    generation,
+                )
+            else:
+                self.page.run_task(
+                    self._hide_properties_column_after_animation,
+                    generation,
+                )
+        elif expanded:
             self._properties_column.opacity = 1
             self._properties_column.scale = 1
-            self.update()
-        elif self.page is not None:
-            self.page.run_task(
-                self._hide_properties_column_after_animation,
-                generation,
-            )
         else:
             self._properties_column.visible = False
         return self._properties_expanded
 
+    async def _show_properties_column_after_frame(self, generation: int) -> None:
+        import asyncio
+
+        await asyncio.sleep(0.03)
+        if (
+            generation == self._properties_visibility_generation
+            and self._properties_expanded
+        ):
+            self._properties_column.opacity = 1
+            self._properties_column.scale = 1
+            self._properties_column.update()
+
     async def _hide_properties_column_after_animation(self, generation: int) -> None:
         import asyncio
 
-        await asyncio.sleep(0.17)
+        await asyncio.sleep(0.18)
         if (
             generation == self._properties_visibility_generation
             and not self._properties_expanded
