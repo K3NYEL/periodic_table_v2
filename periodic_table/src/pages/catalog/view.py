@@ -343,6 +343,31 @@ class Chart(ft.Container):
             if reaction.electron_mode == "transfer"
             else "Electron sharing"
         )
+        primary_product = reaction.products[0]
+        product_name = product_display_name(primary_product.formula)
+        image_frame = ft.Container(
+            content=ft.Text(
+                "Loading product photo...",
+                size=12,
+                color=ft.Colors.ON_SURFACE_VARIANT,
+            ),
+            height=104,
+            alignment=ft.Alignment.CENTER,
+            bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
+            border_radius=8,
+        )
+        attribution = ft.Text(
+            "Wikimedia Commons",
+            size=9,
+            color=ft.Colors.ON_SURFACE_VARIANT,
+            max_lines=1,
+            overflow=ft.TextOverflow.ELLIPSIS,
+        )
+        source_link = ft.TextButton(
+            content="Image source",
+            disabled=True,
+            style=ft.ButtonStyle(padding=0),
+        )
         front = ft.Column(
             controls=[
                 ft.Row(
@@ -371,35 +396,28 @@ class Chart(ft.Container):
                     spacing=6,
                     vertical_alignment=ft.CrossAxisAlignment.START,
                 ),
-                ft.Container(
-                    content=ft.Text(
-                        reaction.equation,
-                        size=16,
-                        weight=ft.FontWeight.W_600,
-                        color=ft.Colors.PRIMARY,
-                        text_align=ft.TextAlign.CENTER,
-                        max_lines=2,
-                        overflow=ft.TextOverflow.ELLIPSIS,
-                    ),
-                    alignment=ft.Alignment.CENTER,
-                    padding=ft.Padding.symmetric(vertical=8, horizontal=4),
-                    border=ft.Border.only(
-                        top=ft.BorderSide(1, _CARD_BORDER),
-                        bottom=ft.BorderSide(1, _CARD_BORDER),
-                    ),
+                ft.Column(
+                    controls=[
+                        ft.Text(
+                            product_name,
+                            size=12,
+                            weight=ft.FontWeight.W_600,
+                            color=ft.Colors.ON_SURFACE_VARIANT,
+                        ),
+                        image_frame,
+                        ft.Row(
+                            controls=[attribution, source_link],
+                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        ),
+                    ],
+                    spacing=2,
+                    tight=True,
                 ),
                 ft.Column(
                     controls=[
                         _detail_label("ELEMENTS INVOLVED"),
                         _detail_chips(reactants),
-                    ],
-                    spacing=5,
-                    tight=True,
-                ),
-                ft.Column(
-                    controls=[
-                        _detail_label("PRODUCTS"),
-                        _detail_chips(products),
                     ],
                     spacing=5,
                     tight=True,
@@ -476,6 +494,14 @@ class Chart(ft.Container):
             card=card,
             front=front,
         )
+        if isinstance(self._page, ft.Page):
+            self._page.run_task(
+                self._load_reaction_product_image,
+                primary_product.formula,
+                image_frame,
+                attribution,
+                source_link,
+            )
         return wrapper
 
     def _build_reaction_back(self, state: _ReactionCardState) -> ft.Control:
@@ -485,31 +511,6 @@ class Chart(ft.Container):
             for number, count in sorted(reaction.reactant_atom_counts.items())
             if number in ELEMENTS_BY_NUMBER
         ]
-        primary_product = reaction.products[0]
-        product_name = product_display_name(primary_product.formula)
-        image_frame = ft.Container(
-            content=ft.Text(
-                "Loading product photo...",
-                size=12,
-                color=ft.Colors.ON_SURFACE_VARIANT,
-            ),
-            height=104,
-            alignment=ft.Alignment.CENTER,
-            bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
-            border_radius=8,
-        )
-        attribution = ft.Text(
-            "Image provided by Wikimedia Commons",
-            size=9,
-            color=ft.Colors.ON_SURFACE_VARIANT,
-            max_lines=1,
-            overflow=ft.TextOverflow.ELLIPSIS,
-        )
-        source_link = ft.TextButton(
-            content="Image source",
-            disabled=True,
-            style=ft.ButtonStyle(padding=0),
-        )
         header = ft.Row(
             controls=[
                 ft.Text(
@@ -535,16 +536,6 @@ class Chart(ft.Container):
         controls: list[ft.Control] = [
             header,
             ft.Column(
-                controls=[
-                    _detail_label(f"Main product · {product_name}"),
-                    image_frame,
-                    attribution,
-                    source_link,
-                ],
-                spacing=4,
-                tight=True,
-            ),
-            ft.Column(
                 controls=[_detail_label("Reactants"), _detail_chips(reactants)],
                 spacing=3,
                 tight=True,
@@ -563,14 +554,6 @@ class Chart(ft.Container):
                 tight=True,
             ),
         ]
-        if isinstance(self._page, ft.Page):
-            self._page.run_task(
-                self._load_reaction_product_image,
-                primary_product.formula,
-                image_frame,
-                attribution,
-                source_link,
-            )
         if self._on_open_in_lab is not None:
             controls.append(
                 ft.OutlinedButton(
