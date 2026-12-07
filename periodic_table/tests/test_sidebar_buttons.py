@@ -298,3 +298,20 @@ def test_chart_route_uses_the_catalog_page():
     assert isinstance(main_content.content, Chart)
     assert main_content.content.content.controls[0].content.value == "Catalog"
 
+
+
+def test_table_navbar_button_toggles_properties_panel_state():
+    table = Table(initial_width=1100)
+    table.element.update = lambda: None
+    table.navbar.update = lambda: None
+
+    assert table.navbar.properties_button.content == "Hide properties"
+    table.navbar.properties_button.on_click(None)
+
+    assert table.element._properties_expanded is False
+    assert table.navbar.properties_button.content == "Show properties"
+
+    table.navbar.properties_button.on_click(None)
+
+    assert table.element._properties_expanded is True
+    assert table.navbar.properties_button.content == "Hide properties"
