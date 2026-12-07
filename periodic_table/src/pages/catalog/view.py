@@ -497,7 +497,6 @@ class Chart(ft.Container):
             alignment=ft.Alignment.CENTER,
             bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
             border_radius=8,
-            clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
         )
         attribution = ft.Text(
             "Image provided by Wikimedia Commons",
@@ -558,7 +557,7 @@ class Chart(ft.Container):
                 tight=True,
             ),
         ]
-        if self._page is not None:
+        if isinstance(self._page, ft.Page):
             self._page.run_task(
                 self._load_reaction_product_image,
                 primary_product.formula,
@@ -608,7 +607,11 @@ class Chart(ft.Container):
                 fit=ft.BoxFit.COVER,
                 border_radius=8,
             )
-            attribution.value = product_image.attribution or "Wikimedia Commons"
+            attribution.value = (
+                f"{product_image.attribution} · {product_image.source_url}"
+                if product_image.attribution
+                else product_image.source_url
+            )
         image_frame.update()
         attribution.update()
 
