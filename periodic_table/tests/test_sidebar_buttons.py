@@ -315,6 +315,7 @@ def test_chart_route_uses_the_catalog_page():
 
 def test_table_has_no_properties_toggle_in_navbar():
     table = Table()
+    table.element.update = lambda: None
     assert table.navbar.content.controls == [table.navbar.search_field]
     assert table.element._close_properties_button.icon == ft.Icons.CLOSE
     assert table.element._properties_column.visible is True
