@@ -34,7 +34,7 @@ For more details on running the app, refer to the [Getting Started Guide](https:
 - `src/services/` contains application services.
 - `tests/` contains app and component tests.
 
-## Laboratory chemical reaction engine
+## Application navigation\n\nRoute resolution, one-time handoffs, and page lifecycle are documented in [`periodic_table/docs/navigation-lifecycle.md`](periodic_table/docs/navigation-lifecycle.md).\n\n## Laboratory chemical reaction engine
 
 The original 15 reactions remain in `src/laboratory/reaction_catalog.py`. The species-aware engine migrates them lazily through the existing `ReactionAPI`, cross-checks the equations against the original atom counts and product definitions, then validates atom and charge conservation. The old catalog is not deleted or overwritten.
 
