@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import flet as ft
 
 from pages.catalog.view import Chart
@@ -22,7 +24,7 @@ class NavigationController:
         sidebar: Sidebar,
         main_content: ft.Container,
         view: ft.View,
-        set_theme_mode,
+        set_theme_mode: Callable[[ft.ThemeMode], None],
     ) -> None:
         self.page = page
         self.sidebar = sidebar
@@ -48,7 +50,7 @@ class NavigationController:
     def set_default_properties_expanded(self, expanded: bool) -> None:
         self.properties_expanded = expanded
 
-    def content_for_route(self, route: str):
+    def content_for_route(self, route: str) -> ft.Control:
         """Create route content and consume transient handoff data exactly once."""
         if route == "/":
             return Home(self.page.navigate)
