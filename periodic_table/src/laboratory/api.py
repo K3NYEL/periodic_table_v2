@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from math import isclose, isfinite
 from pathlib import Path
@@ -281,7 +282,7 @@ class ReactionAPI:
 
     def simulate_species(
         self,
-        reactants: Sequence[SpeciesAmount],
+        reactants: Iterable[SpeciesAmount],
         reaction_id: str | None = None,
         *,
         condition_observation: ReactionConditionObservation | None = None,
