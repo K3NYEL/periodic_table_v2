@@ -25,8 +25,8 @@ state, and other page-local state.
 
 Catalog remains cached under the same general rule. It is not a special-case
 cache anymore; all registered and placeholder routes use the same route cache.
-Theme changes are applied to every cached page that exposes `apply_theme`,
-including pages that are currently inactive.
+Theme changes are applied to the active page immediately. Cached pages receive
+the current theme when they are opened again.
 
 The Settings option for the default properties-panel visibility also updates an
 already-cached Table instance, so its visible state stays consistent with the
@@ -36,7 +36,9 @@ setting.
 Opening an element from the table queues its atomic number before navigating
 to `/laboratory`. Opening a catalog reaction queues its reaction ID, closes
 the dialog, and navigates to the same route. The controller copies and clears
-the queued value before constructing Laboratory, so revisiting the route does
+the queued value before applying it to the cached Laboratory instance. A reaction
+handoff replaces the elemental mixture with that reaction's reactants; an element
+handoff adds the element if it is not already selected. Revisiting the route does
 not replay an old selection.
 
 ## Validation
