@@ -67,6 +67,10 @@ class SidebarButtons(ft.Column):
             height=22,
             border_radius=2,
             bgcolor=ft.Colors.TRANSPARENT,
+            animate=ft.Animation(
+                duration=140,
+                curve=ft.AnimationCurve.EASE_OUT,
+            ),
         )
         row = ft.Row(
             controls=[
@@ -85,7 +89,13 @@ class SidebarButtons(ft.Column):
         )
         button = ft.OutlinedButton(
             on_click=lambda _: on_navigate(route),
+            on_hover=self._on_button_hover,
             height=_BUTTON_HEIGHT,
+            scale=1,
+            animate_scale=ft.Animation(
+                duration=120,
+                curve=ft.AnimationCurve.EASE_OUT,
+            ),
             style=self._button_style(False),
             content=row,
         )
@@ -95,6 +105,13 @@ class SidebarButtons(ft.Column):
         self._indicators[route] = indicator
         self._button_content[route] = (icon_control, label)
         return button
+
+    @staticmethod
+    def _on_button_hover(event: ft.ControlEvent) -> None:
+        event.control.scale = (
+            1.015 if str(event.data).lower() == "true" else 1
+        )
+        event.control.update()
 
     def set_collapsed(self, collapsed: bool) -> None:
         """Modo compacto: solo iconos (con tooltip) en vez de icono + texto."""
