@@ -512,7 +512,7 @@ class Chart(ft.Container):
             self._set_reaction_face(state, flipped)
             self._flipped_reaction_id = state.reaction.id if flipped else None
             return
-        self._page.run_task(self._finish_reaction_flip(state, flipped))
+        self._page.run_task(self._finish_reaction_flip, state, flipped)
 
     async def _finish_reaction_flip(
         self,
