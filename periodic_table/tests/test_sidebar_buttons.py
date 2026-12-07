@@ -236,7 +236,7 @@ def test_opening_selected_element_in_laboratory_is_a_one_time_handoff():
 
 
 
-def test_integrated_reaction_dialog_loads_reactants_into_laboratory_once():
+def test_integrated_reaction_card_flips_and_loads_reactants_into_laboratory_once():
     class FakePage:
         def __init__(self):
             self.route = "/chart"
@@ -245,17 +245,10 @@ def test_integrated_reaction_dialog_loads_reactants_into_laboratory_once():
             self.padding = 0
             self.on_route_change = None
             self.services = []
-            self.dialog = None
 
         def navigate(self, route):
             self.route = route
             self.on_route_change(SimpleNamespace(route=route))
-
-        def show_dialog(self, dialog):
-            self.dialog = dialog
-
-        def pop_dialog(self):
-            self.dialog = None
 
         def update(self):
             pass
@@ -269,15 +262,15 @@ def test_integrated_reaction_dialog_loads_reactants_into_laboratory_once():
     reaction_card = next(
         card.content
         for card in chart._integrated_list.controls
-        if card.content.content.data == "water-synthesis"
+        if card.data == "water-synthesis"
     )
     reaction_card.on_tap(None)
-    assert page.dialog is not None
-    page.dialog.actions[1].on_click(None)
+    open_button = reaction_card.content.content.controls[-1]
+    assert isinstance(open_button, ft.OutlinedButton)
+    open_button.on_click(None)
 
     laboratory = main_content.content
     assert isinstance(laboratory, Laboratory)
-    assert page.dialog is None
     assert page.route == "/laboratory"
     assert laboratory._selected_element_numbers == [1, 8]
     assert laboratory._amount_fields[1].value == "4"
@@ -286,12 +279,14 @@ def test_integrated_reaction_dialog_loads_reactants_into_laboratory_once():
 
     page.navigate("/chart")
     assert main_content.content is chart
+    assert chart._reaction_states["water-synthesis"].flipped is False
     page.navigate("/laboratory")
     reopened_laboratory = main_content.content
     assert reopened_laboratory is laboratory
     assert reopened_laboratory._selected_element_numbers == [1, 8]
     assert reopened_laboratory._amount_fields[1].value == "4"
     assert reopened_laboratory._amount_fields[8].value == "2"
+
 
 
 def test_route_change_callback_accepts_flet_route_event():
