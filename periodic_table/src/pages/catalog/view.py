@@ -328,36 +328,111 @@ class Chart(ft.Container):
         return max(180, (width - 12 * (columns - 1)) / columns)
 
     def _reaction_card(self, reaction) -> ft.Container:
+        reactants = [
+            f"{ELEMENTS_BY_NUMBER[number].symbol} · {count}"
+            for number, count in sorted(reaction.reactant_atom_counts.items())
+            if number in ELEMENTS_BY_NUMBER
+        ]
+        products = [product.formula for product in reaction.products]
+        electron_label = (
+            "Electron transfer"
+            if reaction.electron_mode == "transfer"
+            else "Electron sharing"
+        )
         front = ft.Column(
             controls=[
-                ft.Text(
-                    reaction.name,
-                    weight=ft.FontWeight.W_600,
-                    color=ft.Colors.ON_SURFACE,
-                    max_lines=1,
-                    overflow=ft.TextOverflow.ELLIPSIS,
-                ),
-                ft.Text(
-                    reaction.equation,
-                    size=16,
-                    color=ft.Colors.PRIMARY,
-                    max_lines=1,
-                    overflow=ft.TextOverflow.ELLIPSIS,
+                ft.Row(
+                    controls=[
+                        ft.Text(
+                            reaction.name,
+                            size=15,
+                            weight=ft.FontWeight.W_600,
+                            color=ft.Colors.ON_SURFACE,
+                            max_lines=2,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                            expand=True,
+                        ),
+                        ft.Container(
+                            content=ft.Text(
+                                "INTEGRATED",
+                                size=9,
+                                weight=ft.FontWeight.W_600,
+                                color=ft.Colors.ON_SURFACE_VARIANT,
+                            ),
+                            padding=ft.Padding.symmetric(horizontal=7, vertical=4),
+                            border=ft.Border.all(1, _CARD_BORDER),
+                            border_radius=20,
+                        ),
+                    ],
+                    spacing=6,
+                    vertical_alignment=ft.CrossAxisAlignment.START,
                 ),
                 ft.Container(
                     content=ft.Text(
-                        "Integrated",
-                        size=11,
-                        color=ft.Colors.ON_SURFACE_VARIANT,
+                        reaction.equation,
+                        size=16,
+                        weight=ft.FontWeight.W_600,
+                        color=ft.Colors.PRIMARY,
+                        text_align=ft.TextAlign.CENTER,
+                        max_lines=2,
+                        overflow=ft.TextOverflow.ELLIPSIS,
                     ),
-                    padding=ft.Padding.symmetric(horizontal=8, vertical=2),
-                    border=ft.Border.all(1, _CARD_BORDER),
-                    border_radius=20,
+                    alignment=ft.Alignment.CENTER,
+                    padding=ft.Padding.symmetric(vertical=8, horizontal=4),
+                    border=ft.Border.only(
+                        top=ft.BorderSide(1, _CARD_BORDER),
+                        bottom=ft.BorderSide(1, _CARD_BORDER),
+                    ),
+                ),
+                ft.Column(
+                    controls=[
+                        _detail_label("ELEMENTS INVOLVED"),
+                        _detail_chips(reactants),
+                    ],
+                    spacing=5,
+                    tight=True,
+                ),
+                ft.Column(
+                    controls=[
+                        _detail_label("PRODUCTS"),
+                        _detail_chips(products),
+                    ],
+                    spacing=5,
+                    tight=True,
+                ),
+                ft.Row(
+                    controls=[
+                        ft.Icon(
+                            ft.Icons.SWAP_HORIZ if reaction.electron_mode == "transfer"
+                            else ft.Icons.SHARE,
+                            size=15,
+                            color=ft.Colors.PRIMARY,
+                        ),
+                        ft.Text(
+                            electron_label,
+                            size=12,
+                            color=ft.Colors.ON_SURFACE_VARIANT,
+                            expand=True,
+                        ),
+                        ft.Text(
+                            "View details",
+                            size=11,
+                            color=ft.Colors.PRIMARY,
+                        ),
+                        ft.Icon(
+                            ft.Icons.ARROW_FORWARD,
+                            size=14,
+                            color=ft.Colors.PRIMARY,
+                        ),
+                    ],
+                    spacing=5,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
             ],
-            spacing=3,
+            spacing=10,
             tight=True,
             alignment=ft.MainAxisAlignment.CENTER,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
         front.expand = True
         front.alignment = ft.MainAxisAlignment.CENTER
@@ -377,7 +452,7 @@ class Chart(ft.Container):
             data=reaction.id,
         )
         wrapper = ft.Container(
-            col={"xs": 12, "sm": 6, "md": 4, "xl": 3},
+            col={"xs": 12, "sm": 6, "md": 6, "lg": 4, "xl": 3},
             content=ft.GestureDetector(
                 content=card,
                 mouse_cursor=ft.MouseCursor.CLICK,
