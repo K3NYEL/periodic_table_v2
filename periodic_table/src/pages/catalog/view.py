@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from math import pi
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -20,8 +21,27 @@ from laboratory.reference_catalogs import (
 _CARD_BACKGROUND = ft.Colors.SURFACE
 _CARD_BORDER = ft.Colors.OUTLINE_VARIANT
 
-_EDGE_ON = 0.02
-_FLIP_HALF_MS = 130
+_CARD_HEIGHT = 260
+_FLIP_HALF_MS = 260
+_FLIP_FRAME_MS = 16
+
+
+def _reaction_transform(angle: float) -> ft.Transform:
+    matrix = ft.Matrix4.identity().set_entry(3, 2, 0.0015).rotate_y(angle)
+    return ft.Transform(
+        matrix=matrix,
+        alignment=ft.Alignment.CENTER,
+        filter_quality=ft.FilterQuality.MEDIUM,
+    )
+
+
+def _reaction_face_transform(flipped: bool) -> ft.Transform:
+    matrix = ft.Matrix4.identity().rotate_y(pi if flipped else 0)
+    return ft.Transform(
+        matrix=matrix,
+        alignment=ft.Alignment.CENTER,
+        filter_quality=ft.FilterQuality.MEDIUM,
+    )
 
 
 @dataclass
@@ -33,6 +53,7 @@ class _ReactionCardState:
     back: ft.Control | None = None
     flipped: bool = False
     busy: bool = False
+    angle: float = 0.0
 
 
 def _detail_label(value: str) -> ft.Text:
@@ -338,13 +359,15 @@ class Chart(ft.Container):
             tight=True,
             alignment=ft.MainAxisAlignment.CENTER,
         )
+        front.expand = True
+        front.alignment = ft.MainAxisAlignment.CENTER
+        front.horizontal_alignment = ft.CrossAxisAlignment.STRETCH
+        front.transform = _reaction_face_transform(False)
         card = ft.Container(
             content=front,
-            height=88,
+            height=_CARD_HEIGHT,
             width=float("inf"),
-            scale=1,
-            animate_scale=ft.Animation(130, ft.AnimationCurve.EASE_OUT),
-            animate_size=ft.Animation(220, ft.AnimationCurve.EASE_IN_OUT),
+            transform=_reaction_transform(0),
             padding=11,
             bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
             border=ft.Border.all(1, _CARD_BORDER),
@@ -451,16 +474,18 @@ class Chart(ft.Container):
         return ft.Column(
             controls=controls,
             spacing=8,
-            tight=True,
+            expand=True,
+            scroll=ft.ScrollMode.AUTO,
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
 
     def _set_reaction_face(self, state: _ReactionCardState, flipped: bool) -> None:
         if flipped and state.back is None:
             state.back = self._build_reaction_back(state)
+        face = state.back if flipped else state.front
+        face.transform = _reaction_face_transform(flipped)
         state.flipped = flipped
-        state.card.content = state.back if flipped else state.front
-        state.card.height = None if flipped else 88
+        state.card.content = face
         state.card.tooltip = None if flipped else (
             "Integrated · internally modeled · external verification not implied"
         )
@@ -478,7 +503,8 @@ class Chart(ft.Container):
                 if previous.busy:
                     return
                 self._set_reaction_face(previous, False)
-                previous.wrapper.scale = ft.Scale(scale_x=1)
+                previous.angle = 0
+                previous.card.transform = _reaction_transform(0)
             self._flipped_reaction_id = None
         self._animate_reaction_flip(state, True)
 
@@ -495,23 +521,12 @@ class Chart(ft.Container):
     ) -> None:
         if self._page is None:
             self._set_reaction_face(state, flipped)
+            state.angle = pi if flipped else 0
+            state.card.transform = _reaction_transform(state.angle)
             self._flipped_reaction_id = state.reaction.id if flipped else None
             return
 
         state.busy = True
-        state.wrapper.animate_scale = ft.Animation(
-            _FLIP_HALF_MS,
-            ft.AnimationCurve.EASE_IN,
-        )
-        state.wrapper.scale = ft.Scale(scale_x=_EDGE_ON)
-        try:
-            state.wrapper.update()
-        except RuntimeError:
-            state.busy = False
-            state.wrapper.scale = ft.Scale(scale_x=1)
-            self._set_reaction_face(state, flipped)
-            self._flipped_reaction_id = state.reaction.id if flipped else None
-            return
         self._page.run_task(self._finish_reaction_flip, state, flipped)
 
     async def _finish_reaction_flip(
@@ -519,17 +534,26 @@ class Chart(ft.Container):
         state: _ReactionCardState,
         flipped: bool,
     ) -> None:
-        await asyncio.sleep(_FLIP_HALF_MS / 1000)
-        self._set_reaction_face(state, flipped)
-        state.wrapper.animate_scale = ft.Animation(
-            _FLIP_HALF_MS,
-            ft.AnimationCurve.EASE_OUT,
-        )
-        state.wrapper.scale = ft.Scale(scale_x=1)
-        try:
-            state.wrapper.update()
-        except RuntimeError:
-            state.wrapper.scale = ft.Scale(scale_x=1)
+        start_angle = state.angle
+        target_angle = pi if flipped else 0
+        frame_count = max(1, round(_FLIP_HALF_MS / _FLIP_FRAME_MS))
+        face_changed = False
+        for frame in range(1, frame_count + 1):
+            await asyncio.sleep((_FLIP_HALF_MS / frame_count) / 1000)
+            progress = frame / frame_count
+            state.angle = start_angle + (target_angle - start_angle) * progress
+            if not face_changed and progress >= 0.5:
+                self._set_reaction_face(state, flipped)
+                face_changed = True
+            state.card.transform = _reaction_transform(state.angle)
+            try:
+                state.card.update()
+            except RuntimeError:
+                pass
+        if not face_changed:
+            self._set_reaction_face(state, flipped)
+        state.angle = target_angle
+        state.card.transform = _reaction_transform(target_angle)
         state.busy = False
         self._flipped_reaction_id = state.reaction.id if flipped else None
 
@@ -537,7 +561,8 @@ class Chart(ft.Container):
         for state in self._reaction_states.values():
             self._set_reaction_face(state, False)
             state.busy = False
-            state.wrapper.scale = ft.Scale(scale_x=1)
+            state.angle = 0
+            state.card.transform = _reaction_transform(0)
         self._flipped_reaction_id = None
 
     def _open_reaction_in_lab(self, reaction_id: str) -> None:
