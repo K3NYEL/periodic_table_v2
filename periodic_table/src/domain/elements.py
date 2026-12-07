@@ -248,7 +248,7 @@ def _validate_elements(elements: dict[int, ElementInfo]) -> None:
     symbols: set[str] = set()
     names: set[str] = set()
     symbol_pattern = re.compile(r"^[A-Z][a-z]?$")
-    weight_pattern = re.compile(r"^(?:\\d+(?:\\.\\d+)?|\\(\\d+\\))$")
+    weight_pattern = re.compile(r"^(?:\d+(?:\.\d+)?|\(\d+\))$")
 
     for number, element in elements.items():
         if element.number != number:
