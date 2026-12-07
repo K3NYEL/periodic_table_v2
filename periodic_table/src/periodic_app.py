@@ -40,9 +40,7 @@ def _app(page: ft.Page) -> None:
     page.views.append(view)
 
     def apply_active_theme() -> None:
-        content = main_content.content
-        if content is not None and hasattr(content, "apply_theme"):
-            content.apply_theme(is_dark(page))
+        navigation.apply_theme(is_dark(page))
 
     def set_theme_mode(theme_mode: ft.ThemeMode) -> None:
         page.theme_mode = theme_mode
