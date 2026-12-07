@@ -263,7 +263,7 @@ def _validate_elements(elements: dict[int, ElementInfo]) -> None:
             raise ValueError(
                 f"Element dictionary key {number} does not match its record."
             )
-        if not symbol_pattern.fullmatch(element.symbol):
+        if not isinstance(element.symbol, str) or not symbol_pattern.fullmatch(element.symbol):
             raise ValueError(f"Element {number} has invalid symbol {element.symbol!r}.")
         if element.symbol in symbols:
             raise ValueError(f"Duplicate element symbol: {element.symbol}.")
@@ -281,6 +281,8 @@ def _validate_elements(elements: dict[int, ElementInfo]) -> None:
         if type(element.period) is not int or element.period != expected_periods[number]:
             raise ValueError(f"Element {number} has an invalid period.")
         expected_group = None if _is_f_block(number) else expected_groups[number]
+        if element.group is not None and type(element.group) is not int:
+            raise ValueError(f"Element {number} has an invalid group.")
         if element.group != expected_group:
             raise ValueError(f"Element {number} has an invalid group.")
         if element.block != _block_for(number, expected_groups[number]):
