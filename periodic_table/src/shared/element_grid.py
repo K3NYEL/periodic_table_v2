@@ -599,10 +599,17 @@ class ElementGrid(ft.Container):
             spacing=12,
         )
         self._properties_identity_header = identity_header
+        self._repeat_selection_warning = ft.Text(
+            "This element is already selected.",
+            size=12,
+            color=ft.Colors.RED,
+            visible=False,
+        )
         return ft.Column(
             controls=[
                 properties_heading,
                 identity_header,
+                self._repeat_selection_warning,
                 self._properties_scroll_content,
             ],
             spacing=12,
@@ -857,6 +864,7 @@ class ElementGrid(ft.Container):
         if number not in self._matching_numbers:
             raise ValueError(f"Element {number} is not available in the current view")
         previous_number = self._selected_number
+        self._repeat_selection_warning.visible = number == previous_number
         self._selected_number = number
         self._properties_panel.visible = True
         self._properties_status.visible = False
