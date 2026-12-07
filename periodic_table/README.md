@@ -10,8 +10,8 @@ Run commands from this directory:
 uv sync --group dev
 uv run flet run
 uv run pytest
-uv run pytest --cov
-uv run ruff check src tests
+uvx --with pytest-cov pytest --cov
+uvx ruff check src tests
 ```
 
 The root repository README contains the application overview and laboratory
