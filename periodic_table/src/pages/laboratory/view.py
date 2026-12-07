@@ -824,7 +824,10 @@ class Laboratory(
         self._is_dark = is_dark
         for control, phase in self._phase_color_texts:
             control.color = state_color(phase, is_dark)
-        self.update()
+        try:
+            self.update()
+        except RuntimeError:
+            pass
 
     def _create_and_cache_element_card(self, number: int) -> ft.Container:
         card = self._selected_element_card(number)
