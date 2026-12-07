@@ -7,6 +7,8 @@ import flet as ft
 from shared.theme import is_dark
 from shell.navigation import NavigationController
 from shell.sidebar import Sidebar
+
+
 def _app(page: ft.Page) -> None:
     """Configure the persistent shell and delegate route state to navigation."""
     page.theme = ft.Theme(color_scheme_seed=ft.Colors.BLUE)
