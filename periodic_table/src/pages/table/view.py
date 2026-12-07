@@ -22,11 +22,7 @@ class Table(ft.Container):
             initial_width=initial_width,
             is_dark=is_dark,
         )
-        self.navbar = Navbar(
-            self.element.set_query,
-            self.element.toggle_properties,
-            properties_expanded,
-        )
+        self.navbar = Navbar(self.element.set_query)
         self.sub_navbar = SubNavbar(self.element.set_category, is_dark=is_dark)
         super().__init__(
             content=ft.Column(
@@ -45,12 +41,10 @@ class Table(ft.Container):
             margin=0,
         )
     def set_properties_expanded(self, expanded: bool) -> None:
-        if self.element._properties_expanded != expanded:
-            try:
-                self.element.toggle_properties()
-            except RuntimeError:
-                pass
-        self.navbar.set_properties_expanded(expanded)
+        try:
+            self.element.set_properties_expanded(expanded)
+        except RuntimeError:
+            pass
 
     def apply_theme(self, is_dark: bool) -> None:
         try:
