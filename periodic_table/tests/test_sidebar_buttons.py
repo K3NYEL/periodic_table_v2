@@ -110,6 +110,7 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     assert page.views[0] is original_view
     assert page.views[0].route == "/table"
     assert isinstance(main_content.content, Table)
+    cached_table = main_content.content
     assert navigation_buttons._indicators["/table"].bgcolor == ft.Colors.PRIMARY
     assert navigation_buttons._indicators["/"].bgcolor == ft.Colors.TRANSPARENT
     page.navigate("/laboratory")
@@ -132,7 +133,7 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     )
     page.navigate("/table")
     table = main_content.content
-    assert isinstance(table, Table)
+    assert table is cached_table
     assert table.element._properties_expanded is False
     assert table.navbar.properties_button.content == "Show properties"
 
@@ -145,6 +146,7 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     assert page.theme_mode == ft.ThemeMode.SYSTEM
     page.navigate("/table")
     table = main_content.content
+    assert table is cached_table
     assert table.element._properties_expanded is True
     assert table.navbar.properties_button.content == "Hide properties"
 
@@ -189,8 +191,8 @@ def test_opening_selected_element_in_laboratory_is_a_one_time_handoff():
 
     page.navigate("/laboratory")
     reopened_laboratory = main_content.content
-    assert isinstance(reopened_laboratory, Laboratory)
-    assert reopened_laboratory._selected_element_numbers == []
+    assert reopened_laboratory is laboratory
+    assert reopened_laboratory._selected_element_numbers == [8]
 
 
 
@@ -244,9 +246,10 @@ def test_integrated_reaction_dialog_loads_reactants_into_laboratory_once():
 
     page.navigate("/laboratory")
     reopened_laboratory = main_content.content
-    assert isinstance(reopened_laboratory, Laboratory)
-    assert reopened_laboratory._selected_element_numbers == []
-    assert reopened_laboratory._amount_fields == {}
+    assert reopened_laboratory is laboratory
+    assert reopened_laboratory._selected_element_numbers == [1, 8]
+    assert reopened_laboratory._amount_fields[1].value == "4"
+    assert reopened_laboratory._amount_fields[8].value == "2"
 
 
 def test_route_change_callback_accepts_flet_route_event():
