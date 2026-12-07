@@ -189,6 +189,7 @@ def test_opening_selected_element_in_laboratory_is_a_one_time_handoff():
     assert page.route == "/laboratory"
     assert sidebar._navigation_buttons._indicators["/laboratory"].bgcolor == ft.Colors.PRIMARY
 
+    page.navigate("/table")
     page.navigate("/laboratory")
     reopened_laboratory = main_content.content
     assert reopened_laboratory is laboratory
@@ -244,6 +245,8 @@ def test_integrated_reaction_dialog_loads_reactants_into_laboratory_once():
     assert laboratory._amount_fields[8].value == "2"
     assert laboratory._reaction_result.visible is False
 
+    page.navigate("/chart")
+    assert main_content.content is chart
     page.navigate("/laboratory")
     reopened_laboratory = main_content.content
     assert reopened_laboratory is laboratory
