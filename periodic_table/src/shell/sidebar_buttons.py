@@ -68,20 +68,35 @@ class SidebarButtons(ft.Column):
             border_radius=2,
             bgcolor=ft.Colors.TRANSPARENT,
             animate=ft.Animation(
-                duration=140,
-                curve=ft.AnimationCurve.EASE_OUT,
+                duration=220,
+                curve=ft.AnimationCurve.EASE_IN_OUT,
+            ),
+        )
+        icon_container = ft.Container(
+            content=icon_control,
+            width=32,
+            height=44,
+            alignment=ft.Alignment.CENTER,
+            animate=ft.Animation(
+                duration=220,
+                curve=ft.AnimationCurve.EASE_IN_OUT,
+            ),
+        )
+        label_container = ft.Container(
+            content=label,
+            width=150,
+            opacity=1,
+            clip_behavior=ft.ClipBehavior.HARD_EDGE,
+            animate=ft.Animation(
+                duration=220,
+                curve=ft.AnimationCurve.EASE_IN_OUT,
             ),
         )
         row = ft.Row(
             controls=[
                 indicator,
-                ft.Container(
-                    content=icon_control,
-                    width=32,
-                    height=44,
-                    alignment=ft.Alignment.CENTER,
-                ),
-                ft.Container(label, expand=True),
+                icon_container,
+                label_container,
             ],
             alignment=ft.MainAxisAlignment.START,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -101,21 +116,17 @@ class SidebarButtons(ft.Column):
         return button
 
     def set_collapsed(self, collapsed: bool) -> None:
-        """Modo compacto: solo iconos (con tooltip) en vez de icono + texto."""
+        """Animates label, indicator, and icon spacing with the sidebar width."""
         self._collapsed = collapsed
         for route, row in self._rows.items():
-            _, label = self._button_content[route]
-            label.visible = not collapsed
-            self._indicators[route].visible = not collapsed
-            row.alignment = (
-                ft.MainAxisAlignment.CENTER
-                if collapsed
-                else ft.MainAxisAlignment.START
+            indicator, icon_container, label_container = row.controls
+            indicator.width = 0 if collapsed else 4
+            label_container.width = 0 if collapsed else 150
+            label_container.opacity = 0 if collapsed else 1
+            icon_container.margin = ft.Margin.only(left=16 if collapsed else 0)
+            self._buttons[route].tooltip = (
+                self._labels[route] if collapsed else None
             )
-            # el contenedor del label usa expand; se oculta con el texto
-            label_container = row.controls[2]
-            label_container.visible = not collapsed
-            self._buttons[route].tooltip = self._labels[route] if collapsed else None
         self.set_active_route(self._active_route)
 
     def set_active_route(self, route: str) -> None:
