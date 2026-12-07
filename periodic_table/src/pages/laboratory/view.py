@@ -101,6 +101,47 @@ class Laboratory(
             on_size_change=self._on_laboratory_size_change,
         )
 
+    def apply_navigation_request(
+        self,
+        initial_element: int | None = None,
+        initial_reaction_id: str | None = None,
+    ) -> None:
+        """Apply a one-time route handoff without recreating this page."""
+        if initial_reaction_id is not None:
+            reaction = next(
+                (
+                    item
+                    for item in KNOWN_REACTIONS
+                    if item.id == initial_reaction_id
+                ),
+                None,
+            )
+            if reaction is None:
+                raise ValueError(f"Unknown reaction ID: {initial_reaction_id}")
+            self._initial_reaction = reaction
+            self._initial_reactant_amounts = dict(reaction.reactant_atom_counts)
+            self._selected_element_numbers = list(
+                self._initial_reactant_amounts
+            )
+            self._amount_fields.clear()
+            self._element_cards.clear()
+
+        if initial_element is not None:
+            if initial_element not in ELEMENTS_BY_NUMBER:
+                raise ValueError(f"Unknown element number: {initial_element}")
+            if initial_element not in self._selected_element_numbers:
+                self._selected_element_numbers.append(initial_element)
+
+        self._pending_element_number = None
+        self._element_search.value = ""
+        self._element_suggestions.controls.clear()
+        self._element_suggestions.visible = False
+        self._add_element_button.disabled = True
+        self._add_element_button.opacity = 0.5
+        self._reaction_result.visible = False
+        self._reaction_result.content = ft.Container()
+        self._refresh_element_lab()
+
     def _on_laboratory_size_change(
         self,
         event: ft.LayoutSizeChangeEvent[ft.LayoutControl],
