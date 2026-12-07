@@ -6,8 +6,9 @@ engine does not infer products from elemental compatibility.
 from __future__ import annotations
 
 from math import isclose, isfinite
+from pathlib import Path
 from types import MappingProxyType
-from typing import Iterable
+from typing import Iterable, Mapping
 
 from laboratory.chemistry.catalog import ReactionCatalog
 from laboratory.chemistry.conditions import (
@@ -17,6 +18,7 @@ from laboratory.chemistry.conditions import (
 from laboratory.chemistry.models import (
     ChemicalReaction,
     ChemicalSpecies,
+    ElementRecord,
     ReactionSupport,
     ScientificVerificationStatus,
     SpeciesAmount,
@@ -36,7 +38,11 @@ class ChemicalReactionEngine:
         self._by_id = {reaction.id: reaction for reaction in self._reactions}
 
     @classmethod
-    def from_directory(cls, directory, elements):
+    def from_directory(
+        cls,
+        directory: str | Path,
+        elements: Mapping[int, ElementRecord],
+    ) -> ChemicalReactionEngine:
         """Build an engine from validated JSON reaction recipe files."""
         catalog = ReactionCatalog.from_directory(directory, elements)
         return cls(catalog.reactions)
@@ -56,14 +62,26 @@ class ChemicalReactionEngine:
         self._by_id[validated.id] = validated
         return validated
 
-    def search(self, query: str, element_symbols=None) -> tuple[ChemicalReaction, ...]:
+    def search(
+        self,
+        query: str,
+        element_symbols: Mapping[int, str] | None = None,
+    ) -> tuple[ChemicalReaction, ...]:
+        """Search the registered catalog by text and optional element symbols."""
         return self._catalog.search(query, element_symbols)
 
     def identify(
         self,
         mixture: Iterable[SpeciesAmount],
     ) -> tuple[ChemicalReaction, ...]:
-        amounts = self._normalize_mixture(mixture)
+        """Identify catalog reactions matching a normalized species mixture."""
+        return self._identify_normalized(self._normalize_mixture(mixture))
+
+    def _identify_normalized(
+        self,
+        amounts: Mapping[str, tuple[ChemicalSpecies, float]],
+    ) -> tuple[ChemicalReaction, ...]:
+        """Match an already validated mixture without normalizing it again."""
         supplied = set(amounts)
         return tuple(
             reaction for reaction in self._reactions
@@ -78,9 +96,7 @@ class ChemicalReactionEngine:
         condition_observation: ReactionConditionObservation | None = None,
     ) -> SpeciesSimulationResult:
         amounts = self._normalize_mixture(mixture)
-        candidates = self.identify(
-            SpeciesAmount(species, amount) for species, amount in amounts.values()
-        )
+        candidates = self._identify_normalized(amounts)
         if reaction_id is not None:
             reaction = self._by_id.get(reaction_id)
             if reaction is None:
