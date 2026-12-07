@@ -199,68 +199,150 @@ def test_integrated_reactions_render_in_responsive_row_and_search_by_name_or_equ
     )
 
 
-def test_integrated_reaction_card_opens_compact_chip_detail_and_offers_optional_lab_action():
-    class FakePage:
-        width = 440
-
-        def __init__(self):
-            self.services = []
-            self.dialog = None
-
-        def show_dialog(self, dialog):
-            self.dialog = dialog
-
-        def pop_dialog(self):
-            self.dialog = None
-
-    page = FakePage()
+def test_reaction_card_flips_to_compact_details_and_lab_action_resets_all_faces():
     opened_reactions = []
-    chart = Chart(page, on_open_in_lab=opened_reactions.append)
-    card = next(
-        item.content.content
-        for item in chart._integrated_list.controls
-        if item.content.content.data == "water-synthesis"
-    )
+    chart = Chart(on_open_in_lab=opened_reactions.append)
+    wrapper = next(item for item in chart._integrated_list.controls if item.data == "water-synthesis")
+    gesture = wrapper.content
+    state = chart._reaction_states["water-synthesis"]
+    assert state.back is None
 
-    gesture = next(
-        item.content
-        for item in chart._integrated_list.controls
-        if item.content.content.data == "water-synthesis"
-    )
     gesture.on_tap(None)
-
-    dialog = page.dialog
-    assert isinstance(dialog, ft.AlertDialog)
-    assert dialog.title.value == "Water synthesis"
-    assert isinstance(dialog.content, ft.Container)
-    assert dialog.content.width == 392
-    details = dialog.content.content
-    assert isinstance(details, ft.Column)
-    assert details.tight is True
-    assert details.expand is None
-    assert details.height is None
-    assert details.controls[0].value == "2H₂ + O₂ → 2H₂O"
-
-    reactants = details.controls[1].controls[1]
-    products = details.controls[2].controls[1]
-    assert isinstance(reactants, ft.Row) and reactants.wrap is True
-    assert isinstance(products, ft.Row) and products.wrap is True
+    assert state.flipped is True
+    assert state.card.height is None
+    assert state.card.tooltip is None
+    back = state.card.content
+    assert isinstance(back, ft.Column)
+    assert back.controls[1].value == "2H₂ + O₂ → 2H₂O"
+    reactants = back.controls[2].controls[1]
+    products = back.controls[3].controls[1]
     assert [chip.content.value for chip in reactants.controls] == ["H × 4", "O × 2"]
     assert [chip.content.value for chip in products.controls] == ["2 × H₂O"]
-    assert details.controls[3].controls[1].value.startswith("Requires ignition")
-    assert dialog.actions_alignment == ft.MainAxisAlignment.END
-    assert dialog.content_padding == 20
-    assert dialog.actions_padding == 16
-    assert len(dialog.actions) == 2
-    assert dialog.actions[1].content == "Open in Laboratory"
-    dialog.actions[1].on_click(None)
-    assert opened_reactions == ["water-synthesis"]
+    assert back.controls[4].controls[1].value.startswith("Requires ignition")
+    assert back.controls[-1].content == "Open in Laboratory"
 
-    page_without_callback = FakePage()
-    read_only_chart = Chart(page_without_callback)
-    read_only_chart._integrated_list.controls[0].content.on_tap(None)
-    assert len(page_without_callback.dialog.actions) == 1
-    assert page_without_callback.dialog.actions[0].content == "Close"
+    back.controls[-1].on_click(None)
+    assert opened_reactions == ["water-synthesis"]
+    assert state.flipped is False
+    assert state.card.height == 88
+    assert chart._flipped_reaction_id is None
+
+    gesture.on_tap(None)
+    state.back.controls[0].controls[1].on_click(None)
+    assert state.flipped is False
+    gesture.on_tap(None)
+    gesture.on_tap(None)
+    assert state.flipped is False
+
+    read_only = Chart()
+    read_only_wrapper = next(item for item in read_only._integrated_list.controls if item.data == "water-synthesis")
+    read_only_wrapper.content.on_tap(None)
+    read_only_back = read_only._reaction_states["water-synthesis"].back
+    assert not any(isinstance(control, ft.OutlinedButton) for control in read_only_back.controls)
+
+
+def test_reaction_flip_runs_in_two_halves_and_ignores_taps_while_busy(monkeypatch):
+    class FakePage:
+        services = []
+        def __init__(self):
+            self.tasks = []
+            self.update_calls = 0
+        def run_task(self, coroutine):
+            self.tasks.append(coroutine)
+        def update(self):
+            self.update_calls += 1
+
+    monkeypatch.setattr(catalog_view, "_FLIP_HALF_MS", 0)
+    page = FakePage()
+    chart = Chart(page)
+    chart_update_calls = 0
+    wrapper_update_calls = 0
+    def count_chart_update():
+        nonlocal chart_update_calls
+        chart_update_calls += 1
+    chart.update = count_chart_update
+
+    wrapper = next(item for item in chart._integrated_list.controls if item.data == "water-synthesis")
+    state = chart._reaction_states["water-synthesis"]
+    def count_wrapper_update():
+        nonlocal wrapper_update_calls
+        wrapper_update_calls += 1
+    wrapper.update = count_wrapper_update
+
+    wrapper.content.on_tap(None)
+    assert state.wrapper.scale.scale_x == catalog_view._EDGE_ON
+    assert state.flipped is False
+    assert state.busy is True
+    assert len(page.tasks) == 1
+    assert wrapper_update_calls == 1
+    wrapper.content.on_tap(None)
+    assert len(page.tasks) == 1
+    assert wrapper_update_calls == 1
+
+    asyncio.run(page.tasks.pop(0))
+    assert state.flipped is True
+    assert state.busy is False
+    assert state.wrapper.scale.scale_x == 1
+    assert state.card.height is None
+    assert wrapper_update_calls == 2
+    assert chart_update_calls == 0
+    assert page.update_calls == 0
+
+
+def test_only_one_reaction_is_flipped_and_refresh_clears_flip_state():
+    chart = Chart()
+    wrappers = {item.data: item for item in chart._integrated_list.controls}
+    first_id = "water-synthesis"
+    second_id = next(item.id for item in KNOWN_REACTIONS if item.id != first_id)
+    wrappers[first_id].content.on_tap(None)
+    assert chart._reaction_states[first_id].flipped is True
+    wrappers[second_id].content.on_tap(None)
+    assert chart._reaction_states[first_id].flipped is False
+    assert chart._reaction_states[first_id].card.height == 88
+    assert chart._reaction_states[second_id].flipped is True
+    assert chart._flipped_reaction_id == second_id
+
+    chart._refresh_integrated_catalog("")
+    assert chart._flipped_reaction_id is None
+    assert all(not state.flipped for state in chart._reaction_states.values())
+
+
+def test_reaction_hover_and_flip_do_not_refresh_chart_or_page():
+    class FakePage:
+        services = []
+        def __init__(self):
+            self.update_calls = 0
+        def update(self):
+            self.update_calls += 1
+
+    page = FakePage()
+    chart = Chart(page)
+    chart_update_calls = 0
+    card_update_calls = 0
+    def count_chart_update():
+        nonlocal chart_update_calls
+        chart_update_calls += 1
+    chart.update = count_chart_update
+
+    wrapper = next(item for item in chart._integrated_list.controls if item.data == "water-synthesis")
+    card = wrapper.content.content
+    original_card_ids = [id(item) for item in chart._integrated_list.controls]
+    def count_card_update():
+        nonlocal card_update_calls
+        card_update_calls += 1
+    card.update = count_card_update
+
+    chart._on_reaction_card_hover(SimpleNamespace(control=card, data="true"))
+    assert card_update_calls == 1
+    assert card.height == 88
+    wrapper.content.on_tap(None)
+    assert chart._reaction_states["water-synthesis"].flipped is True
+    chart._on_reaction_card_hover(SimpleNamespace(control=card, data="false"))
+    assert card_update_calls == 1
+    assert [id(item) for item in chart._integrated_list.controls] == original_card_ids
+    assert chart_update_calls == 0
+    assert page.update_calls == 0
+
 
 
 def test_user_reference_catalog_entries_wrap_and_never_offer_laboratory_action(
@@ -300,136 +382,6 @@ def test_file_picker_service_is_registered_for_chart_route(monkeypatch, tmp_path
     assert chart._file_export_controls()
 
 
-
-def test_reaction_dialog_and_hover_do_not_refresh_chart_or_page():
-    class FakePage:
-        width = 440
-
-        def __init__(self):
-            self.services = []
-            self.dialog = None
-            self.show_dialog_calls = 0
-            self.pop_dialog_calls = 0
-            self.update_calls = 0
-
-        def show_dialog(self, dialog):
-            self.show_dialog_calls += 1
-            self.dialog = dialog
-
-        def pop_dialog(self):
-            self.pop_dialog_calls += 1
-            dialog = self.dialog
-            self.dialog = None
-            if dialog is not None and dialog.on_dismiss is not None:
-                dialog.on_dismiss(None)
-
-        def dismiss_dialog(self):
-            dialog = self.dialog
-            self.dialog = None
-            if dialog is not None and dialog.on_dismiss is not None:
-                dialog.on_dismiss(None)
-
-        def update(self):
-            self.update_calls += 1
-
-    page = FakePage()
-    chart = Chart(page)
-    chart_update_calls = 0
-    card_update_calls = 0
-
-    def count_chart_update():
-        nonlocal chart_update_calls
-        chart_update_calls += 1
-
-    def count_card_update():
-        nonlocal card_update_calls
-        card_update_calls += 1
-
-    chart.update = count_chart_update
-    wrapper = next(
-        item
-        for item in chart._integrated_list.controls
-        if item.content.content.data == "water-synthesis"
-    )
-    gesture = wrapper.content
-    card = gesture.content
-    card.update = count_card_update
-    original_card_ids = [id(item) for item in chart._integrated_list.controls]
-
-    chart._available_width = 600
-    chart._on_chart_size_change(SimpleNamespace(width=640, height=500))
-    assert chart_update_calls == 0
-
-    chart._on_reaction_card_hover(SimpleNamespace(control=card, data="true"))
-    assert card_update_calls == 1
-    assert card.height == 88
-
-    gesture.on_tap(None)
-    chart._on_chart_size_change(SimpleNamespace(width=641, height=360))
-    assert chart_update_calls == 0
-    assert page.show_dialog_calls == 1
-    assert chart_update_calls == 0
-    assert page.update_calls == 0
-    assert card.height == 88
-
-    chart._on_reaction_card_hover(SimpleNamespace(control=card, data="false"))
-    assert card_update_calls == 1
-
-    page.dialog.actions[0].on_click(None)
-    assert page.pop_dialog_calls == 1
-    assert chart._dialog_open is False
-    chart._on_chart_size_change(SimpleNamespace(width=639, height=500))
-    assert chart_update_calls == 0
-    assert page.update_calls == 0
-
-    chart._on_reaction_card_hover(SimpleNamespace(control=card, data="false"))
-    assert card_update_calls == 2
-    chart._on_reaction_card_hover(SimpleNamespace(control=card, data="false"))
-    assert card_update_calls == 2
-    chart._on_reaction_card_hover(SimpleNamespace(control=card, data="true"))
-    assert card_update_calls == 3
-    chart._on_reaction_card_hover(SimpleNamespace(control=card, data="true"))
-    assert card_update_calls == 3
-
-    assert card.height == 88
-    assert [id(item) for item in chart._integrated_list.controls] == original_card_ids
-    assert chart_update_calls == 0
-    assert page.update_calls == 0
-
-
-def test_dismissing_reaction_dialog_outside_clears_dialog_guard_without_updates():
-    class FakePage:
-        width = 440
-
-        def __init__(self):
-            self.services = []
-            self.dialog = None
-            self.update_calls = 0
-
-        def show_dialog(self, dialog):
-            self.dialog = dialog
-
-        def dismiss_dialog(self):
-            dialog = self.dialog
-            self.dialog = None
-            if dialog is not None and dialog.on_dismiss is not None:
-                dialog.on_dismiss(None)
-
-        def update(self):
-            self.update_calls += 1
-
-    page = FakePage()
-    chart = Chart(page)
-    chart.update = lambda: pytest.fail("Chart.update must not run on dialog dismiss")
-    reaction = next(item for item in KNOWN_REACTIONS if item.id == "water-synthesis")
-
-    chart._show_reaction_details(reaction)
-    assert chart._dialog_open is True
-    page.dismiss_dialog()
-
-    assert chart._dialog_open is False
-    assert page.dialog is None
-    assert page.update_calls == 0
 
 
 def test_chart_size_change_skips_redundant_and_empty_catalog_refreshes():
