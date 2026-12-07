@@ -33,6 +33,7 @@ class PropertiesPanel(ft.Container):
 
     def set_element(self, element: ElementInfo, number: int) -> None:
         self._selected_number = number
+        self._current_element = element
         self._update_properties_content(element)
         self._repeat_selection_warning.visible = False
         self._warning_task_generation += 1
