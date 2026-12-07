@@ -44,6 +44,11 @@ class Table(ft.Container):
             padding=0,
             margin=0,
         )
+    def set_properties_expanded(self, expanded: bool) -> None:
+        if self.element._properties_expanded != expanded:
+            self.element.toggle_properties()
+        self.navbar.set_properties_expanded(expanded)
+
     def apply_theme(self, is_dark: bool) -> None:
         self.element.apply_theme(is_dark)
         self.sub_navbar.apply_theme(is_dark)
