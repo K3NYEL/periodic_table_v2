@@ -249,8 +249,8 @@ def test_reaction_flip_runs_in_two_halves_and_ignores_taps_while_busy(monkeypatc
         def __init__(self):
             self.tasks = []
             self.update_calls = 0
-        def run_task(self, coroutine):
-            self.tasks.append(coroutine)
+        def run_task(self, handler, *args):
+            self.tasks.append(handler(*args))
         def update(self):
             self.update_calls += 1
 
