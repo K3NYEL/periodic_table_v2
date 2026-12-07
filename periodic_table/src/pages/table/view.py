@@ -53,6 +53,12 @@ class Table(ft.Container):
         self.navbar.set_properties_expanded(expanded)
 
     def apply_theme(self, is_dark: bool) -> None:
-        self.element.apply_theme(is_dark)
-        self.sub_navbar.apply_theme(is_dark)
+        try:
+            self.element.apply_theme(is_dark)
+        except RuntimeError:
+            pass
+        try:
+            self.sub_navbar.apply_theme(is_dark)
+        except RuntimeError:
+            pass
 
