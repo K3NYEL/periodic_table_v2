@@ -50,14 +50,15 @@ class Navbar(ft.Container):
             padding=ft.Padding.symmetric(horizontal=10, vertical=14),
         )
 
-    def _toggle_properties(self) -> None:
-        self._properties_expanded = self._on_toggle_properties()
+    def set_properties_expanded(self, expanded: bool) -> None:
+        self._properties_expanded = expanded
         self.properties_button.content = (
-            "Hide properties" if self._properties_expanded else "Show properties"
+            "Hide properties" if expanded else "Show properties"
         )
         self.properties_button.icon = (
-            ft.Icons.VISIBILITY_OFF
-            if self._properties_expanded
-            else ft.Icons.VISIBILITY
+            ft.Icons.VISIBILITY_OFF if expanded else ft.Icons.VISIBILITY
         )
         self.update()
+
+    def _toggle_properties(self) -> None:
+        self.set_properties_expanded(self._on_toggle_properties())
