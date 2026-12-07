@@ -16,12 +16,21 @@ state:
 - It owns the default visibility state for the table properties panel.
 - It updates the active sidebar route and the persistent shell view.
 
-The sidebar and outer `ft.View` are persistent. Home, Table, Laboratory, and
-Settings controls are recreated when their routes are entered. Catalog is
-cached because it owns an expensive integrated reaction catalog view. This is
-intentional: page-local transient state is reset on re-entry, while the
-Catalog view remains alive.
+The sidebar, outer `ft.View`, and every route page control are persistent.
+The navigation controller stores one instance per route, including Home, Table,
+Laboratory, Settings, and Catalog. Returning to a route reattaches its existing
+control tree instead of constructing a new page, preserving search text,
+selected filters, entered values, simulation output, dialogs' underlying page
+state, and other page-local state.
 
+Catalog remains cached under the same general rule. It is not a special-case
+cache anymore; all registered and placeholder routes use the same route cache.
+Theme changes are applied to every cached page that exposes `apply_theme`,
+including pages that are currently inactive.
+
+The Settings option for the default properties-panel visibility also updates an
+already-cached Table instance, so its visible state stays consistent with the
+setting.
 ## Navigation handoffs
 
 Opening an element from the table queues its atomic number before navigating
