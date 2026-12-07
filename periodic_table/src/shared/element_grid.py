@@ -336,7 +336,13 @@ class ElementGrid(ft.Container):
 
     def _update_cell_border(self, number: int) -> None:
         is_active = number == self._selected_number or number == self._hovered_number
-        self._cells[number].border = ft.Border.all(
+        cell = self._cells[number]
+        if is_active and cell.animate is None:
+            cell.animate = ft.Animation(
+                duration=140,
+                curve=ft.AnimationCurve.EASE_OUT,
+            )
+        cell.border = ft.Border.all(
             2 if is_active else 1,
             ft.Colors.PRIMARY if is_active else ft.Colors.OUTLINE_VARIANT,
         )
@@ -604,6 +610,11 @@ class ElementGrid(ft.Container):
             self.set_properties_expanded(True)
         for cell_number in {previous_number, number} - {None}:
             cell = self._cells[cell_number]
+            if cell.animate is None:
+                cell.animate = ft.Animation(
+                    duration=140,
+                    curve=ft.AnimationCurve.EASE_OUT,
+                )
             is_selected = cell_number == number
             cell.border = ft.Border.all(
                 2 if is_selected else 1,
