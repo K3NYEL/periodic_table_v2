@@ -511,12 +511,25 @@ class ElementGrid(ft.Container):
         )
         self._property_value_texts: dict[str, ft.Text] = {}
         basic, groups = self._property_groups(element)
-        properties_heading = ft.Text(
-            "Properties",
-            size=20,
-            weight=ft.FontWeight.BOLD,
-            color=ft.Colors.ON_SURFACE,
+        properties_heading = ft.Row(
+            controls=[
+                ft.Text(
+                    "Properties",
+                    size=20,
+                    weight=ft.FontWeight.BOLD,
+                    color=ft.Colors.ON_SURFACE,
+                ),
+                ft.IconButton(
+                    icon=ft.Icons.CLOSE,
+                    tooltip="Close properties",
+                    on_click=lambda _: self.set_properties_expanded(False),
+                    icon_size=18,
+                ),
+            ],
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
+        self._close_properties_button = properties_heading.controls[1]
         controls: list[ft.Control] = []
 
         def add_property(label: str, value: str) -> None:
@@ -806,8 +819,10 @@ class ElementGrid(ft.Container):
             self._table_content.spacing = spacing
         return True
 
-    def toggle_properties(self) -> bool:
-        self._properties_expanded = not self._properties_expanded
+    def set_properties_expanded(self, expanded: bool) -> bool:
+        if self._properties_expanded == expanded:
+            return self._properties_expanded
+        self._properties_expanded = expanded
         layout_changed = self._update_responsive_layout()
         self._resize_signature = None
         self._resize_table(force=layout_changed)
@@ -816,6 +831,9 @@ class ElementGrid(ft.Container):
         )
         self.update()
         return self._properties_expanded
+
+    def toggle_properties(self) -> bool:
+        return self.set_properties_expanded(not self._properties_expanded)
 
     def set_category(self, category: str | None) -> None:
         if category is not None and category not in {element.category for element in self._elements.values()}:
@@ -834,10 +852,15 @@ class ElementGrid(ft.Container):
         if number not in self._matching_numbers:
             raise ValueError(f"Element {number} is not available in the current view")
         previous_number = self._selected_number
-        self._selected_number = number
-        self._properties_panel.visible = False
-        self._properties_status.visible = False
-        self._update_properties_content(self._elements[number])
+        if number == previous_number and self._properties_expanded:
+            self.set_properties_expanded(False)
+        else:
+            self._selected_number = number
+            self._properties_panel.visible = True
+            self._properties_status.visible = False
+            self._update_properties_content(self._elements[number])
+            if not self._properties_expanded:
+                self.set_properties_expanded(True)
         for cell_number in {previous_number, number} - {None}:
             cell = self._cells[cell_number]
             is_selected = cell_number == number
