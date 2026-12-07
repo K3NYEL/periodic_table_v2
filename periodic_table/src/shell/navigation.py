@@ -1,4 +1,4 @@
-"""Route resolution and one-shot navigation state for the application shell."""
+"""Route resolution and cached page state for the application shell."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from shell.sidebar import Sidebar
 
 
 class NavigationController:
-    """Own route content creation, cached catalog state, and one-time handoffs."""
+    """Own cached route controls, theme updates, and one-time navigation handoffs."""
 
     def __init__(
         self,
@@ -34,7 +34,7 @@ class NavigationController:
         self.properties_expanded = True
         self.pending_laboratory_element: int | None = None
         self.pending_laboratory_reaction_id: str | None = None
-        self._chart_content: Chart | None = None
+        self._page_content: dict[str, ft.Control] = {}
 
     def open_element_in_lab(self, number: int) -> None:
         """Queue one selected element and navigate to the laboratory."""
@@ -48,10 +48,26 @@ class NavigationController:
         self.page.navigate("/laboratory")
 
     def set_default_properties_expanded(self, expanded: bool) -> None:
+        """Update the default and the already-cached table view."""
         self.properties_expanded = expanded
+        table = self._page_content.get("/table")
+        if isinstance(table, Table):
+            table.set_properties_expanded(expanded)
+
+    def apply_theme(self, dark: bool) -> None:
+        """Apply a theme change to every cached page, including inactive pages."""
+        for content in self._page_content.values():
+            apply_theme = getattr(content, "apply_theme", None)
+            if callable(apply_theme):
+                apply_theme(dark)
 
     def content_for_route(self, route: str) -> ft.Control:
-        """Create route content and consume transient handoff data exactly once."""
+        """Return the same page control for every visit to a registered route."""
+        if route not in self._page_content:
+            self._page_content[route] = self._create_route_content(route)
+        return self._page_content[route]
+
+    def _create_route_content(self, route: str) -> ft.Control:
         if route == "/":
             return Home(self.page.navigate)
         if route == "/table":
@@ -68,22 +84,12 @@ class NavigationController:
                 is_dark=is_dark(self.page),
             )
         if route == "/laboratory":
-            initial_element = self.pending_laboratory_element
-            initial_reaction_id = self.pending_laboratory_reaction_id
-            self.pending_laboratory_element = None
-            self.pending_laboratory_reaction_id = None
-            return Laboratory(
-                initial_element=initial_element,
-                initial_reaction_id=initial_reaction_id,
-                is_dark=is_dark(self.page),
-            )
+            return Laboratory(is_dark=is_dark(self.page))
         if route == "/chart":
-            if self._chart_content is None:
-                self._chart_content = Chart(
-                    self.page,
-                    on_open_in_lab=self.open_reaction_in_lab,
-                )
-            return self._chart_content
+            return Chart(
+                self.page,
+                on_open_in_lab=self.open_reaction_in_lab,
+            )
         if route == "/settings":
             return Settings(
                 self.page.theme_mode or ft.ThemeMode.SYSTEM,
@@ -115,9 +121,26 @@ class NavigationController:
         )
 
     def route_change(self, _event=None) -> None:
-        """Resolve the current route and update the persistent shell view."""
+        """Show the cached route and consume any Laboratory handoff once."""
         route = self.page.route or "/"
-        self.main_content.content = self.content_for_route(route)
+        content = self.content_for_route(route)
+        self.main_content.content = content
+
+        if route == "/laboratory" and (
+            self.pending_laboratory_element is not None
+            or self.pending_laboratory_reaction_id is not None
+        ):
+            element = self.pending_laboratory_element
+            reaction_id = self.pending_laboratory_reaction_id
+            self.pending_laboratory_element = None
+            self.pending_laboratory_reaction_id = None
+            if not isinstance(content, Laboratory):
+                raise TypeError("The laboratory route must contain a Laboratory view.")
+            content.apply_navigation_request(
+                initial_element=element,
+                initial_reaction_id=reaction_id,
+            )
+
         self.view.route = route
         self.sidebar.set_active_route(route)
         self.page.update()
