@@ -1,3 +1,4 @@
+import asyncio
 from types import SimpleNamespace
 
 import flet as ft
@@ -346,6 +347,43 @@ def test_properties_close_button_hides_the_panel():
     grid._cells[8].on_click(None)
     assert grid._properties_expanded is True
     assert grid._vertical_scroll.scroll is None
+
+
+def test_repeat_selection_warning_hides_after_ten_seconds(monkeypatch):
+    grid = ElementGrid()
+    grid.update = lambda: None
+    grid.select_element(1)
+    grid.select_element(1)
+    generation = grid._warning_task_generation
+
+    async def immediate_sleep(seconds):
+        assert seconds == 10
+
+    monkeypatch.setattr(asyncio, "sleep", immediate_sleep)
+    asyncio.run(grid._hide_repeat_selection_warning(generation))
+
+    assert grid._repeat_selection_warning.visible is False
+
+
+def test_new_repeat_selection_resets_previous_warning_timeout(monkeypatch):
+    grid = ElementGrid()
+    grid.update = lambda: None
+    grid.select_element(1)
+    grid.select_element(1)
+    old_generation = grid._warning_task_generation
+    grid.select_element(1)
+    new_generation = grid._warning_task_generation
+
+    async def immediate_sleep(seconds):
+        assert seconds == 10
+
+    monkeypatch.setattr(asyncio, "sleep", immediate_sleep)
+    asyncio.run(grid._hide_repeat_selection_warning(old_generation))
+
+    assert new_generation > old_generation
+    assert grid._repeat_selection_warning.visible is True
+    asyncio.run(grid._hide_repeat_selection_warning(new_generation))
+    assert grid._repeat_selection_warning.visible is False
 
 
 def test_select_element_reuses_property_text_controls_and_alignment():
