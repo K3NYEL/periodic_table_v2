@@ -31,6 +31,7 @@ class Chart(ft.Container):
         self._on_open_in_lab = on_open_in_lab
         self._available_width = 0
         self._dialog_open = False
+        self._dialog_content: ft.Container | None = None
         self._hovered_reaction_ids: set[str] = set()
         self._reaction_cards: list[ft.Container] = []
         self._catalog_entry_rows: list[ft.Row] = []
