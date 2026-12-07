@@ -136,6 +136,7 @@ class SidebarButtons(ft.Column):
         for button_route, button in self._buttons.items():
             is_active = button_route == route
             button.style = self._button_style(is_active)
+            button.scale = 1.015 if is_active else 1
             icon, label = self._button_content[button_route]
             color = ACCENT if is_active else ft.Colors.ON_SURFACE_VARIANT
             icon.color = color
