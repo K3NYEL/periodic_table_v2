@@ -467,7 +467,7 @@ class Chart(ft.Container):
 
     def _toggle_reaction_card(self, reaction_id: str) -> None:
         state = self._reaction_states.get(reaction_id)
-        if state is None or state.busy:
+        if state is None or any(item.busy for item in self._reaction_states.values()):
             return
         if self._flipped_reaction_id == reaction_id and state.flipped:
             self._flip_reaction_back(reaction_id)
