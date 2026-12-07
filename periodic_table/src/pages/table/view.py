@@ -44,20 +44,7 @@ class Table(ft.Container):
             padding=0,
             margin=0,
         )
-        if entry_animation_ms > 0:
-            self.opacity = 0
-            self.animate_opacity = ft.Animation(
-                entry_animation_ms,
-                ft.AnimationCurve.EASE_OUT,
-            )
-
     def apply_theme(self, is_dark: bool) -> None:
         self.element.apply_theme(is_dark)
         self.sub_navbar.apply_theme(is_dark)
 
-    def did_mount(self):
-        """Reveal the table after Flet attaches it to the page."""
-        super().did_mount()
-        if self.opacity == 0:
-            self.opacity = 1
-            self.update()
