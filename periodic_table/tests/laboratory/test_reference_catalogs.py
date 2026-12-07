@@ -259,6 +259,7 @@ def test_reaction_flip_runs_in_two_halves_and_ignores_taps_while_busy(monkeypatc
     chart = Chart(page)
     chart_update_calls = 0
     wrapper_update_calls = 0
+    card_update_calls = 0
     def count_chart_update():
         nonlocal chart_update_calls
         chart_update_calls += 1
@@ -266,6 +267,10 @@ def test_reaction_flip_runs_in_two_halves_and_ignores_taps_while_busy(monkeypatc
 
     wrapper = next(item for item in chart._integrated_list.controls if item.data == "water-synthesis")
     state = chart._reaction_states["water-synthesis"]
+    def count_card_update():
+        nonlocal card_update_calls
+        card_update_calls += 1
+    state.card.update = count_card_update
     def count_wrapper_update():
         nonlocal wrapper_update_calls
         wrapper_update_calls += 1
@@ -277,6 +282,8 @@ def test_reaction_flip_runs_in_two_halves_and_ignores_taps_while_busy(monkeypatc
     assert state.busy is True
     assert len(page.tasks) == 1
     assert wrapper_update_calls == 1
+    chart._on_reaction_card_hover(SimpleNamespace(control=state.card, data="true"))
+    assert card_update_calls == 0
     wrapper.content.on_tap(None)
     assert len(page.tasks) == 1
     assert wrapper_update_calls == 1
