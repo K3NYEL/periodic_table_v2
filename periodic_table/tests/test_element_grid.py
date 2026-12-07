@@ -319,11 +319,17 @@ def test_element_clicks_open_properties_without_toggling_them_closed():
     assert grid._properties_expanded is True
     assert grid._properties_column.visible is True
     assert grid._property_name.value == "Oxygen"
+    assert grid._repeat_selection_warning.visible is True
+    assert grid._repeat_selection_warning.value == (
+        "This element is already selected."
+    )
+    assert grid._repeat_selection_warning.color == ft.Colors.RED
 
     grid._cells[6].on_click(None)
     assert grid._selected_number == 6
     assert grid._properties_expanded is True
     assert grid._property_name.value == "Carbon"
+    assert grid._repeat_selection_warning.visible is False
 
 
 def test_properties_close_button_hides_the_panel():
