@@ -1,3 +1,4 @@
+import asyncio
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -6,6 +7,7 @@ import flet as ft
 import pytest
 
 from pages.catalog.view import Chart
+import pages.catalog.view as catalog_view
 from laboratory.reaction_catalog import KNOWN_REACTIONS
 from laboratory.reference_catalogs import (
     ReferenceCatalog,
