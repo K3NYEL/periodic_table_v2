@@ -113,6 +113,11 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     cached_table = main_content.content
     assert navigation_buttons._indicators["/table"].bgcolor == ft.Colors.PRIMARY
     assert navigation_buttons._indicators["/"].bgcolor == ft.Colors.TRANSPARENT
+    cached_home = main_content.content if isinstance(main_content.content, Home) else None
+    page.navigate("/")
+    assert main_content.content is cached_home
+    page.navigate("/table")
+    assert main_content.content is cached_table
     page.navigate("/laboratory")
     assert isinstance(main_content.content, Laboratory)
     assert page.views[0].route == "/laboratory"
@@ -120,6 +125,7 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
     page.navigate("/settings")
     assert isinstance(main_content.content, Settings)
     settings = main_content.content
+    cached_settings = settings
     settings.update = lambda: None
     settings._theme_buttons[ft.ThemeMode.LIGHT].on_click(None)
     assert page.theme_mode == ft.ThemeMode.LIGHT
@@ -139,6 +145,7 @@ def test_home_and_table_routes_show_separate_content_without_replacing_view():
 
     page.navigate("/settings")
     settings = main_content.content
+    assert settings is cached_settings
     settings.update = lambda: None
     settings._theme_buttons[ft.ThemeMode.LIGHT].on_click(None)
     assert page.theme_mode == ft.ThemeMode.LIGHT
