@@ -239,6 +239,8 @@ class Laboratory(
             controls=[],
             spacing=2,
             visible=False,
+            opacity=0,
+            animate_opacity=ft.Animation(130, ft.AnimationCurve.EASE_OUT),
             width=420,
         )
         self._selected_elements_row = ft.Row(
@@ -389,6 +391,10 @@ class Laboratory(
         self._species_result = ft.Container(
             content=ft.Container(),
             visible=False,
+            opacity=0,
+            scale=0.985,
+            animate_opacity=ft.Animation(180, ft.AnimationCurve.EASE_OUT),
+            animate_scale=ft.Animation(180, ft.AnimationCurve.EASE_OUT),
             padding=8,
         )
         self._add_species_button = ft.OutlinedButton(
@@ -651,6 +657,8 @@ class Laboratory(
                 color=ft.Colors.ON_SURFACE_VARIANT,
             )
             self._species_result.visible = True
+            self._species_result.opacity = 0
+            self._species_result.scale = 0.985
             self._species_status.value = "No supported reaction model was found."
             self._species_status.color = ft.Colors.ON_SURFACE_VARIANT
             self._species_status.visible = True
@@ -660,6 +668,9 @@ class Laboratory(
             self._species_status.value = str(error)
             self._species_status.color = ft.Colors.ERROR
             self._species_status.visible = True
+            self.update()
+            self._species_result.opacity = 1
+            self._species_result.scale = 1
             self.update()
             return
 
@@ -775,8 +786,13 @@ class Laboratory(
         self._species_balance = balance_panel
         self._layout_species_result()
         self._species_result.visible = True
+        self._species_result.opacity = 0
+        self._species_result.scale = 0.985
         self._species_status.value = ""
         self._species_status.visible = False
+        self.update()
+        self._species_result.opacity = 1
+        self._species_result.scale = 1
         self.update()
 
     def _layout_species_result(self) -> None:
@@ -989,6 +1005,7 @@ class Laboratory(
                 )
             ]
         self._element_suggestions.visible = bool(normalized)
+        self._element_suggestions.opacity = 1 if normalized else 0
         try:
             self._element_suggestions.update()
             self._add_element_button.update()
