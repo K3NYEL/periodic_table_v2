@@ -180,10 +180,20 @@ def test_integrated_reactions_render_in_responsive_row_and_search_by_name_or_equ
     assert isinstance(chip, ft.Container)
     assert chip.content.value == "INTEGRATED"
     assert chip.content.size == 9
+    front = first_card.content
+    product_section = front.controls[1]
+    assert product_section.controls[0].value == "Water"
+    assert product_section.controls[1].height == 104
+    assert product_section.controls[1].content.value == "Loading product photo..."
+    assert product_section.controls[2].controls[1].content == "Image source"
     assert not any(
         isinstance(control, ft.Text)
-        and "external verification not implied" in (control.value or "")
-        for control in first_card.content.controls
+        and "2H₂ + O₂" in (control.value or "")
+        for control in front.controls
+    )
+    assert not any(
+        isinstance(control, ft.Text) and control.value == "PRODUCTS"
+        for control in front.controls
     )
 
     chart._refresh_integrated_catalog("water")
@@ -216,13 +226,10 @@ def test_reaction_card_flips_to_compact_details_and_lab_action_resets_all_faces(
     assert state.card.tooltip is None
     back = state.card.content
     assert isinstance(back, ft.Column)
-    product_section = back.controls[1]
-    assert product_section.controls[0].value == "Main product · Water"
-    assert product_section.controls[1].height == 104
-    assert product_section.controls[1].content.value == "Loading product photo..."
-    reactants = back.controls[2].controls[1]
+    reactants = back.controls[1].controls[1]
     assert [chip.content.value for chip in reactants.controls] == ["H × 4", "O × 2"]
-    assert back.controls[3].controls[1].value.startswith("Requires ignition")
+    assert back.controls[2].controls[1].value.startswith("Requires ignition")
+    assert len(back.controls) == 4
     assert not any(
         isinstance(control, ft.Text) and "2H₂ + O₂" in (control.value or "")
         for control in back.controls
