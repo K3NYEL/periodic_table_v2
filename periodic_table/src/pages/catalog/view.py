@@ -505,6 +505,11 @@ class Chart(ft.Container):
             max_lines=1,
             overflow=ft.TextOverflow.ELLIPSIS,
         )
+        source_link = ft.TextButton(
+            content="Image source",
+            disabled=True,
+            style=ft.ButtonStyle(padding=0),
+        )
         header = ft.Row(
             controls=[
                 ft.Text(
@@ -534,6 +539,7 @@ class Chart(ft.Container):
                     _detail_label(f"Main product · {product_name}"),
                     image_frame,
                     attribution,
+                    source_link,
                 ],
                 spacing=4,
                 tight=True,
@@ -563,6 +569,7 @@ class Chart(ft.Container):
                 primary_product.formula,
                 image_frame,
                 attribution,
+                source_link,
             )
         if self._on_open_in_lab is not None:
             controls.append(
@@ -586,6 +593,7 @@ class Chart(ft.Container):
         formula: str,
         image_frame: ft.Container,
         attribution: ft.Text,
+        source_link: ft.TextButton,
     ) -> None:
         try:
             product_image = await get_reaction_product_image(formula)
@@ -599,6 +607,7 @@ class Chart(ft.Container):
                 color=ft.Colors.ON_SURFACE_VARIANT,
             )
             attribution.value = "No Wikimedia Commons image found"
+            source_link.disabled = True
         else:
             image_frame.content = ft.Image(
                 src=product_image.thumbnail_url,
@@ -607,13 +616,12 @@ class Chart(ft.Container):
                 fit=ft.BoxFit.COVER,
                 border_radius=8,
             )
-            attribution.value = (
-                f"{product_image.attribution} · {product_image.source_url}"
-                if product_image.attribution
-                else product_image.source_url
-            )
+            attribution.value = product_image.attribution
+            source_link.url = product_image.source_url
+            source_link.disabled = False
         image_frame.update()
         attribution.update()
+        source_link.update()
 
     def _set_reaction_face(self, state: _ReactionCardState, flipped: bool) -> None:
         if flipped and state.back is None:
