@@ -337,7 +337,6 @@ class Chart(ft.Container):
             for number, count in sorted(reaction.reactant_atom_counts.items())
             if number in ELEMENTS_BY_NUMBER
         ]
-        products = [product.formula for product in reaction.products]
         electron_label = (
             "Electron transfer"
             if reaction.electron_mode == "transfer"
