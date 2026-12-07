@@ -41,7 +41,7 @@ The original 15 reactions remain in `src/laboratory/reaction_catalog.py`. The sp
 The laboratory keeps two compatible input paths:
 
 - **Elemental input:** `ReactionAPI.simulate_elements()` interprets elemental quantities only through explicit neutral single-element reactants in a registered reaction model. It does not guess polyatomic or charged reactants.
-- **Species input:** `species_from_formula()` and `simulate_species()` accept chemical formulas and distinguish atoms, molecules, ions, and compounds (for example, `H`, `H₂`, and `H₂O`).
+- **Species input:** `species_from_formula()` and `simulate_species()` accept chemical formulas and distinguish atoms, molecules, ions, and compounds (for example, `H`, `H₂`, and `H₂O`). By default, species identity uses composition, charge, and phase; structural isomers are not distinguished automatically. Supply explicit identities when separate structures must remain distinct.
 
 The legacy `mix()` and `simulate()` methods remain available for existing callers.
 
