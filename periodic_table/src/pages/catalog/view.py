@@ -1,7 +1,9 @@
 """Reference catalog page (the existing /chart route)."""
 
+import asyncio
 import json
 from collections.abc import Callable
+from dataclasses import dataclass
 
 import flet as ft
 
@@ -18,6 +20,47 @@ from laboratory.reference_catalogs import (
 _CARD_BACKGROUND = ft.Colors.SURFACE
 _CARD_BORDER = ft.Colors.OUTLINE_VARIANT
 
+_EDGE_ON = 0.02
+_FLIP_HALF_MS = 130
+
+
+@dataclass
+class _ReactionCardState:
+    reaction: object
+    wrapper: ft.Container
+    card: ft.Container
+    front: ft.Control
+    back: ft.Control | None = None
+    flipped: bool = False
+    busy: bool = False
+
+
+def _detail_label(value: str) -> ft.Text:
+    return ft.Text(
+        value,
+        size=12,
+        weight=ft.FontWeight.W_600,
+        color=ft.Colors.ON_SURFACE_VARIANT,
+    )
+
+
+def _detail_chips(values: list[str]) -> ft.Row:
+    return ft.Row(
+        controls=[
+            ft.Container(
+                content=ft.Text(value, size=13),
+                padding=ft.Padding.symmetric(horizontal=8, vertical=4),
+                bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
+                border=ft.Border.all(1, _CARD_BORDER),
+                border_radius=8,
+            )
+            for value in values
+        ],
+        wrap=True,
+        spacing=6,
+        run_spacing=6,
+    )
+
 
 class Chart(ft.Container):
     """Browse integrated educational models and manage reference-only catalogs."""
@@ -30,8 +73,8 @@ class Chart(ft.Container):
         self._page = page
         self._on_open_in_lab = on_open_in_lab
         self._available_width = 0
-        self._dialog_open = False
-        self._dialog_content: ft.Container | None = None
+        self._reaction_states: dict[str, _ReactionCardState] = {}
+        self._flipped_reaction_id: str | None = None
         self._hovered_reaction_ids: set[str] = set()
         self._reaction_cards: list[ft.Container] = []
         self._catalog_entry_rows: list[ft.Row] = []
@@ -264,65 +307,249 @@ class Chart(ft.Container):
         return max(180, (width - 12 * (columns - 1)) / columns)
 
     def _reaction_card(self, reaction) -> ft.Container:
+        front = ft.Column(
+            controls=[
+                ft.Text(
+                    reaction.name,
+                    weight=ft.FontWeight.W_600,
+                    color=ft.Colors.ON_SURFACE,
+                    max_lines=1,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                ),
+                ft.Text(
+                    reaction.equation,
+                    size=16,
+                    color=ft.Colors.PRIMARY,
+                    max_lines=1,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                ),
+                ft.Container(
+                    content=ft.Text(
+                        "Integrated",
+                        size=11,
+                        color=ft.Colors.ON_SURFACE_VARIANT,
+                    ),
+                    padding=ft.Padding.symmetric(horizontal=8, vertical=2),
+                    border=ft.Border.all(1, _CARD_BORDER),
+                    border_radius=20,
+                ),
+            ],
+            spacing=3,
+            tight=True,
+            alignment=ft.MainAxisAlignment.CENTER,
+        )
         card = ft.Container(
-            content=ft.Column(
-                controls=[
-                    ft.Text(
-                        reaction.name,
-                        weight=ft.FontWeight.W_600,
-                        color=ft.Colors.ON_SURFACE,
-                        max_lines=1,
-                        overflow=ft.TextOverflow.ELLIPSIS,
-                    ),
-                    ft.Text(
-                        reaction.equation,
-                        size=16,
-                        color=ft.Colors.PRIMARY,
-                        max_lines=1,
-                        overflow=ft.TextOverflow.ELLIPSIS,
-                    ),
-                    ft.Container(
-                        content=ft.Text(
-                            "Integrated",
-                            size=11,
-                            color=ft.Colors.ON_SURFACE_VARIANT,
-                        ),
-                        padding=ft.Padding.symmetric(horizontal=8, vertical=2),
-                        border=ft.Border.all(1, _CARD_BORDER),
-                        border_radius=20,
-                    ),
-                ],
-                spacing=3,
-                tight=True,
-                alignment=ft.MainAxisAlignment.CENTER,
-            ),
+            content=front,
             height=88,
             width=float("inf"),
             scale=1,
             animate_scale=ft.Animation(130, ft.AnimationCurve.EASE_OUT),
+            animate_size=ft.Animation(220, ft.AnimationCurve.EASE_IN_OUT),
             padding=11,
             bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
             border=ft.Border.all(1, _CARD_BORDER),
             border_radius=10,
-            tooltip=(
-                "Integrated · internally modeled · external verification not implied"
-            ),
+            tooltip="Integrated · internally modeled · external verification not implied",
             on_hover=self._on_reaction_card_hover,
             data=reaction.id,
         )
-        return ft.Container(
+        wrapper = ft.Container(
             col={"xs": 12, "sm": 6, "md": 4, "xl": 3},
             content=ft.GestureDetector(
                 content=card,
                 mouse_cursor=ft.MouseCursor.CLICK,
-                on_tap=lambda _, item=reaction: self._show_reaction_details(item),
+                on_tap=lambda _, item_id=reaction.id: self._toggle_reaction_card(item_id),
                 data=reaction.id,
             ),
+            scale=ft.Scale(scale_x=1),
+            animate_scale=ft.Animation(
+                _FLIP_HALF_MS,
+                ft.AnimationCurve.EASE_IN,
+            ),
+            data=reaction.id,
         )
+        self._reaction_states[reaction.id] = _ReactionCardState(
+            reaction=reaction,
+            wrapper=wrapper,
+            card=card,
+            front=front,
+        )
+        return wrapper
+
+    def _build_reaction_back(self, state: _ReactionCardState) -> ft.Control:
+        reaction = state.reaction
+        reactants = [
+            f"{ELEMENTS_BY_NUMBER[number].symbol} × {count}"
+            for number, count in sorted(reaction.reactant_atom_counts.items())
+            if number in ELEMENTS_BY_NUMBER
+        ]
+        products = [
+            f"{product.coefficient} × {product.formula}"
+            for product in reaction.products
+        ]
+        header = ft.Row(
+            controls=[
+                ft.Text(
+                    reaction.name,
+                    size=14,
+                    weight=ft.FontWeight.W_600,
+                    max_lines=1,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                    expand=True,
+                ),
+                ft.IconButton(
+                    icon=ft.Icons.CLOSE,
+                    icon_size=16,
+                    width=28,
+                    height=28,
+                    tooltip="Flip back",
+                    on_click=lambda _, item_id=reaction.id: self._flip_reaction_back(item_id),
+                ),
+            ],
+            spacing=4,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        )
+        controls: list[ft.Control] = [
+            header,
+            ft.Text(
+                reaction.equation,
+                size=15,
+                weight=ft.FontWeight.W_600,
+                color=ft.Colors.PRIMARY,
+            ),
+            ft.Column(
+                controls=[_detail_label("Reactants"), _detail_chips(reactants)],
+                spacing=3,
+                tight=True,
+            ),
+            ft.Column(
+                controls=[_detail_label("Products"), _detail_chips(products)],
+                spacing=3,
+                tight=True,
+            ),
+            ft.Column(
+                controls=[
+                    _detail_label("Conditions"),
+                    ft.Text(
+                        reaction.conditions or "No conditions documented.",
+                        size=13,
+                    ),
+                ],
+                spacing=3,
+                tight=True,
+            ),
+        ]
+        if self._on_open_in_lab is not None:
+            controls.append(
+                ft.OutlinedButton(
+                    content="Open in Laboratory",
+                    icon=ft.Icons.SCIENCE_ROUNDED,
+                    height=36,
+                    on_click=lambda _, item_id=reaction.id: self._open_reaction_in_lab(item_id),
+                )
+            )
+        return ft.Column(
+            controls=controls,
+            spacing=8,
+            tight=True,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+        )
+
+    def _set_reaction_face(self, state: _ReactionCardState, flipped: bool) -> None:
+        if flipped and state.back is None:
+            state.back = self._build_reaction_back(state)
+        state.flipped = flipped
+        state.card.content = state.back if flipped else state.front
+        state.card.height = None if flipped else 88
+        state.card.tooltip = None if flipped else (
+            "Integrated · internally modeled · external verification not implied"
+        )
+
+    def _toggle_reaction_card(self, reaction_id: str) -> None:
+        state = self._reaction_states.get(reaction_id)
+        if state is None or state.busy:
+            return
+        if self._flipped_reaction_id == reaction_id and state.flipped:
+            self._flip_reaction_back(reaction_id)
+            return
+        if self._flipped_reaction_id is not None:
+            previous = self._reaction_states.get(self._flipped_reaction_id)
+            if previous is not None:
+                if previous.busy:
+                    return
+                self._set_reaction_face(previous, False)
+                previous.wrapper.scale = ft.Scale(scale_x=1)
+            self._flipped_reaction_id = None
+        self._animate_reaction_flip(state, True)
+
+    def _flip_reaction_back(self, reaction_id: str) -> None:
+        state = self._reaction_states.get(reaction_id)
+        if state is None or state.busy or not state.flipped:
+            return
+        self._animate_reaction_flip(state, False)
+
+    def _animate_reaction_flip(
+        self,
+        state: _ReactionCardState,
+        flipped: bool,
+    ) -> None:
+        if self._page is None:
+            self._set_reaction_face(state, flipped)
+            self._flipped_reaction_id = state.reaction.id if flipped else None
+            return
+
+        state.busy = True
+        state.wrapper.animate_scale = ft.Animation(
+            _FLIP_HALF_MS,
+            ft.AnimationCurve.EASE_IN,
+        )
+        state.wrapper.scale = ft.Scale(scale_x=_EDGE_ON)
+        try:
+            state.wrapper.update()
+        except RuntimeError:
+            state.busy = False
+            state.wrapper.scale = ft.Scale(scale_x=1)
+            self._set_reaction_face(state, flipped)
+            self._flipped_reaction_id = state.reaction.id if flipped else None
+            return
+        self._page.run_task(self._finish_reaction_flip(state, flipped))
+
+    async def _finish_reaction_flip(
+        self,
+        state: _ReactionCardState,
+        flipped: bool,
+    ) -> None:
+        await asyncio.sleep(_FLIP_HALF_MS / 1000)
+        self._set_reaction_face(state, flipped)
+        state.wrapper.animate_scale = ft.Animation(
+            _FLIP_HALF_MS,
+            ft.AnimationCurve.EASE_OUT,
+        )
+        state.wrapper.scale = ft.Scale(scale_x=1)
+        try:
+            state.wrapper.update()
+        except RuntimeError:
+            state.wrapper.scale = ft.Scale(scale_x=1)
+        state.busy = False
+        self._flipped_reaction_id = state.reaction.id if flipped else None
+
+    def _reset_reaction_cards(self) -> None:
+        for state in self._reaction_states.values():
+            self._set_reaction_face(state, False)
+            state.busy = False
+            state.wrapper.scale = ft.Scale(scale_x=1)
+        self._flipped_reaction_id = None
+
+    def _open_reaction_in_lab(self, reaction_id: str) -> None:
+        if self._on_open_in_lab is None:
+            return
+        self._on_open_in_lab(reaction_id)
+        self._reset_reaction_cards()
 
     def _on_reaction_card_hover(self, event: ft.ControlEvent) -> None:
         card = event.control
-        if self._dialog_open:
+        state = self._reaction_states.get(card.data)
+        if state is None or state.busy or state.flipped:
             return
 
         hovered = event.data == "true"
@@ -346,153 +573,10 @@ class Chart(ft.Container):
         )
         card.update()
 
-    def _on_reaction_dialog_dismiss(self, _event: ft.ControlEvent) -> None:
-        self._dialog_open = False
-
-    def _close_reaction_dialog(self) -> None:
-        if self._dialog_content is None or self._page is None:
-            if self._page is not None:
-                self._page.pop_dialog()
-            return
-        self._dialog_content.opacity = 0
-        self._dialog_content.scale = 0.985
-        try:
-            self._dialog_content.update()
-            self._page.run_task(self._pop_reaction_dialog_after_animation)
-        except RuntimeError:
-            self._page.pop_dialog()
-
-    async def _pop_reaction_dialog_after_animation(self) -> None:
-        import asyncio
-
-        await asyncio.sleep(0.15)
-        if self._page is not None and self._dialog_open:
-            self._page.pop_dialog()
-
-    def _show_reaction_details(self, reaction) -> None:
-        if self._page is None or self._dialog_open:
-            return
-        self._dialog_open = True
-
-        def _detail_label(value: str) -> ft.Text:
-            return ft.Text(
-                value,
-                size=12,
-                weight=ft.FontWeight.W_600,
-                color=ft.Colors.ON_SURFACE_VARIANT,
-            )
-
-        def _detail_chips(values: list[str]) -> ft.Row:
-            return ft.Row(
-                controls=[
-                    ft.Container(
-                        content=ft.Text(value, size=14),
-                        padding=ft.Padding.symmetric(horizontal=9, vertical=5),
-                        bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
-                        border=ft.Border.all(1, _CARD_BORDER),
-                        border_radius=8,
-                    )
-                    for value in values
-                ],
-                wrap=True,
-                spacing=6,
-                run_spacing=6,
-            )
-
-        reactants = [
-            f"{ELEMENTS_BY_NUMBER[number].symbol} × {count}"
-            for number, count in sorted(reaction.reactant_atom_counts.items())
-            if number in ELEMENTS_BY_NUMBER
-        ]
-        products = [
-            f"{product.coefficient} × {product.formula}"
-            for product in reaction.products
-        ]
-        details = ft.Column(
-            controls=[
-                ft.Text(
-                    reaction.equation,
-                    size=18,
-                    weight=ft.FontWeight.W_600,
-                    color=ft.Colors.PRIMARY,
-                ),
-                ft.Column(
-                    controls=[
-                        _detail_label("Reactants"),
-                        _detail_chips(reactants),
-                    ],
-                    spacing=3,
-                    tight=True,
-                ),
-                ft.Column(
-                    controls=[
-                        _detail_label("Products"),
-                        _detail_chips(products),
-                    ],
-                    spacing=3,
-                    tight=True,
-                ),
-                ft.Column(
-                    controls=[
-                        _detail_label("Conditions"),
-                        ft.Text(
-                            reaction.conditions or "No conditions documented.",
-                            size=14,
-                        ),
-                    ],
-                    spacing=3,
-                    tight=True,
-                ),
-            ],
-            spacing=9,
-            tight=True,
-        )
-        page_width = getattr(self._page, "width", None) or 440
-        dialog_width = min(400, max(160, page_width - 48))
-        actions: list[ft.Control] = [
-            ft.TextButton(
-                content="Close",
-                height=40,
-                on_click=lambda _: self._close_reaction_dialog(),
-            )
-        ]
-        if self._on_open_in_lab is not None:
-            actions.append(
-                ft.OutlinedButton(
-                    content="Open in Laboratory",
-                    icon=ft.Icons.SCIENCE_ROUNDED,
-                    height=40,
-                    on_click=lambda _, reaction_id=reaction.id: self._on_open_in_lab(
-                        reaction_id
-                    ),
-                )
-            )
-        self._dialog_content = ft.Container(
-            width=dialog_width,
-            content=details,
-            opacity=0,
-            scale=0.985,
-            animate_opacity=ft.Animation(160, ft.AnimationCurve.EASE_OUT),
-            animate_scale=ft.Animation(160, ft.AnimationCurve.EASE_OUT),
-        )
-        self._page.show_dialog(
-            ft.AlertDialog(
-                modal=True,
-                title=ft.Text(reaction.name),
-                content=self._dialog_content,
-                content_padding=20,
-                actions=actions,
-                actions_alignment=ft.MainAxisAlignment.END,
-                actions_padding=16,
-                on_dismiss=self._on_reaction_dialog_dismiss,
-            )
-        )
-        self._dialog_content.opacity = 1
-        self._dialog_content.scale = 1
-        self._dialog_content.update()
-
     def _refresh_integrated_catalog(self, query: str) -> None:
         self._hovered_reaction_ids.clear()
+        self._reaction_states = {}
+        self._flipped_reaction_id = None
         needle = query.strip().casefold()
         reactions = [
             reaction
